@@ -18,8 +18,8 @@ module.exports = {
   wheel: [['putt', -45, 98], ['putt', 0, 38]],
   raceLow: [['putt', -35, 26], ['putt', 0, 14], ['putt', -51, 27]],
   raceHigh: [['putt', -39, 25], ['putt', 133, 19], ['putt', -21, 29], ['putt', -51, 27]],
-  beamLow: [['putt', -23, 19], ['chip', 5, 30], ['putt', -7, 20]],
+  beamLow: [['putt', -25, 24], ['chip', 12, 27], ['putt', -8, 20]],
   beamHigh: [['putt', -31, 26], ['putt', 124, 6], ['chip', 8, 29], ['putt', -7, 20]],
   hoistLow: [['putt', -167, 36], ['putt', -82, 5], ['putt', -37, 23]],
-  hoistHigh: [['putt', -168, 35], ['putt', 14, 18], ['chip', -149, 20], ['putt', -37, 23]]
+  hoistHigh: [['putt', -163, 38], ['putt', 25, 11], ['chip', -63, 22]]
 };

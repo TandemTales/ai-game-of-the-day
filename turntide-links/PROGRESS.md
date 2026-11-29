@@ -8,7 +8,7 @@ The user selected option 1. Write the complete five-island contract, then delive
 | --- | --- | --- |
 | Gull Post | 01–04 | 4/4 |
 | Orchard Steps | 05–08 | 4/4 |
-| Tinwhistle Mill | 09–12 | 0/4 |
+| Tinwhistle Mill | 09–12 | 4/4 |
 | Glassbird Flats | 13–16 | 0/4 |
 | Homecoming Narrows | 17–20 | 0/4 |
 
@@ -59,3 +59,7 @@ The course file now contains Stillwheel Bank, The Return Race, Under the Headsto
 All four Mill holes now have deterministic stamped routes from either tide. The rules tests also exercise a bank that misses the opening, a current that takes the ball to sea, a return to the paddle from the far bank, a chip that hits the low beam and an inherited hoist that still needs a fresh transfer. All 37 Turntide tests pass. The player-facing tour still ends at Orchard until the chart and journal are integrated.
 
 The Mill chart draws the stopped drive wheel and its opening, arrows along the millrace, a headstock over the lift route and a suspended cup that moves with the hoist. The illustrator revised the wheel to show one axle and one open rim. Phone and desktop captures are with the independent reviewers.
+
+### Three islands playable · 12/20
+
+Edge advanced an eight-hole journal into Tinwhistle Mill and filed its four stamped cards in 2, 3, 4 and 3 strokes. The full twelve-hole touch round, including an Orchard replay, scored 16,600. The local board received that same score in the rank GET and submit POST. Reloading the journal preserved the Mill lie, and the earned wedge checked the rollout on a Gull Post replay. All 38 Turntide checks pass. The course reviewer passed the routes at both tides after the inherited-high hints explained how to drain and refill, including the return shot from the far bank. The art review requested a visible low-water outfall on 10.

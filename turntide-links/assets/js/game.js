@@ -23,6 +23,7 @@
   }
   function stroke() { return { angle, power, club, spin: club === 'chip' && backspin ? 'back' : 'none' }; }
   function islandName(item) { return item.island || 'Gull Post'; }
+  function cupPosition() { return hole.hoist ? Links.cupAt(hole, journal.lie.level) : hole.cup; }
   function redraw() {
     const state = anim ? anim.start : journal.lie;
     const ball = anim?.result.frames[anim.index];
@@ -35,20 +36,20 @@
     $('power').value = power;
     $('putt').setAttribute('aria-pressed', String(club === 'putt'));
     $('chip').setAttribute('aria-pressed', String(club === 'chip'));
-    $('backspin').hidden = !(hole.spinGreen || hole.islet);
+    $('backspin').hidden = !(hole.spinGreen || hole.islet || journal.lie.backspinUnlocked);
     $('backspin').disabled = !!anim || journal.lie.holed || club !== 'chip';
     $('backspin').setAttribute('aria-pressed', String(club === 'chip' && backspin));
     $('backspin').textContent = club === 'chip' ? 'Backspin · ' + (backspin ? 'on' : 'off') : 'Backspin · chip only';
     // A short sight line helps read the initial direction without giving away the bank.
     const preview = journal.lie.holed ? null : Links.shoot(hole, journal.lie, stroke());
     guide = preview ? preview.frames.slice(0, 13) : [];
-    touchdown = hole.island === 'Orchard Steps' && preview?.touchdown;
+    touchdown = (hole.island || journal.lie.backspinUnlocked) && preview?.touchdown;
     $('carry-key').hidden = !touchdown;
     redraw();
   }
   function prepare() {
     const target = hole.id === 1 && !journal.lie.qualified ? { x: 298, y: 106 }
-      : hole.paddle && hole.id === 3 && !journal.lie.qualified ? hole.paddle : hole.cup;
+      : hole.paddle && hole.id === 3 && !journal.lie.qualified ? hole.paddle : cupPosition();
     angle = Math.atan2(target.y - journal.lie.y, target.x - journal.lie.x) * 180 / Math.PI;
     power = 54;
     club = hole.spinGreen ? 'chip' : 'putt';
@@ -80,9 +81,10 @@
       $('hole-picker').add(option);
     }
     $('hole-picker').value = hole.id;
-    $('passage').textContent = journal.cards[8] ? 'Gull Post and Orchard Steps are open. The ferry can collect the apple harvest. For a quicker return to Pippin Sluice, finish the barge hole with the upper pool low, then play through Twin Spillways again.' :
+    $('passage').textContent = journal.cards[12] ? 'Tinwhistle Mill landing is open. The millwright has fitted your wedge for backspin. Choose any earlier tee, select Chip and switch backspin on for a shorter rollout.' :
+      journal.cards[8] ? 'Gull Post and Orchard Steps are open. The ferry can collect the apple harvest. For a quicker return to Pippin Sluice, finish the barge hole with the upper pool low, then play through Twin Spillways again.' :
       journal.cards[4] ? 'Gull Post landing is open. The ferry can call at its first island.' : 'Clear all four Gull Post holes to reopen the first landing.';
-    $('next-islands').textContent = 'In development · Tinwhistle Mill, Glassbird Flats and Homecoming Narrows.';
+    $('next-islands').textContent = 'In development · Glassbird Flats and Homecoming Narrows.';
     const score = Journal.total(journal);
     $('post').disabled = fileMode || !score || posting || score <= journal.posted;
     if (!posting) {
@@ -106,7 +108,16 @@
       $('brief').textContent = aboard ? 'Putt east from this islet across the stone bridge to open the cup.' :
         'The lower islet is exposed. Land on it, then putt east across the stone bridge.';
     }
-    if (hole.island === 'Orchard Steps' && lie.qualified) {
+    if (hole.island === 'Tinwhistle Mill' && !lie.qualified) {
+      if (hole.race && lie.raceReversed) $('brief').textContent = 'The race now runs inland. Roll or land in its channel to ride the water back onto the fairway.';
+      else if (hole.race && lie.level) {
+        const returnToPaddle = lie.x >= hole.race.x + hole.race.w ? 'Chip back to the striped paddle on the west bank.' : 'Hit the striped paddle on the west bank.';
+        $('brief').textContent = 'The tide already runs inland. ' + returnToPaddle + ' Drain the pond, then refill it to reverse the race yourself.';
+      }
+      if (hole.beam && lie.rodeBeam && lie.level) $('brief').textContent = 'The raised deck has cleared the beam. Chip from its far berth and land on the green.';
+      if (hole.hoist && lie.level) $('brief').textContent = 'The cup arrived alongside on the last tide. Drain the pond with the paddle, then strike it again to power the hoist yourself.';
+    }
+    if (hole.island && lie.qualified) {
       $('brief').textContent = lie.holed ? 'Hole complete. Your best card is in the pilot book.' :
         hole.spinGreen ? 'Cup open. Carry the far spillway to reach the flag.' : 'Cup open. Play to the flag.';
     }
@@ -114,6 +125,11 @@
       $('water-readout').textContent = lie.level ? 'Upper full · Lower drained' : 'Upper low · Lower full';
       if (hole.barge) $('water-readout').textContent += lie.level ? ' · Barge afloat' : ' · Paddle floats barge';
       if (hole.islet) $('water-readout').textContent += lie.level ? ' · Island exposed' : ' · Paddle exposes island';
+    } else if (hole.island === 'Tinwhistle Mill') {
+      $('water-readout').textContent = lie.level ? 'Millpond high' : 'Millpond low';
+      if (hole.race) $('water-readout').textContent += lie.level ? ' · Race runs inland' : ' · Race runs out to sea';
+      if (hole.beam) $('water-readout').textContent += lie.level ? ' · Deck at upper berth' : ' · Deck at lower berth';
+      if (hole.hoist) $('water-readout').textContent += lie.level ? ' · Cup at the quay' : ' · Cup across the water';
     } else {
       $('water-readout').textContent = lie.level ? 'Inner high · Outer low' : 'Inner low · Outer high';
       if (hole.paddle) $('water-readout').textContent += lie.level ? ' → Paddle lowers inner' : ' → Paddle raises inner';
@@ -150,13 +166,23 @@
     anim = null;
     const events = animation.result.events;
     const notes = [];
-    if (events.includes('bank')) notes.push('The bell rang. Cup open.');
+    if (events.includes('bank')) notes.push(hole.wheel ? 'Bank struck.' : 'The bell rang. Cup open.');
     if (events.includes('lip')) notes.push('Dune lip cleared.');
+    if (events.includes('raceReturn')) notes.push('The inland current returned your ball to the fairway.');
+    if (events.includes('raceOut')) notes.push('The outgoing race swept the ball away.');
     if (events.includes('paddle')) {
       if (hole.islet || hole.barge) notes.push(journal.lie.level ? 'Upper pool filled.' : 'Upper pool drained.');
+      else if (hole.island === 'Tinwhistle Mill') notes.push(journal.lie.level ? 'Millpond raised.' : 'Millpond drained.');
       else notes.push(journal.lie.level ? 'Inner basin raised.' : 'Inner basin drained.');
     }
-    if (events.includes('ride')) notes.push(hole.barge ? 'Fruit barge carried your lie.' : 'Pontoon carried your lie.');
+    if (events.includes('ride') && !hole.beam) notes.push(hole.barge ? 'Fruit barge carried your lie.' : 'Pontoon carried your lie.');
+    if (events.includes('spoke') && journal.lie.qualified) notes.push('Banked through the open spoke. Cup open.');
+    if (events.includes('raceReversed')) notes.push('The millrace now feeds the fairway.');
+    if (events.includes('beamRide')) notes.push('Rode under the beam. Chip off the raised deck.');
+    if (events.includes('beamHit')) notes.push('The low beam caught the chip.');
+    if (events.includes('deckLaunch') && journal.lie.qualified) notes.push('Landed from the raised deck. Cup open.');
+    if (events.includes('hoistUp')) notes.push('The hoist brought the cup alongside.');
+    if (events.includes('hoistDown')) notes.push('The cup has swung away from the quay.');
     if (events.includes('rampReturn')) notes.push('Rolled back to the foot. Try a stronger putt.');
     if (events.includes('ramp') && journal.lie.qualified) notes.push('Stone ramp climbed. Cup open.');
     if (events.includes('barge')) notes.push('Landed aboard the fruit barge. Cup open.');
@@ -169,7 +195,8 @@
     if (events.includes('cup')) notes.push('Holed out.');
     readout = notes.join(' ') || (journal.lie.qualified ? 'Cup open. Play to the flag.' : 'Cup sealed. ' + hole.requirement + ' needed.');
     // Leave the new lie ready for a direct approach; the player still chooses the line and power.
-    if (!journal.lie.holed) angle = Math.atan2(hole.cup.y - journal.lie.y, hole.cup.x - journal.lie.x) * 180 / Math.PI;
+    const cup = cupPosition();
+    if (!journal.lie.holed) angle = Math.atan2(cup.y - journal.lie.y, cup.x - journal.lie.x) * 180 / Math.PI;
     updateAim();
     refresh();
   }

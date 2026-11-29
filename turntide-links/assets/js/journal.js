@@ -17,6 +17,7 @@
     if (!hole || id > unlocked(journal)) return false;
     journal.holeId = id;
     journal.lie = TL.Links.start(hole, levelOf(journal.entries[id]));
+    if (journal.cards[12]) journal.lie.backspinUnlocked = true;
     return true;
   }
   function settle(journal, hole, lie) {
@@ -29,6 +30,7 @@
       leastStrokes: Math.min(old?.leastStrokes || Infinity, lie.strokes),
       stamp: !!(old?.stamp || lie.marked)
     };
+    if (hole.id === 12) lie.backspinUnlocked = true;
     const next = TL.holes.find(item => item.id === hole.id + 1);
     if (next) journal.entries[next.id] = next.id % 4 === 1 ? 0 : lie.level;
   }
@@ -55,6 +57,9 @@
       if (TL.holes[raw.holeId - 1].islet && typeof lie.poolFed === 'boolean') {
         journal.lie.poolFed = lie.poolFed && lie.level === 1;
       }
+      if (raw.holeId === 10 && typeof lie.raceReversed === 'boolean') journal.lie.raceReversed = lie.raceReversed && lie.level === 1;
+      if (raw.holeId === 11 && typeof lie.rodeBeam === 'boolean') journal.lie.rodeBeam = lie.rodeBeam;
+      if (journal.cards[12]) journal.lie.backspinUnlocked = true;
     }
     return journal;
   }

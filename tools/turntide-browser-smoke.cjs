@@ -170,8 +170,9 @@ async function run() {
       }
       assert(journal.lie.holed && journal.lie.marked, name + ' ' + JSON.stringify(journal.lie));
       assert.equal(journal.cards[id].leastStrokes, routes[name].length);
-      await page.locator('#advance').tap();
+      if (id < 8) await page.locator('#advance').tap();
     }
+    await page.locator('#book summary').tap();
     assert.match(await page.locator('#passage').textContent(), /Gull Post and Orchard Steps are open/);
     assert.equal(await page.locator('#book-count').textContent(), '8 / 20 holes');
     const score = Object.values(journal.cards).reduce((sum, card) => sum + card.points, 0);
@@ -190,11 +191,62 @@ async function run() {
       assert(journal.lie.holed && journal.lie.marked, 'low-tide replay of ' + name);
       assert.equal(journal.lie.strokes, routes[name].length);
       if (i === 0) assert.equal(journal.cards[6].points, 1350);
-      await page.locator('#advance').tap();
+      if (i < 2) await page.locator('#advance').tap();
     }
     await page.reload();
     assert.equal((await saved(page)).cards[8].points, 1450);
     assert.equal(await page.locator('#total').textContent(), '11,100');
+    // The eight-hole release saved no entry for Mill. Advance from its result panel.
+    await page.evaluate(() => {
+      const key = 'turntide-links-tour-v1';
+      const legacy = JSON.parse(localStorage.getItem(key));
+      delete legacy.entries[9];
+      localStorage.setItem(key, JSON.stringify(legacy));
+    });
+    await page.reload();
+    await page.locator('#advance').tap();
+    const mill = ['wheel', 'raceLow', 'beamHigh', 'hoistHigh'];
+    for (const [i, name] of mill.entries()) {
+      const id = i + 9;
+      const tee = await saved(page);
+      assert.equal(tee.holeId, id);
+      assert.equal(tee.lie.level, i < 2 ? 0 : 1);
+      fs.writeFileSync(path.join(out, 'tee-' + id + '.json'), JSON.stringify(tee));
+      for (const [width,height] of sizes) {
+        await page.setViewportSize({width,height});
+        await page.evaluate(() => window.scrollTo(0,0));
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await page.screenshot({path: path.join(out, 'mill-' + id + '-' + width + 'x' + height + '.png')});
+      }
+      await page.setViewportSize({width:390,height:844});
+      for (const [j, stroke] of routes[name].entries()) {
+        journal = await playStroke(page, stroke, true);
+        await page.locator('.chart-panel').screenshot({path: path.join(out, 'mill-action-' + id + '-' + j + '.png')});
+        await page.reload();
+        assert.deepEqual((await saved(page)).lie, journal.lie);
+      }
+      assert(journal.lie.holed && journal.lie.marked, name + ' ' + JSON.stringify(journal.lie));
+      assert.equal(journal.cards[id].leastStrokes, routes[name].length);
+      await page.locator('#advance').tap();
+    }
+    assert.equal(await page.locator('#book-count').textContent(), '12 / 20 holes');
+    assert.match(await page.locator('#passage').textContent(), /fitted your wedge/);
+    const millTotal = Object.values(journal.cards).reduce((sum, card) => sum + card.points, 0);
+    assert.equal(millTotal, 16600);
+    await page.locator('#keeper').fill('Mill QA');
+    await page.locator('#post').tap();
+    await page.waitForFunction(() => document.getElementById('board-message').textContent.includes('Score posted'));
+    assert.deepEqual(api.slice(4).map(item => item.method), ['GET','POST']);
+    assert.deepEqual(api[4].query, {gameId:'turntide-links',score:String(millTotal)});
+    assert.deepEqual(api[5].body, {gameId:'turntide-links',score:millTotal,name:'Mill QA'});
+    await page.locator('#book').screenshot({path: path.join(out, 'mill-scorecard.png')});
+    await page.locator('#hole-picker').selectOption('1');
+    await page.locator('#replay').tap();
+    await page.reload();
+    journal = await playStroke(page, ['chip',0,30,'back'], true);
+    assert(journal.lie.backspinUnlocked);
+    assert(Math.abs(journal.lie.x - 256.3) < 1, 'earned wedge checked the rollout on Gull Post');
+    assert.equal(journal.cards[12].stamp, true);
     await page.close();
     const offline = await browser.newPage();
     observe(offline);
@@ -203,7 +255,7 @@ async function run() {
     assert(journal.lie.holed);
     assert(await offline.locator('#post').isDisabled());
     assert.deepEqual(errors, []);
-    console.log('PASS: eight stamped touch holes, both Gull Post routes, legacy transition, Orchard reloads, six sizes, file play, local rank/submit at 5600 and ' + score + ', low-tide replay 11100.');
+    console.log('PASS: twelve stamped touch holes, both Gull Post routes, legacy transitions, Orchard/Mill reloads, six sizes, file play, local rank/submit at 5600, ' + score + ' and ' + millTotal + ', low-tide replay 11100 and a permanent wedge on Gull Post.');
     console.log(out);
   } finally {
     if (browser) await browser.close();

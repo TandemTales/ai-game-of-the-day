@@ -83,10 +83,7 @@
         ground(489, 212, 159, 111), ground(532, 187, 85, 48),
         ground(493, 297, 61, 34, 'sand')],
       rails: [], paddle: point(184, 155), islet: ground(260, 218, 171, 65)
-    }
-  ];
-
-  TL.millHoles = [
+    },
     {
       id: 9, island: 'Tinwhistle Mill', name: 'Stillwheel Bank', par: 4,
       tee: point(136, 232), cup: point(556, 251), stamp: point(404, 249),

@@ -71,6 +71,59 @@ test('a short ramp climb rolls back to its foot for another attempt', () => {
   expect(first.state.x).toBeLessThan(ramp.ramp.x);
   expect(Links.shoot(ramp, first.state, { club: 'putt', angle: 0, power: 75 }).state.qualified).toBe(true);
 });
+
+const mill = context.window.TL.millHoles;
+test.each([
+  [9, 0, 'wheel', 'spoke'], [9, 1, 'wheel', 'spoke'],
+  [10, 0, 'raceLow', 'raceReturn'], [10, 1, 'raceHigh', 'raceReturn'],
+  [11, 0, 'beamLow', 'deckLaunch'], [11, 1, 'beamHigh', 'deckLaunch'],
+  [12, 0, 'hoistLow', 'hoistUp'], [12, 1, 'hoistHigh', 'hoistUp']
+])('Mill hole %i at tide %i earns its stamp via %s', (id, level, route, cue) => {
+  const hole = mill[id - 9];
+  const attempt = () => play(hole, Links.start(hole, level), routes[route]);
+  const result = attempt();
+  expect(result).toEqual(attempt());
+  expect(result.events).toContain(cue);
+  expect(result.current).toMatchObject({holed: true, marked: true, strokes: routes[route].length, ...hole.cup});
+});
+test('Stillwheel requires a bank and a spoke crossing during the same putt', () => {
+  const hole = mill[0];
+  const bankOnly = Links.shoot(hole, Links.start(hole), {club:'putt', angle:-45, power:53});
+  expect(bankOnly.events).toContain('bank');
+  expect(bankOnly.state.qualified).toBe(false);
+  const crossOnly = Links.shoot(hole, {...bankOnly.state, x:285, y:205}, {club:'putt', angle:0, power:40});
+  expect(crossOnly.state.x).toBeGreaterThan(hole.wheel.x + hole.wheel.w);
+  expect(crossOnly.state.qualified).toBe(false);
+});
+test('the race penalizes outflow and returns a ball on inflow; the far bank has a route back to the paddle', () => {
+  const hole = mill[1], entry = {...Links.start(hole), x:230, y:213};
+  const shot = {club:'putt', angle:0, power:28};
+  const out = Links.shoot(hole, entry, shot);
+  expect(out.events).toContain('raceOut');
+  expect(out.state).toMatchObject({...entry, strokes:2});
+  const back = Links.shoot(hole, {...entry, level:1}, shot);
+  expect(back.events).toContain('raceReturn');
+  expect(back.state).toMatchObject({...hole.race.outlet, strokes:1, qualified:false});
+  const recovered = play(hole, back.state, [['chip',173,78], ['putt',-99,4], ['putt',-35,24]]);
+  expect(recovered.current).toMatchObject({...hole.race.outlet, strokes:4, qualified:true});
+});
+test('a high chip catches the headstock and a chip back to the original shore keeps the seal', () => {
+  const hole = mill[2];
+  const beam = Links.shoot(hole, Links.start(hole), {club:'chip', angle:-24, power:100});
+  expect(beam.events).toEqual(expect.arrayContaining(['beamHit','splash']));
+  expect(beam.state).toMatchObject({...hole.tee, strokes:2, qualified:false});
+  const back = Links.shoot(hole, {...Links.start(hole, 1), x:420, y:183, rodeBeam:true}, {club:'chip', angle:144, power:68});
+  expect(back.events).toContain('land');
+  expect(back.state.qualified).toBe(false);
+});
+test('the hoist moves the actual cup and an inherited docked cup still needs power', () => {
+  const hole = mill[3];
+  expect(Links.cupAt(hole, 0)).toEqual({x:508,y:93});
+  expect(Links.cupAt(hole, 0.5)).toEqual({x:508,y:147});
+  expect(Links.cupAt(hole, 1)).toEqual(hole.cup);
+  const inherited = Links.shoot(hole, {...Links.start(hole, 1), x:488,y:200}, {club:'putt',angle:0,power:5});
+  expect(inherited.state).toMatchObject({qualified:false,holed:false});
+});
 test('a sunken barge cannot receive the chip that lands on its raised deck', () => {
   const hole = orchard[1], shot = { club: 'chip', angle: -25, power: 61 };
   expect(Links.shoot(hole, Links.start(hole, 0), shot).state).toMatchObject({ strokes: 2, qualified: false });

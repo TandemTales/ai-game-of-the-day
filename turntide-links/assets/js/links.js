@@ -15,9 +15,17 @@
     return deck && { ...deck, x: deck.x + level * deck.dx, y: deck.y + level * deck.dy };
   }
 
+  function cupAt(hole, level) {
+    if (!hole.hoist) return hole.cup;
+    return { x: hole.cup.x + (1 - level) * hole.hoist.dx,
+      y: hole.cup.y + (1 - level) * hole.hoist.dy };
+  }
+
   function surface(hole, point, level) {
     const deck = deckAt(hole, level);
     if (deck && inside(point, deck)) return 'deck';
+    if (hole.race && inside(point, hole.race)) return 'race';
+    if (hole.hoist && level === 1 && inside(point, hole.hoist.platform)) return hole.hoist.platform.kind;
     if (hole.chutes?.some(chute => inside(point, chute))) return 'water';
     if (level === 1 && hole.islet && inside(point, hole.islet)) return 'turf';
     if (level === 0 && hole.sandbar && inside(point, hole.sandbar)) return 'sand';
@@ -82,8 +90,10 @@
     const power = Math.max(1, Math.min(100, Number(shot.power) || 1)) / 100;
     const angle = (Number(shot.angle) || 0) * Math.PI / 180;
     const chip = shot.club === 'chip';
-    const backspin = chip && shot.spin === 'back' && !!(hole.spinGreen || hole.islet);
+    const backspin = chip && shot.spin === 'back' && (lie.backspinUnlocked === true || hole.spinGreen || hole.islet);
     const approachToBarge = chip && hole.barge && lie.level === 1 && surface(hole, lie, lie.level) !== 'deck';
+    const launchFromLift = chip && hole.beam && lie.rodeBeam && lie.level === 1 && surface(hole, lie, 1) === 'deck';
+    const cup = cupAt(hole, lie.level);
     const isletPutt = hole.islet && !chip && lie.level === 1 && lie.poolFed && inside(lie, hole.islet);
     const speed = chip ? 450 * Math.sqrt(power) : Math.sqrt(2 * TURF_DRAG * 400 * power);
     let vx = speed * Math.cos(angle);
@@ -101,6 +111,7 @@
     let lost = false;
     let rampEntry = null;
     let landedOnBarge = false;
+    let passingSpoke = false;
     state.strokes++;
 
     // At full power a tick travels less than the diameter of a cup. The same
@@ -110,7 +121,7 @@
       state.x += vx * DT;
       state.y += vy * DT;
       const phase = Math.min(1, tick * DT / airTime);
-      const z = flying ? 4 * 54 * power * phase * (1 - phase) : 0;
+      let z = flying ? 4 * 54 * power * phase * (1 - phase) : 0;
 
       for (const obstacle of rails) {
         const { rail, box } = obstacle;
@@ -141,7 +152,15 @@
         }
       }
 
-      if (flying && phase === 1) {
+      if (flying && hole.beam && inside(state, hole.beam) && z >= hole.beam.height) {
+        // A lofted ball strikes the overhead timber and drops. A putt fits below it.
+        note('beamHit');
+        flying = false;
+        z = 0;
+        touchdown = { x: state.x, y: state.y };
+        vx *= 0.12;
+        vy *= 0.12;
+      } else if (flying && phase === 1) {
         flying = false;
         touchdown = { x: state.x, y: state.y };
         const retainedSpeed = backspin ? 0.17 : 0.55;
@@ -149,6 +168,31 @@
         vy *= retainedSpeed;
       }
       const ground = surface(hole, state, state.level);
+      if (!flying && ground === 'race') {
+        const race = hole.race;
+        const returning = state.level === 1;
+        const exit = returning ? race.outlet : { x: race.x, y: race.y + race.h / 2 };
+        note(returning ? 'raceReturn' : 'raceOut');
+        if (chip && !events.includes('land')) note('land');
+        const distance = Math.hypot(exit.x - state.x, exit.y - state.y);
+        const samples = Math.max(2, Math.ceil(distance / 4));
+        for (let i = 0; i <= samples; i++) {
+          const t = i / samples;
+          const x = state.x + t * (exit.x - state.x);
+          const y = state.y + t * (exit.y - state.y);
+          frame(x, y, 0, state.level);
+        }
+        state.x = exit.x;
+        state.y = exit.y;
+        if (returning) {
+          if (lie.raceReversed) state.qualified = true;
+        } else {
+          lost = true;
+          note('splash');
+          frame(state.x, state.y, 0, state.level);
+        }
+        break;
+      }
       if (!flying && ground === 'water') {
         lost = true;
         if (hole.chutes?.some(chute => inside(state, chute))) note('chute');
@@ -160,6 +204,21 @@
         note('land');
         note(ground);
         landedOnBarge = approachToBarge && ground === 'deck';
+        if (launchFromLift && state.x > hole.deck.x + hole.deck.dx + hole.deck.w && !events.includes('beamHit')) {
+          state.qualified = true;
+          note('deckLaunch');
+        }
+      }
+      if (hole.wheel && !chip && events.includes('bank')) {
+        const gap = hole.wheel;
+        const inLane = state.y >= gap.y && state.y <= gap.y + gap.h;
+        if (last.x < gap.x && state.x >= gap.x && inLane) passingSpoke = true;
+        if (!inLane || state.x < gap.x) passingSpoke = false;
+        if (passingSpoke && state.x >= gap.x + gap.w) {
+          passingSpoke = false;
+          state.qualified = true;
+          note('spoke');
+        }
       }
       const ramp = hole.ramp;
       if (ramp && !flying) {
@@ -205,9 +264,9 @@
           note('passage');
         }
       }
-      if (!flying && near(state, hole.cup, 10) && state.qualified && Math.hypot(vx, vy) <= 200) {
-        state.x = hole.cup.x;
-        state.y = hole.cup.y;
+      if (!flying && near(state, cup, 10) && state.qualified && Math.hypot(vx, vy) <= 200) {
+        state.x = cup.x;
+        state.y = cup.y;
         state.holed = true;
         note('cup');
         break;
@@ -234,7 +293,7 @@
       state.x = lie.x;
       state.y = lie.y;
       state.strokes++;
-      if (hole.ramp || hole.islet) state.qualified = lie.qualified;
+      if (hole.ramp || hole.islet || hole.wheel || hole.beam) state.qualified = lie.qualified;
     } else if (rampEntry) {
       // An underhit climb runs back to the western foot, ready for another try.
       const footX = rampEntry.x - BALL_RADIUS;
@@ -263,6 +322,10 @@
       for (let i = 0; i <= 30; i++) {
         const t = i / 30;
         const moving = { x: state.x + dx * t, y: state.y + dy * t };
+        if (hole.beam && aboard && !lost && newLevel === 1 && inside(moving, hole.beam) && !state.rodeBeam) {
+          state.rodeBeam = true;
+          note('beamRide');
+        }
         if (aboard && !lost && !state.marked && near(moving, hole.stamp, 14)) {
           state.marked = true;
           note('stamp');
@@ -273,6 +336,15 @@
       if (hole.islet) {
         state.poolFed = newLevel === 1;
         if (state.poolFed) note('poolFed');
+      }
+      if (hole.race) {
+        state.raceReversed = newLevel === 1;
+        if (state.raceReversed) note('raceReversed');
+      }
+      if (hole.hoist) {
+        state.qualified = newLevel === 1 || state.holed;
+        note(newLevel === 1 ? 'hoistUp' : 'hoistDown');
+        if (state.holed) Object.assign(state, cupAt(hole, newLevel));
       }
       state.x += dx;
       state.y += dy;
@@ -292,5 +364,5 @@
     return { state, frames, events, touchdown };
   }
 
-  TL.Links = { start, shoot, points };
+  TL.Links = { start, shoot, points, cupAt };
 })();

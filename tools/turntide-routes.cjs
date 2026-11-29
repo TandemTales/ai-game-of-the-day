@@ -14,5 +14,12 @@ module.exports = {
   bargeDrain: [['putt', -52, 24], ['chip', -10, 42], ['chip', 164, 46], ['chip', -19, 96]],
   spillways: [['chip', 157, 57, 'back'], ['chip', 162, 51]],
   sluiceLow: [['putt', 32, 25], ['chip', 31, 35], ['putt', 5, 57]],
-  sluiceHigh: [['putt', 32, 25], ['putt', -145, 22], ['chip', 33, 57], ['putt', 4, 57]]
+  sluiceHigh: [['putt', 32, 25], ['putt', -145, 22], ['chip', 33, 57], ['putt', 4, 57]],
+  wheel: [['putt', -45, 98], ['putt', 0, 38]],
+  raceLow: [['putt', -35, 26], ['putt', 0, 14], ['putt', -51, 27]],
+  raceHigh: [['putt', -39, 25], ['putt', 133, 19], ['putt', -21, 29], ['putt', -51, 27]],
+  beamLow: [['putt', -23, 19], ['chip', 5, 30], ['putt', -7, 20]],
+  beamHigh: [['putt', -31, 26], ['putt', 124, 6], ['chip', 8, 29], ['putt', -7, 20]],
+  hoistLow: [['putt', -167, 36], ['putt', -82, 5], ['putt', -37, 23]],
+  hoistHigh: [['putt', -168, 35], ['putt', 14, 18], ['chip', -149, 20], ['putt', -37, 23]]
 };

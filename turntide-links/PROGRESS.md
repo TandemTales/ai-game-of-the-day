@@ -55,3 +55,5 @@ Next build Tinwhistle Mill 09–12. Start with the stopped wheel and reversible 
 Build holes 09–12 around the stopped wheel, reversible millrace, rising deck and cup hoist. Verify both incoming water levels, migration from an eight-hole journal and permanent backspin on earlier holes. Today is the tour’s first Saturday, one day after its start. Development continues on `dev`.
 
 The course file now contains Stillwheel Bank, The Return Race, Under the Headstock and The Cup Hoist. Their geometry is staged while the rules and player-facing chart are developed. The existing 25 Turntide tests pass.
+
+All four Mill holes now have deterministic stamped routes from either tide. The rules tests also exercise a bank that misses the opening, a current that takes the ball to sea, a return to the paddle from the far bank, a chip that hits the low beam and an inherited hoist that still needs a fresh transfer. All 37 Turntide tests pass. The player-facing tour still ends at Orchard until the chart and journal are integrated.

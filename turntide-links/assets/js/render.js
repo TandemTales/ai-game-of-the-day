@@ -54,11 +54,11 @@
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
 
-  function water(ctx, seed) {
+  function water(ctx, seed, mill) {
     const tint = ctx.createLinearGradient(0, 0, W * .72, H);
-    tint.addColorStop(0, '#416c6d');
-    tint.addColorStop(.54, '#367a78');
-    tint.addColorStop(1, '#235751');
+    tint.addColorStop(0, mill ? '#52696f' : '#416c6d');
+    tint.addColorStop(.54, mill ? '#426c70' : '#367a78');
+    tint.addColorStop(1, mill ? '#2c4a53' : '#235751');
     ctx.fillStyle = tint;
     ctx.fillRect(0, 0, W, H);
     // Thin soundings follow wave trains. Sparse flecks cross the engraved bands.
@@ -297,6 +297,118 @@
     orchardLanding(ctx,hole);
     ferry(ctx, hole.id%2 ? 559 : 150, H-24, hole.id%2 ? 1 : -1);
   }
+  function millhouse(ctx, x, y, scale) {
+    ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+    const soot = '#383d3b', brick = '#ae6b50', slate = '#57616a';
+    // A brick tide mill: sawtooth rooflights, tall arched windows and a belt house.
+    polygon(ctx,'#91867a',[-88,2,-63,-6,50,-8,88,-1,72,8,-63,11],soot,1.3);
+    polygon(ctx,'#85513e',[41,-8,39,-56,47,-56,51,-8],soot,1.6);
+    polygon(ctx,'#bb7b55',[39,-56,43,-56,45,-9,41,-8]);
+    for(const yy of [-54,-49,-28]) line(ctx,'#d59868',[39,yy,47,yy-1],2);
+    polygon(ctx,'#373d40',[36,-58,49,-59,49,-54,37,-53],soot);
+    const bays=4;
+    polygon(ctx,brick,[-67,-24,28,-30,46,-17,46,-2,-47,6,-67,-1],soot,1.6);
+    polygon(ctx,'#815240',[28,-30,46,-17,46,-2,29,-9],soot,1.3);
+    for(let i=0;i<bays;i++) {
+      const ox=-68+i*24, oy=-24-i*1.55;
+      polygon(ctx,slate,[ox,oy,ox+8,oy-12,ox+29,oy-13,ox+24,oy-2],soot,1.6);
+      polygon(ctx,'#b3c4b6',[ox+8,oy-12,ox+9,oy-2,ox+1,oy],soot,1.1);
+      line(ctx,'#a5a79b',[ox+9,oy-11,ox+27,oy-12],1.2);
+    }
+    for(let i=0;i<8;i++) {
+      const xx=-62+i*11.5, yy=-15-i*.7;
+      ctx.fillStyle='#d8ae7c';ctx.fillRect(xx-1,yy-2,7,13);
+      ctx.fillStyle='#415252';ctx.fillRect(xx,yy,5,10);
+      line(ctx,'#ddbc88',[xx+2.5,yy,xx+2.5,yy+10],.8);
+      line(ctx,'#d6ac7b',[xx,yy+4,xx+5,yy+4],1);
+    }
+    polygon(ctx,'#e2bb8b',[46,-18,58,-26,78,-19,78,-4,55,0,46,-3],soot,1.5);
+    polygon(ctx,'#93553f',[42,-16,56,-31,75,-32,83,-20,60,-16,55,-23],soot,1.5);
+    ctx.fillStyle=soot;ctx.fillRect(61,-14,9,10);
+    // The little external drive wheel identifies the building seen from all four greens.
+    oval(ctx,-45,1,13,12,'#724b34',soot,2);
+    oval(ctx,-45,1,9,8,'#344643','#c99561',1.7);
+    for(let i=0;i<8;i++) {
+      const angle=i*TAU/8;
+      line(ctx,'#d6a36d',[-45,1,-45+11*Math.cos(angle),1+10*Math.sin(angle)],1.9);
+    }
+    oval(ctx,-45,1,3,2.5,'#e3c389',soot,1);
+    ctx.restore();
+  }
+
+  function millBank(ctx,hole) {
+    const phase=(hole.id-9)*.8;
+    const bank = x => 46 + 6*Math.sin(x/95+phase) + 3*Math.cos(x/28);
+    const distant=[];
+    for(let x=-4;x<=W+12;x+=8) distant.push(x,bank(x));
+    polygon(ctx,'#385557',[-4,-2,...distant,W+12,-2]);
+    const quay=[-10,0,...distant,W+10,0];
+    ctx.save();ctx.translate(0,7);polygon(ctx,'#9daead',quay);ctx.restore();
+    ctx.save();ctx.translate(0,4);polygon(ctx,'#4c5051',quay);ctx.restore();
+    polygon(ctx,'#a28e70',quay);
+    const ridge=[-5,0];
+    for(let x=-5;x<=W+12;x+=9) ridge.push(x,bank(x)-28+Math.sin(x*.038)*3);
+    ridge.push(W+12,0);
+    polygon(ctx,'#65776c',ridge);
+    for(let x=-9;x<W+24;x+=19) pine(ctx,x,bank(x)-23,19+8*Math.sin(x+phase));
+    for(let x=8;x<W+24;x+=33) pine(ctx,x,bank(x)-18,20+9*Math.sin(x+phase));
+    const random=noise(119+hole.id);
+    for(let i=0;i<320;i++) {
+      const x=random()*W,y=bank(x)-random()*19;
+      line(ctx,i%3 ? '#685d4d52' : '#d3bf8c78',[x,y,x+2+random()*3,y-.3],.75);
+    }
+    for(let x=0;x<W;x+=26) {
+      const yy=bank(x);
+      line(ctx,'#6d685c',[x,yy-2,x,yy+3],1.7);
+      line(ctx,'#dcc3a0',[x+3,yy-1,x+23,bank(x+23)-1],1.6);
+    }
+    // A riveted headrace pipe runs between the works and a brick pump station.
+    for(let x=6;x<W;x+=47) {
+      const yy=bank(x)-15;
+      line(ctx,'#585549',[x,yy+11,x,yy-4,x+7,yy-4,x+9,yy+10],2.2);
+    }
+    const pipe=[];
+    for(let x=-4;x<=W+15;x+=12) pipe.push(x,bank(x)-17);
+    line(ctx,'#494b48',pipe,6);line(ctx,'#af9a72',pipe,2.7);
+    const millX=[146,546,167,356][hole.id-9];
+    millhouse(ctx,millX,bank(millX)-2,.94);
+    if(hole.hoist) {
+      // The feeder mill occupies the opposite bank from the isolated hoist pier.
+      polygon(ctx,'#4a5654',[-8,204,35,190,71,193,99,184,158,192,194,202,217,221,197,231,142,235,88,228,29,234,-8,229],ink,2);
+      polygon(ctx,'#a19474',[-8,201,35,187,71,190,99,181,158,189,194,199,217,215,196,223,143,227,87,221,29,227,-8,223]);
+      for(let x=6;x<=194;x+=13) line(ctx,'#c1b297',[x,225-5*Math.sin(x*.05),x-2,229-5*Math.sin(x*.05)],1.6);
+      millhouse(ctx,101,207,1.13);
+      for(const yy of [239,246]) line(ctx,'#b6c7b265',[18,yy,64,yy-3,101,yy-2,137,yy+1,192,yy-3],1.1);
+    }
+    // Cargo crane on the near wharf, seen from the ferry opposite the mill.
+    const nearX=millX<W/2 ? W-100 : 100;
+    ctx.save();ctx.translate(nearX,H-16);
+    polygon(ctx,'#565957',[-100,13,-59,-10,28,-16,101,9,105,25,-104,25],'#304748',2.4);
+    polygon(ctx,'#a08a69',[-100,12,-55,-15,25,-21,103,7,52,12,-61,18],'#52564e',1.8);
+    for(let i=0;i<12;i++){
+      const xx=-77+i*14,yy=xx<35?13-xx*.044:11-(xx-35)*.09;
+      line(ctx,'#454b49',[xx,yy+5,xx,yy+12],3.5);
+      line(ctx,'#ceb38c',[xx-1,yy+4,xx-1,yy+6],2.8);
+    }
+    for(let i=0;i<5;i++) {
+      const xx=-54+i*2, yy=1-i*2;
+      polygon(ctx,'#8f6746',[xx-7,yy,xx+15,yy-5,xx+24,yy-3,xx,yy+3],ink,.8);
+      line(ctx,'#d4ad77',[xx-5,yy,xx+15,yy-4],1);
+    }
+    polygon(ctx,'#be9b70',[-42,-2,-8,-9,15,-4,-19,5],ink,1.1);
+    line(ctx,'#584e43',[-28,0,-20,-37,18,-45,16,-24],3.8);
+    line(ctx,'#c28d5f',[-27,0,-20,-35,18,-45,-17,-26,-27,0],2);
+    line(ctx,'#ddbc89',[18,-44,18,-24],1.3);
+    polygon(ctx,'#86583f',[10,-24,23,-27,29,-24,29,-17,16,-13,10,-16],ink,1.4);
+    for(let i=0;i<4;i++) {
+      const xx=27+i*10, yy=-1+i*.6;
+      oval(ctx,xx,yy,6,3.2,'#8a684b',ink,1.3);
+      oval(ctx,xx,yy-.7,3.5,1.3,null,'#d6b27e',1.2);
+    }
+    ctx.restore();
+    ferry(ctx,millX<W/2 ? 120 : 600,H-21,millX<W/2 ? -1 : 1);
+  }
+
   function shoreEdges(land) {
     const xs=[...new Set(land.flatMap(r=>[r.x,r.x+r.w]))].sort((a,b)=>a-b);
     const ys=[...new Set(land.flatMap(r=>[r.y,r.y+r.h]))].sort((a,b)=>a-b);
@@ -350,6 +462,8 @@
     const grass = ctx.createLinearGradient(0,50,0,H);
     if (hole.island === 'Orchard Steps') {
       grass.addColorStop(0,'#c3ae6f'); grass.addColorStop(.54,'#bec17c'); grass.addColorStop(1,'#aab36a');
+    } else if(hole.island === 'Tinwhistle Mill') {
+      grass.addColorStop(0,'#a4ae8b'); grass.addColorStop(.54,'#b4c190'); grass.addColorStop(1,'#8d9e78');
     } else {
       grass.addColorStop(0,'#9da95d'); grass.addColorStop(.54,'#a9ba66'); grass.addColorStop(1,'#8fa359');
     }
@@ -627,6 +741,136 @@
     }
     ctx.restore();
   }
+  function wheelFrame(ctx,hole) {
+    const {x,y,w,h}=hole.wheel;
+    const rails=hole.rails.filter(rail=>rail.kind==='wheel');
+    const top=Math.min(...rails.map(rail=>rail.y));
+    const bottom=Math.max(...rails.map(rail=>rail.y+rail.h));
+    const cx=x+w*.5,cy=(top+bottom)/2,rx=18,ry=(bottom-top)/2;
+    // One broad iron rim and one axle. The cutaway aligns the missing
+    // paddle with the playable opening, so the running surface stays visible.
+    ctx.save();
+    const solids=new Path2D();
+    solids.rect(cx-rx-12,top-8,rx*2+24,y-top+8);
+    solids.rect(cx-rx-12,y+h,rx*2+24,bottom-y-h+8);
+    ctx.clip(solids);
+    oval(ctx,cx+4,cy,rx,ry,'#40504b','#474337',3);
+    oval(ctx,cx,cy,rx,ry,'#b08356','#393f39',2.8);
+    oval(ctx,cx,cy,rx-4,ry-5,'#4d6057','#e1b578',1.6);
+    const axleY=y+h+9;
+    for(let i=0;i<12;i++) {
+      const a=i*TAU/12,ex=cx+(rx-3)*Math.cos(a),ey=cy+(ry-3)*Math.sin(a);
+      line(ctx,'#503f33',[cx,axleY,ex,ey],4.4);
+      line(ctx,'#c89963',[cx-1,axleY-1,ex-1,ey-1],2.7);
+      line(ctx,'#d2a576',[ex-1,ey,ex+6,ey+2],3.2);
+    }
+    oval(ctx,cx,axleY,6.5,6,'#d1a367','#3b423b',2);
+    oval(ctx,cx,axleY,2.5,2.3,'#5c5442');
+    ctx.restore();
+    // The far rim is above the track. A dotted edge marks its projection.
+    line(ctx,'#f2e0ac9c',[cx+rx,y,cx+rx+1,cy,cx+rx,y+h],1.3,[2,3]);
+    for(const nose of [y-2,y+h+2]) {
+      line(ctx,'#443f37',[cx-rx,nose,cx+rx+4,nose],5.2);
+      line(ctx,'#f8cf8c',[cx-rx+1,nose-1,cx+rx+3,nose-1],2.1,[5,4]);
+    }
+    const middle=y+h/2;
+    // Painted approach chevrons leave a full ball-width of open green at the throat.
+    for(const xx of [x-9,x+w+9]) {
+      line(ctx,'#4e6045',[xx-4,middle-6,xx+3,middle,xx-4,middle+6],4.2);
+      line(ctx,'#fff3b9',[xx-4,middle-6,xx+3,middle,xx-4,middle+6],2.1);
+    }
+  }
+
+  function millrace(ctx,r,level) {
+    const {x,y,w,h,outlet}=r, cy=y+h/2;
+    const flow=level>=.5 ? 1 : -1;
+    ctx.save();ctx.clip(rects([r]));
+    const depth=ctx.createLinearGradient(0,y,0,y+h);
+    depth.addColorStop(0,'#354e55');depth.addColorStop(.25,'#507e84');
+    depth.addColorStop(.65,'#629295');depth.addColorStop(1,'#395a60');
+    wash(ctx,rects([r]),depth);
+    for(let i=0;i<5;i++) {
+      const yy=y+9+i*(h-18)/4;
+      ctx.beginPath();ctx.moveTo(x,yy);
+      ctx.bezierCurveTo(x+w*.30,yy+7-i*2,x+w*.66,yy-5+i*2,x+w,yy);
+      ctx.strokeStyle=i%2 ? '#b7cdbe97' : '#b7cdbe55';
+      ctx.lineWidth=i%2 ? 2 : 1;ctx.stroke();
+    }
+    for(const t of [.19,.49,.8]) {
+      const cx=x+w*t;
+      ctx.save();ctx.translate(cx,cy);ctx.scale(flow,1);
+      line(ctx,'#365659',[-12,0,12,0],4.3);
+      line(ctx,'#365659',[4,-8,13,0,4,8],5.4);
+      line(ctx,cream,[-12,0,12,0],2.4);
+      line(ctx,cream,[4,-8,13,0,4,8],3);
+      ctx.restore();
+    }
+    ctx.restore();
+    for(const yy of [y,y+h]) {
+      line(ctx,'#383f3f',[x-2,yy,x+w+2,yy],6);
+      line(ctx,'#b28b61',[x-2,yy-1,x+w+2,yy-1],3.2);
+      for(let xx=x+3;xx<x+w;xx+=27) line(ctx,'#e4c08a',[xx,yy-2,xx+6,yy-2],2.2);
+    }
+    const outX=flow>0?x+w:x;
+    for(let i=0;i<5;i++) {
+      const yy=y+9+i*10;
+      line(ctx,'#deebd3',[outX+flow*2,yy-2,outX+flow*7,yy,outX+flow*(13+i%2*4),yy-1],1.8);
+    }
+    oval(ctx,outlet.x,outlet.y,9,6,null,'#674d3d',2.6);
+    oval(ctx,outlet.x,outlet.y,6,3.9,null,'#f1d69e',1.5);
+  }
+
+  function headstock(ctx,hole) {
+    const b=hole.beam, {x,y,w,h}=b;
+    // The posts carry an overhead lintel. Open green water below is the raft passage.
+    for(const xx of [x+1,x+w-2]) {
+      oval(ctx,xx+2,y+h*.72,7,3.7,'#233f3f77');
+      polygon(ctx,'#7d6756',[xx-3,y+h-2,xx-3,y+2,xx+2,y+1,xx+4,y+h-3],ink,1.7);
+      line(ctx,'#d1aa77',[xx-1,y+h-5,xx-1,y+5],1.7);
+    }
+    polygon(ctx,'#443e3d',[x-5,y+1,x+w+4,y+1,x+w+6,y+9,x-4,y+9],ink,1.6);
+    polygon(ctx,'#b17a4d',[x-6,y,x+w+5,y,x+w+4,y+5,x-5,y+5],ink,1.3);
+    for(let xx=x;xx<x+w;xx+=13) line(ctx,'#ffdc93',[xx,y+7,xx+5,y+2],2.6);
+    for(const xx of [x+1,x+w-2]) oval(ctx,xx,y+2.7,1.8,1.8,'#ded7aa',ink,.7);
+  }
+
+  function hoistWorks(ctx,hole,level) {
+    const h=hole.hoist, r=h.platform, cx=r.x+r.w/2;
+    const top=r.y+h.dy-12, lowY=r.y+h.dy, carY=r.y+(1-level)*h.dy;
+    // The stationary guides connect the empty berth to the moving carrier.
+    for(const x of [r.x-7,r.x+r.w+7]) {
+      oval(ctx,x,r.y+r.h,8,3.8,'#24474880');
+      line(ctx,'#303f40',[x,top+2,x,r.y+r.h],5.2);
+      line(ctx,'#c39364',[x-1,top+2,x-1,r.y+r.h],2);
+      for(const y of [lowY+3,lowY+r.h-3,r.y+3,r.y+r.h-3]) {
+        line(ctx,'#fff0ba',[x-3,y,x+4,y],2.7);
+      }
+    }
+    line(ctx,'#344446',[r.x-12,top+1,r.x+r.w+13,top+1],6);
+    line(ctx,'#d0a274',[r.x-12,top-1,r.x+r.w+13,top-1],2.5);
+    for(const x of [r.x+8,r.x+r.w-8]) {
+      line(ctx,'#233c40',[x,top,x,carY+5],3);
+      line(ctx,'#e1bd88',[x-.4,top,x-.4,carY+4],1.2);
+      oval(ctx,x,top,4,4,'#b18e64','#34423f',1.5);
+    }
+    // The counterweight climbs its rail as the cup descends to the west pier.
+    const weightX=r.x+r.w+19, weightY=top+19+(1-level)*h.dy*-1;
+    line(ctx,'#c0ad87',[r.x+r.w-8,top,weightX,top,weightX,weightY],1.8);
+    polygon(ctx,'#495458',[weightX-5,weightY,weightX+5,weightY,weightX+7,weightY+16,weightX-6,weightY+16],ink,1.7);
+    line(ctx,'#dfbc87',[weightX-4,weightY+6,weightX+5,weightY+6],2.5);
+    ctx.fillStyle='#30494755';ctx.fillRect(r.x+3,carY+6+(1-level)*7,r.w,r.h);
+    const plate=ctx.createLinearGradient(0,carY,0,carY+r.h);
+    plate.addColorStop(0,'#e1c185');plate.addColorStop(1,'#b99b6d');
+    ctx.fillStyle=plate;ctx.fillRect(r.x,carY,r.w,r.h);
+    ctx.lineWidth=2.5;ctx.strokeStyle=ink;ctx.strokeRect(r.x,carY,r.w,r.h);
+    for(let yy=carY+6;yy<carY+r.h-2;yy+=9) line(ctx,'#927855',[r.x+2,yy,r.x+r.w-2,yy],1.15);
+    for(const yy of [carY+2,carY+r.h-3]) {
+      line(ctx,'#62695f',[r.x,yy,r.x+r.w,yy],4.5);
+      for(let xx=r.x+4;xx<r.x+r.w;xx+=17) oval(ctx,xx,yy,1.5,1.3,'#f0c89a');
+    }
+    oval(ctx,cx,carY+r.h*.5,21,13,'#8b9b78','#65735d',1.6);
+  }
+
   function barrier(ctx,r) {
     const {x,y,w,h} = r;
     const lip = r.kind === 'lip', bank = r.kind === 'bank';
@@ -678,16 +922,26 @@
     layer.width = W*density; layer.height = H*density;
     const ctx = layer.getContext('2d');
     ctx.scale(density,density); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    water(ctx,hole.id);
+    const mill=hole.island === 'Tinwhistle Mill';
+    water(ctx,hole.id,mill);
     if (hole.island === 'Orchard Steps') orchardBank(ctx,hole);
+    else if(mill) millBank(ctx,hole);
     else harbor(ctx,hole);
     fairway(ctx,hole);
     if (hole.island === 'Orchard Steps') orchardFeatures(ctx,hole);
-    for (const r of hole.rails) barrier(ctx,r);
+    for (const r of hole.rails) if(r.kind!=='wheel') barrier(ctx,r);
+    if(hole.wheel) wheelFrame(ctx,hole);
     return layer;
   }
 
   function lockworks(ctx,hole,level) {
+    if(hole.race) millrace(ctx,hole.race,level);
+    if(hole.hoist) hoistWorks(ctx,hole,level);
+    if(hole.beam) {
+      const d=hole.deck;
+      lighterBerth(ctx,d.x,d.y,d.w,d.h);
+      lighterBerth(ctx,d.x+d.dx,d.y+d.dy,d.w,d.h);
+    }
     if (hole.islet) tidalIslet(ctx,hole.islet,level);
     if (hole.sandbar) {
       const s = hole.sandbar;
@@ -720,6 +974,7 @@
       ctx.restore();
       for(const xx of [x+3,x+d.w-3]) for(const yy of [y+3,y+d.h-3]) oval(ctx,xx,yy,2.5,2,cream,'#594a38');
     }
+    if(hole.beam) headstock(ctx,hole);
     if (hole.paddle) {
       const {x,y}=hole.paddle;
       oval(ctx,x,y+1,12,8,'#304e4299');
@@ -834,10 +1089,12 @@
     ctx.setTransform(width/W,0,0,height/H,0,0);
     ctx.lineJoin='round';ctx.lineCap='round';
     ctx.drawImage(cache.layer,0,0,W,H);
-    lockworks(ctx,hole,Number.isFinite(view.level)?view.level:state.level);
+    const level=Number.isFinite(view.level)?view.level:state.level;
+    lockworks(ctx,hole,level);
     if(view.touchdown && !view.moving && !state.holed) touchdownMark(ctx,view.touchdown,Math.max(1,box.width));
     if(hole.stamp)stamp(ctx,hole.stamp,state.marked);
-    pin(ctx,hole.cup,hole.id,state.qualified||state.holed);
+    const cup=TL.Links.cupAt ? TL.Links.cupAt(hole,level) : hole.cup;
+    pin(ctx,cup,hole.id,(state.qualified && (!hole.hoist || level===1)) || state.holed);
     if(!view.moving&&!state.holed)aim(ctx,state,view);
     if(!state.holed || view.moving)golfBall(ctx,view.ball||state);
   };

@@ -57,3 +57,5 @@ Build holes 09–12 around the stopped wheel, reversible millrace, rising deck a
 The course file now contains Stillwheel Bank, The Return Race, Under the Headstock and The Cup Hoist. Their geometry is staged while the rules and player-facing chart are developed. The existing 25 Turntide tests pass.
 
 All four Mill holes now have deterministic stamped routes from either tide. The rules tests also exercise a bank that misses the opening, a current that takes the ball to sea, a return to the paddle from the far bank, a chip that hits the low beam and an inherited hoist that still needs a fresh transfer. All 37 Turntide tests pass. The player-facing tour still ends at Orchard until the chart and journal are integrated.
+
+The Mill chart draws the stopped drive wheel and its opening, arrows along the millrace, a headstock over the lift route and a suspended cup that moves with the hoist. The illustrator revised the wheel to show one axle and one open rim. Phone and desktop captures are with the independent reviewers.

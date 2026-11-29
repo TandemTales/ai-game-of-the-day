@@ -49,3 +49,7 @@ The illustrator added striped mooring posts at both berths, a raked bow and visi
 Final checks at gameplay commit `7dd1cdd`: 691 tests passed in 32 suites, including 25 Turntide checks. The final Edge run cleared all eight stamps, then drained the pool on a four-stroke barge replay. The three-stroke barge best survived. Carrying low water through Twin Spillways saved one stroke on Pippin Sluice and raised the saved score from 11,000 to 11,100. The browser reported no warnings, errors or horizontal overflow in the viewport sweep. Disk play, keyboard shooting and the dev catalog entry points passed. The Cloudflare dev preview served the matching six scripts, CSS, game page and root catalog. This run stayed on `dev`.
 
 Next build Tinwhistle Mill 09–12. Start with the stopped wheel and reversible millrace, then the low beam, hoist and earned tour-wide backspin. Glassbird Flats, Homecoming Narrows and the ferry ending remain outstanding.
+
+### November 28 Pacific · Tinwhistle Mill intent
+
+Build holes 09–12 around the stopped wheel, reversible millrace, rising deck and cup hoist. Verify both incoming water levels, migration from an eight-hole journal and permanent backspin on earlier holes. Today is the tour’s first Saturday, one day after its start. Development continues on `dev`.

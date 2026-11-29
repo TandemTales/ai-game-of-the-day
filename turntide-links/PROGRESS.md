@@ -53,3 +53,5 @@ Next build Tinwhistle Mill 09–12. Start with the stopped wheel and reversible 
 ### November 28 Pacific · Tinwhistle Mill intent
 
 Build holes 09–12 around the stopped wheel, reversible millrace, rising deck and cup hoist. Verify both incoming water levels, migration from an eight-hole journal and permanent backspin on earlier holes. Today is the tour’s first Saturday, one day after its start. Development continues on `dev`.
+
+The course file now contains Stillwheel Bank, The Return Race, Under the Headstock and The Cup Hoist. Their geometry is staged while the rules and player-facing chart are developed. The existing 25 Turntide tests pass.

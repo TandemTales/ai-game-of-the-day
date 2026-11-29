@@ -85,4 +85,55 @@
       rails: [], paddle: point(184, 155), islet: ground(260, 218, 171, 65)
     }
   ];
+
+  TL.millHoles = [
+    {
+      id: 9, island: 'Tinwhistle Mill', name: 'Stillwheel Bank', par: 4,
+      tee: point(136, 232), cup: point(556, 251), stamp: point(404, 249),
+      requirement: 'Bank a putt through the spoke',
+      hint: 'Putt northeast into the brass bank. On the same stroke, send the rebound east through the open spoke of the stopped wheel.',
+      land: [ground(65, 179, 136, 116), ground(128, 106, 196, 159),
+        ground(203, 97, 128, 48, 'quay'), ground(287, 153, 100, 107),
+        ground(364, 183, 128, 105), ground(455, 202, 164, 101),
+        ground(465, 264, 51, 35, 'sand')],
+      rails: [rail(194, 108, 122, 10, 'bank', 24),
+        rail(345, 130, 20, 56, 'wheel', 70), rail(345, 230, 20, 55, 'wheel', 70)],
+      wheel: { x: 345, y: 186, w: 20, h: 44 }
+    },
+    {
+      id: 10, island: 'Tinwhistle Mill', name: 'The Return Race', par: 4,
+      tee: point(132, 274), cup: point(551, 129), stamp: point(512, 171),
+      requirement: 'Bring a ball back on the return current',
+      hint: 'Strike the paddle to turn the race inland. Roll into the striped flume and let the current deliver the ball to the mill green.',
+      land: [ground(69, 228, 158, 100), ground(148, 168, 97, 113),
+        ground(206, 184, 43, 57, 'quay'), ground(450, 177, 77, 82, 'quay'),
+        ground(486, 120, 99, 102), ground(525, 88, 103, 92),
+        ground(560, 171, 45, 42, 'sand')],
+      rails: [], paddle: point(177, 240),
+      race: { x: 245, y: 180, w: 206, h: 64, outlet: point(482, 215) }
+    },
+    {
+      id: 11, island: 'Tinwhistle Mill', name: 'Under the Headstock', par: 5,
+      tee: point(142, 292), cup: point(557, 156), stamp: point(480, 167),
+      requirement: 'Ride under the beam and chip ashore',
+      hint: 'Putt over the paddle and stop on the low timber deck. Ride it under the beam, then chip from the raised deck onto the mill green. If it arrives high, lower it first.',
+      land: [ground(61, 251, 167, 101), ground(156, 221, 96, 91),
+        ground(204, 232, 42, 58, 'quay'), ground(455, 130, 97, 73),
+        ground(512, 93, 105, 112), ground(567, 176, 66, 54, 'sand')],
+      rails: [], paddle: point(222, 252),
+      deck: { x: 209, y: 245, w: 84, h: 48, dx: 143, dy: -106 },
+      beam: { x: 270, y: 202, w: 56, h: 30, height: 13 }
+    },
+    {
+      id: 12, island: 'Tinwhistle Mill', name: 'The Cup Hoist', par: 4,
+      tee: point(572, 310), cup: point(508, 201), stamp: point(433, 256),
+      requirement: 'Power the hoist and reach the cup',
+      hint: 'Work the west paddle to fill the mill sluice. Its counterweight lowers the hanging cup to the stone pier. Play across the pier or chip aboard.',
+      land: [ground(520, 262, 109, 95), ground(421, 257, 141, 62),
+        ground(370, 213, 88, 82), ground(405, 187, 61, 51, 'quay'),
+        ground(379, 266, 44, 36, 'sand')],
+      rails: [], paddle: point(470, 290),
+      hoist: { dx: 0, dy: -108, platform: ground(455, 165, 107, 74, 'deck') }
+    }
+  ];
 })();

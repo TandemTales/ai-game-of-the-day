@@ -171,19 +171,21 @@
       if (!flying && ground === 'race') {
         const race = hole.race;
         const returning = state.level === 1;
-        const exit = returning ? race.outlet : { x: race.x, y: race.y + race.h / 2 };
+        const path = returning ? [race.outlet] : [
+          { x: race.spill.x, y: race.y + race.h / 2 }, race.spill
+        ];
         note(returning ? 'raceReturn' : 'raceOut');
         if (chip && !events.includes('land')) note('land');
-        const distance = Math.hypot(exit.x - state.x, exit.y - state.y);
-        const samples = Math.max(2, Math.ceil(distance / 4));
-        for (let i = 0; i <= samples; i++) {
-          const t = i / samples;
-          const x = state.x + t * (exit.x - state.x);
-          const y = state.y + t * (exit.y - state.y);
-          frame(x, y, 0, state.level);
+        for (const end of path) {
+          const distance = Math.hypot(end.x - state.x, end.y - state.y);
+          const samples = Math.max(2, Math.ceil(distance / 4));
+          for (let i = 0; i <= samples; i++) {
+            const t = i / samples;
+            frame(state.x + t * (end.x - state.x), state.y + t * (end.y - state.y), 0, state.level);
+          }
+          state.x = end.x;
+          state.y = end.y;
         }
-        state.x = exit.x;
-        state.y = exit.y;
         if (returning) {
           if (lie.raceReversed) state.qualified = true;
         } else {

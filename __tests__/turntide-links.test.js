@@ -100,6 +100,7 @@ test('the race penalizes outflow and returns a ball on inflow; the far bank has 
   const shot = {club:'putt', angle:0, power:28};
   const out = Links.shoot(hole, entry, shot);
   expect(out.events).toContain('raceOut');
+  expect(out.frames.find(frame => frame.cues?.includes('splash'))).toMatchObject(hole.race.spill);
   expect(out.state).toMatchObject({...entry, strokes:2});
   const back = Links.shoot(hole, {...entry, level:1}, shot);
   expect(back.events).toContain('raceReturn');

@@ -806,18 +806,45 @@
       ctx.restore();
     }
     ctx.restore();
+    const spillX=r.spill.x, sill=y+h;
     for(const yy of [y,y+h]) {
-      line(ctx,'#383f3f',[x-2,yy,x+w+2,yy],6);
-      line(ctx,'#b28b61',[x-2,yy-1,x+w+2,yy-1],3.2);
-      for(let xx=x+3;xx<x+w;xx+=27) line(ctx,'#e4c08a',[xx,yy-2,xx+6,yy-2],2.2);
+      const runs=flow<0 && yy===sill ? [[x-2,spillX-12],[spillX+12,x+w+2]] : [[x-2,x+w+2]];
+      for(const [left,right] of runs) {
+        line(ctx,'#383f3f',[left,yy,right,yy],6);
+        line(ctx,'#b28b61',[left,yy-1,right,yy-1],3.2);
+        for(let xx=left+3;xx<right-5;xx+=27) line(ctx,'#e4c08a',[xx,yy-2,xx+5,yy-2],2.2);
+      }
     }
-    const outX=flow>0?x+w:x;
-    for(let i=0;i<5;i++) {
-      const yy=y+9+i*10;
-      line(ctx,'#deebd3',[outX+flow*2,yy-2,outX+flow*7,yy,outX+flow*(13+i%2*4),yy-1],1.8);
+    if(flow<0) {
+      // The west current turns beneath the inlet into a spillway in the south
+      // wall. The stream leaves the timber flume and drops below the fairway.
+      ctx.beginPath();ctx.moveTo(spillX+20,cy-4);
+      ctx.bezierCurveTo(spillX+2,cy-4,spillX-9,cy-2,spillX-9,sill);
+      ctx.lineTo(spillX+10,sill);
+      ctx.bezierCurveTo(spillX+7,cy+10,spillX+9,cy+6,spillX+20,cy+5);
+      ctx.fillStyle='#7fa7a0';ctx.fill();
+      line(ctx,'#d6e5ca',[spillX+12,cy+1,spillX+4,cy+4,spillX,cy+11,spillX,cy+21],2.4);
+      line(ctx,cream,[spillX-5,cy+16,spillX,cy+22,spillX+5,cy+16],2.8);
+      const plunge=r.spill.y;
+      oval(ctx,spillX,plunge+1,20,7,'#345b62','#95bdb4',1.4);
+      polygon(ctx,'#53838b',[spillX-11,sill-1,spillX+11,sill-1,spillX+15,plunge-2,spillX+9,plunge+2,spillX-12,plunge+1,spillX-15,plunge-2],'#385b61',1.5);
+      for(const dx of [-8,-3,3,8]) line(ctx,'#c5e0d6',[spillX+dx,sill-1,spillX+dx,sill+6,spillX+dx*1.4,plunge-3],2.5);
+      for(let i=0;i<7;i++) {
+        const xx=spillX-12+i*4,yy=plunge+(i%3)-1;
+        oval(ctx,xx,yy,4.4,2.6,'#e8edd7');
+      }
+      line(ctx,'#c3dad0',[spillX-15,plunge+5,spillX-4,plunge+8,spillX+8,plunge+8,spillX+17,plunge+5],1.7);
+      oval(ctx,outlet.x,outlet.y,8,5,null,'#776d54',1.6);
+    } else {
+      // Two timber fenders funnel the return onto a dry, brass-lined catch.
+      for(const side of [-1,1]) {
+        const yy=outlet.y+side*7;
+        line(ctx,'#4d5145',[x+w,yy+side*5,outlet.x-7,yy],3.8);
+        line(ctx,'#d9b778',[x+w+1,yy+side*5-1,outlet.x-7,yy-1],1.8);
+      }
+      oval(ctx,outlet.x,outlet.y,11,7.5,'#b69761','#485448',2);
+      oval(ctx,outlet.x,outlet.y,8,5,'#b0c283','#f5dc9b',2.1);
     }
-    oval(ctx,outlet.x,outlet.y,9,6,null,'#674d3d',2.6);
-    oval(ctx,outlet.x,outlet.y,6,3.9,null,'#f1d69e',1.5);
   }
 
   function headstock(ctx,hole) {

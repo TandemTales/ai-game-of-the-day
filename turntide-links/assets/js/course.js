@@ -107,7 +107,7 @@
         ground(486, 120, 99, 102), ground(525, 88, 103, 92),
         ground(560, 171, 45, 42, 'sand')],
       rails: [], paddle: point(177, 240),
-      race: { x: 245, y: 180, w: 206, h: 64, outlet: point(482, 215) }
+      race: { x: 245, y: 180, w: 206, h: 64, outlet: point(482, 215), spill: point(263, 265) }
     },
     {
       id: 11, island: 'Tinwhistle Mill', name: 'Under the Headstock', par: 5,

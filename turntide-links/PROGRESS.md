@@ -77,3 +77,5 @@ The arcade suite passed all 704 tests in 32 suites. The final focused run passed
 ### November 30 Pacific · Glassbird Flats intent
 
 Build holes 13–16 around depth poles, a shallow-water skip, a drifting reed raft beside a nesting spit and a bell buoy reached by cross-current. Check both incoming tides, the transition from a twelve-card journal and the unlocked skip on an earlier hole. Homecoming Narrows follows on a later run.
+
+The course file defines The Sounding Stones, Ternhook Cut, Warden’s Raft and Bell on the Ebb. Their layouts are staged outside the tour while their rules and charts are developed. The 38 existing Turntide checks pass.

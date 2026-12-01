@@ -133,4 +133,49 @@
       hoist: { dx: 0, dy: -108, platform: ground(455, 165, 107, 74, 'deck') }
     }
   ];
+
+  const ternGreen = ground(384, 180, 213, 104);
+  const wardenGreen = ground(471, 148, 158, 84);
+  const leeGreen = ground(144, 297, 170, 65);
+  TL.flats = [
+    {
+      id: 13, island: 'Glassbird Flats', name: 'The Sounding Stones', par: 4,
+      tee: point(141, 230), cup: point(571, 221), stamp: point(511, 229),
+      requirement: 'Putt across the pole-marked causeway',
+      hint: 'Line up between the striped depth poles on the west bank. Putt east along the pale stone lane to the far shore. The paddle swaps which lane is shallow enough to play.',
+      land: [ground(69, 185, 168, 84), ground(106, 145, 125, 173),
+        ground(460, 143, 103, 164), ground(511, 180, 125, 99), ground(528, 270, 49, 33, 'sand')],
+      rails: [], paddle: point(101, 230),
+      causeway: { lanes: [ground(231, 250, 230, 40, 'quay'), ground(231, 172, 230, 40, 'quay')] }
+    },
+    {
+      id: 14, island: 'Glassbird Flats', name: 'Ternhook Cut', par: 4,
+      tee: point(131, 228), cup: point(555, 211), stamp: point(467, 227),
+      requirement: 'Skip the pool or putt around the dogleg',
+      hint: 'Try the boatman’s skip iron. Bounce a low shot on the pale shallows and land on the far green. For a dry passage, putt through the striped gate on the long southern bend.',
+      land: [ground(62, 185, 190, 99), ground(132, 263, 92, 89), ground(188, 309, 239, 49),
+        ground(385, 249, 70, 94), ternGreen, ground(541, 175, 87, 63), ground(508, 267, 63, 32, 'sand')],
+      rails: [], shallow: ground(252, 191, 132, 95), farGreen: ternGreen,
+      doglegGate: ground(303, 309, 27, 49)
+    },
+    {
+      id: 15, island: 'Glassbird Flats', name: 'Warden’s Raft', par: 5,
+      tee: point(142, 300), cup: point(576, 201), stamp: point(346, 246),
+      requirement: 'Ride the reed raft and land beyond the nests',
+      hint: 'Chip onto the lashed reeds and stop aboard. The raft drifts to the other berth. Chip from there onto the flag green. Give the cordoned nesting spit room, even in flight.',
+      land: [ground(67, 253, 156, 94), ground(116, 225, 92, 69), ground(399, 219, 96, 65, 'sand'),
+        ground(475, 197, 54, 55), wardenGreen, ground(543, 125, 73, 38)],
+      rails: [], reedRaft: true, deck: { x: 252, y: 263, w: 91, h: 49, dx: 98, dy: -82 },
+      nest: ground(405, 231, 78, 40), farGreen: wardenGreen
+    },
+    {
+      id: 16, island: 'Glassbird Flats', name: 'Bell on the Ebb', par: 4,
+      tee: point(141, 211), cup: point(194, 327), stamp: point(236, 213),
+      requirement: 'Ring the buoy and return to the lee green',
+      hint: 'Play into the band of cross-current off the east end of the tee. It carries the ball to the bell buoy. Chip back southwest from the buoy onto the sheltered green.',
+      land: [ground(74, 170, 146, 81), ground(184, 186, 79, 53, 'quay'),
+        ground(446, 111, 67, 68, 'quay'), leeGreen, ground(116, 316, 69, 54), ground(285, 325, 55, 39, 'sand')],
+      rails: [], crossCurrent: { x: 263, y: 185, w: 90, h: 77, outlets: [point(469, 131), point(486, 154)] }, leeGreen
+    }
+  ];
 })();

@@ -73,6 +73,72 @@ test('a short ramp climb rolls back to its foot for another attempt', () => {
 });
 
 const mill = holes.slice(8, 12);
+const flats = context.window.TL.flats;
+test.each([
+  [13, 0, 'poleLow', 'causewayCross'], [13, 1, 'poleHigh', 'causewayCross'],
+  [14, 0, 'glassSkip', 'skipAcross'], [14, 1, 'glassSkip', 'skipAcross'],
+  [14, 0, 'glassDogleg', 'dogleg'], [14, 1, 'glassDogleg', 'dogleg'],
+  [15, 0, 'reedLow', 'raftApproach'], [15, 1, 'reedHigh', 'raftApproach'],
+  [16, 0, 'buoyLow', 'leeReturn'], [16, 1, 'buoyHigh', 'leeReturn']
+])('Flats hole %i at tide %i earns its stamp via %s', (id, tide, route, cue) => {
+  const hole = flats[id - 13];
+  const attempt = () => play(hole, Links.start(hole, tide), routes[route]);
+  const result = attempt();
+  expect(result).toEqual(attempt());
+  expect(result.events).toContain(cue);
+  expect(result.current).toMatchObject({holed:true, marked:true, strokes:routes[route].length, ...hole.cup});
+});
+
+test('a short skip splashes and the one-bounce shot takes the shallow shortcut', () => {
+  const hole = flats[1], tee = Links.start(hole);
+  const short = Links.shoot(hole, tee, {club:'skip', angle:0, power:55});
+  expect(short.events).toContain('splash');
+  expect(short.state).toMatchObject({...hole.tee, qualified:false, strokes:2});
+  const carry = Links.shoot(hole, tee, {club:'skip', angle:0, power:94});
+  expect(carry.events).toEqual(expect.arrayContaining(['skipBounce', 'skipAcross']));
+  const bounce = carry.frames.find(f => f.cues?.includes('skipBounce'));
+  expect(bounce).toMatchObject({...carry.touchdown, z:0});
+  expect(carry.state.x).toBeGreaterThan(hole.shallow.x + hole.shallow.w);
+});
+
+test('a flight through the nesting ropes returns the ball to its previous lie', () => {
+  const hole = flats[2], tee = Links.start(hole);
+  const flight = Links.shoot(hole, tee, {club:'chip', angle:-10, power:95});
+  expect(flight.frames.find(f => f.cues?.includes('nest')).z).toBeGreaterThan(0);
+  expect(flight.state).toMatchObject({...hole.tee, qualified:false, strokes:2});
+  expect(play(hole, flight.state, routes.reedLow).current).toMatchObject({holed:true, strokes:5});
+});
+
+test('reaching the lee green before ringing the bell leaves its cup sealed', () => {
+  const hole = flats[3], tee = Links.start(hole);
+  const direct = Links.shoot(hole, tee, {club:'chip', angle:67, power:36});
+  expect(direct.state.y).toBeGreaterThan(hole.leeGreen.y);
+  expect(direct.state).toMatchObject({qualified:false, holed:false, strokes:1});
+});
+
+test('crossing the sounding stones can span two putts but must begin on the west bank', () => {
+  const hole = flats[0], approach = {...Links.start(hole), x:195, y:270};
+  const first = Links.shoot(hole, approach, {club:'putt', angle:0, power:30}).state;
+  expect(first).toMatchObject({onCauseway:true, qualified:false});
+  const finish = {club:'putt', angle:0, power:54};
+  expect(Links.shoot(hole, first, finish).state.qualified).toBe(true);
+  expect(Links.shoot(hole, {...first, onCauseway:false}, finish).state.qualified).toBe(false);
+  expect(Links.shoot(hole, first, {...finish, club:'chip'}).state.qualified).toBe(false);
+});
+
+test('the earned iron crosses the flooded Gull Post sandbar only after a bounce from the west', () => {
+  const hole = holes[3], tee = Links.start(hole, 1);
+  const stroke = {club:'skip', angle:12, power:82};
+  const locked = Links.shoot(hole, tee, stroke);
+  expect(locked.state).toMatchObject({...tee, strokes:2});
+  const earned = {...tee, skipUnlocked:true};
+  expect(play(hole, earned, routes.ferrySkip).current).toMatchObject({passage:'skim', holed:true, strokes:2});
+  const short = Links.shoot(hole, earned, {...stroke, power:59});
+  expect(short.events).toContain('skipBounce');
+  expect(short.state.qualified).toBe(false);
+  expect(Links.shoot(hole, {...earned, x:250}, stroke).state.qualified).toBe(false);
+});
+
 test.each([
   [9, 0, 'wheel', 'spoke'], [9, 1, 'wheel', 'spoke'],
   [10, 0, 'raceLow', 'raceReturn'], [10, 1, 'raceHigh', 'raceReturn'],

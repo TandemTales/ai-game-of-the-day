@@ -21,9 +21,21 @@
       y: hole.cup.y + (1 - level) * hole.hoist.dy };
   }
 
+  function canSkip(hole, lie) {
+    return lie.skipUnlocked === true || (hole.id >= 14 && hole.id <= 16);
+  }
+
+  function shallowWater(hole, point, level) {
+    if (hole.shallow && inside(point, hole.shallow)) return true;
+    // The pilot already knows this sandbar from crossing it at low tide.
+    return level === 1 && hole.sandbar && inside(point, hole.sandbar);
+  }
+
   function surface(hole, point, level) {
     const deck = deckAt(hole, level);
     if (deck && inside(point, deck)) return 'deck';
+    if (hole.causeway && inside(point, hole.causeway.lanes[level])) return 'stone';
+    if (hole.crossCurrent && inside(point, hole.crossCurrent)) return 'current';
     if (hole.race && inside(point, hole.race)) return 'race';
     if (hole.hoist && level === 1 && inside(point, hole.hoist.platform)) return hole.hoist.platform.kind;
     if (hole.chutes?.some(chute => inside(point, chute))) return 'water';
@@ -83,6 +95,16 @@
       frames.push(sample);
       pendingCues = [];
     };
+    const carryOnCurrent = end => {
+      const distance = Math.hypot(end.x - state.x, end.y - state.y);
+      const samples = Math.max(2, Math.ceil(distance / 4));
+      for (let i = 0; i <= samples; i++) {
+        const t = i / samples;
+        frame(state.x + (end.x - state.x) * t, state.y + (end.y - state.y) * t, 0, state.level);
+      }
+      state.x = end.x;
+      state.y = end.y;
+    };
     if (!lie.holed) note('swing');
     frame(state.x, state.y, 0, state.level);
     if (lie.holed) return { state, frames, events };
@@ -90,17 +112,26 @@
     const power = Math.max(1, Math.min(100, Number(shot.power) || 1)) / 100;
     const angle = (Number(shot.angle) || 0) * Math.PI / 180;
     const chip = shot.club === 'chip';
+    const skip = shot.club === 'skip' && canSkip(hole, lie);
+    const putt = !chip && !skip;
     const backspin = chip && shot.spin === 'back' && (lie.backspinUnlocked === true || hole.spinGreen || hole.islet);
     const approachToBarge = chip && hole.barge && lie.level === 1 && surface(hole, lie, lie.level) !== 'deck';
     const launchFromLift = chip && hole.beam && lie.rodeBeam && lie.level === 1 && surface(hole, lie, 1) === 'deck';
     const cup = cupAt(hole, lie.level);
-    const isletPutt = hole.islet && !chip && lie.level === 1 && lie.poolFed && inside(lie, hole.islet);
-    const speed = chip ? 450 * Math.sqrt(power) : Math.sqrt(2 * TURF_DRAG * 400 * power);
+    const isletPutt = hole.islet && putt && lie.level === 1 && lie.poolFed && inside(lie, hole.islet);
+    const speed = skip ? 520 * Math.sqrt(power) : chip ? 450 * Math.sqrt(power) : Math.sqrt(2 * TURF_DRAG * 400 * power);
     let vx = speed * Math.cos(angle);
     let vy = speed * Math.sin(angle);
-    let flying = chip;
+    let flying = chip || skip;
     let touchdown = null;
-    const airTime = 0.78 * Math.sqrt(power);
+    let flightStart = 0;
+    let airTime = (skip ? 0.36 : 0.78) * Math.sqrt(power);
+    let apex = (skip ? 12 : 54) * power;
+    let bounced = false;
+    const lane = hole.causeway?.lanes[lie.level];
+    let onCauseway = putt && lane && lie.onCauseway && inside(lie, lane);
+    const fromRaft = hole.reedRaft && lie.rodeRaft && surface(hole, lie, lie.level) === 'deck';
+    const fromBuoy = hole.crossCurrent && lie.rangBuoy && near(lie, hole.crossCurrent.outlets[lie.level], 28);
     const rails = hole.rails.map(rail => ({
       rail, face: null,
       box: { x: rail.x - BALL_RADIUS, y: rail.y - BALL_RADIUS,
@@ -120,8 +151,8 @@
       const last = { x: state.x, y: state.y };
       state.x += vx * DT;
       state.y += vy * DT;
-      const phase = Math.min(1, tick * DT / airTime);
-      let z = flying ? 4 * 54 * power * phase * (1 - phase) : 0;
+      const phase = Math.min(1, (tick - flightStart) * DT / airTime);
+      let z = flying ? 4 * apex * phase * (1 - phase) : 0;
 
       for (const obstacle of rails) {
         const { rail, box } = obstacle;
@@ -144,7 +175,7 @@
         if (face.axis === 'x') vx *= -0.83;
         else vy *= -0.83;
         obstacle.face = null;
-        if (rail.kind === 'bank' && !chip) {
+        if (rail.kind === 'bank' && putt) {
           note('bank');
           if (hole.id === 1) state.qualified = true;
         } else {
@@ -152,6 +183,13 @@
         }
       }
 
+      const ground = surface(hole, state, state.level);
+      if (hole.nest && inside(state, hole.nest)) {
+        lost = true;
+        note('nest');
+        frame(state.x, state.y, z, state.level);
+        break;
+      }
       if (flying && hole.beam && inside(state, hole.beam) && z >= hole.beam.height) {
         // A lofted ball strikes the overhead timber and drops. A putt fits below it.
         note('beamHit');
@@ -161,13 +199,30 @@
         vx *= 0.12;
         vy *= 0.12;
       } else if (flying && phase === 1) {
+        if (!touchdown) touchdown = { x: state.x, y: state.y };
+        if (skip && !bounced && ground === 'water' && shallowWater(hole, state, state.level)) {
+          bounced = true;
+          note('skipBounce');
+          frame(state.x, state.y, 0, state.level);
+          flightStart = tick;
+          airTime = 0.35 * Math.sqrt(power);
+          apex = 8 * power;
+          vx *= 0.8;
+          vy *= 0.8;
+          continue;
+        }
         flying = false;
-        touchdown = { x: state.x, y: state.y };
-        const retainedSpeed = backspin ? 0.17 : 0.55;
+        const retainedSpeed = backspin ? 0.17 : skip ? 0.45 : 0.55;
         vx *= retainedSpeed;
         vy *= retainedSpeed;
       }
-      const ground = surface(hole, state, state.level);
+      if (!flying && ground === 'current') {
+        note('crossCurrent');
+        carryOnCurrent(hole.crossCurrent.outlets[state.level]);
+        state.rangBuoy = true;
+        note('bellBuoy');
+        break;
+      }
       if (!flying && ground === 'race') {
         const race = hole.race;
         const returning = state.level === 1;
@@ -176,16 +231,7 @@
         ];
         note(returning ? 'raceReturn' : 'raceOut');
         if (chip && !events.includes('land')) note('land');
-        for (const end of path) {
-          const distance = Math.hypot(end.x - state.x, end.y - state.y);
-          const samples = Math.max(2, Math.ceil(distance / 4));
-          for (let i = 0; i <= samples; i++) {
-            const t = i / samples;
-            frame(state.x + t * (end.x - state.x), state.y + t * (end.y - state.y), 0, state.level);
-          }
-          state.x = end.x;
-          state.y = end.y;
-        }
+        for (const end of path) carryOnCurrent(end);
         if (returning) {
           if (lie.raceReversed) state.qualified = true;
         } else {
@@ -202,7 +248,7 @@
         frame(state.x, state.y, 0, state.level);
         break;
       }
-      if (chip && !flying && !events.includes('land')) {
+      if ((chip || skip) && !flying && !events.includes('land')) {
         note('land');
         note(ground);
         landedOnBarge = approachToBarge && ground === 'deck';
@@ -211,7 +257,32 @@
           note('deckLaunch');
         }
       }
-      if (hole.wheel && !chip && events.includes('bank')) {
+      if (lane && putt) {
+        if (last.x < lane.x && inside(state, lane)) onCauseway = true;
+        if (onCauseway && !inside(state, lane)) {
+          if (inside(last, lane) && state.x > lane.x + lane.w && ground !== 'water') {
+            state.qualified = true;
+            note('causewayCross');
+          }
+          onCauseway = false;
+        }
+      }
+      if (!flying && !state.qualified) {
+        if (bounced && hole.shallow && lie.x < hole.shallow.x && inside(state, hole.farGreen)) {
+          state.qualified = true;
+          note('skipAcross');
+        } else if (putt && hole.doglegGate && last.x < hole.doglegGate.x && inside(state, hole.doglegGate)) {
+          state.qualified = true;
+          note('dogleg');
+        } else if (chip && fromRaft && inside(state, hole.farGreen)) {
+          state.qualified = true;
+          note('raftApproach');
+        } else if (fromBuoy && inside(state, hole.leeGreen)) {
+          state.qualified = true;
+          note('leeReturn');
+        }
+      }
+      if (hole.wheel && putt && events.includes('bank')) {
         const gap = hole.wheel;
         const inLane = state.y >= gap.y && state.y <= gap.y + gap.h;
         if (last.x < gap.x && state.x >= gap.x && inLane) passingSpoke = true;
@@ -266,6 +337,12 @@
           note('passage');
         }
       }
+      if (!flying && bounced && hole.sandbar && state.level === 1 && !state.qualified &&
+          lie.x < hole.sandbar.x && state.x > hole.sandbar.x + hole.sandbar.w) {
+        state.passage = 'skim';
+        state.qualified = true;
+        note('passage');
+      }
       if (!flying && near(state, cup, 10) && state.qualified && Math.hypot(vx, vy) <= 200) {
         state.x = cup.x;
         state.y = cup.y;
@@ -295,7 +372,11 @@
       state.x = lie.x;
       state.y = lie.y;
       state.strokes++;
-      if (hole.ramp || hole.islet || hole.wheel || hole.beam) state.qualified = lie.qualified;
+      if (hole.ramp || hole.islet || hole.wheel || hole.beam || hole.island === 'Glassbird Flats') state.qualified = lie.qualified;
+      if (state.passage === 'skim' && !lie.qualified) {
+        delete state.passage;
+        state.qualified = false;
+      }
     } else if (rampEntry) {
       // An underhit climb runs back to the western foot, ready for another try.
       const footX = rampEntry.x - BALL_RADIUS;
@@ -312,6 +393,15 @@
     } else if (hole.spinGreen && backspin && !inside(lie, hole.spinGreen) && inside(state, hole.spinGreen)) {
       state.qualified = true;
       note('spinStop');
+    }
+    if (lane && !lost) {
+      if (onCauseway && !transfer) state.onCauseway = true;
+      else delete state.onCauseway;
+    }
+    if (hole.reedRaft && !lost && !fromRaft && surface(hole, state, state.level) === 'deck') {
+      state.rodeRaft = true;
+      transfer = true;
+      note('raftDrift');
     }
     if (transfer) {
       const oldLevel = state.level;
@@ -366,5 +456,5 @@
     return { state, frames, events, touchdown };
   }
 
-  TL.Links = { start, shoot, points, cupAt };
+  TL.Links = { start, shoot, points, cupAt, canSkip };
 })();

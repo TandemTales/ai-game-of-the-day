@@ -79,3 +79,5 @@ The arcade suite passed all 704 tests in 32 suites. The final focused run passed
 Build holes 13–16 around depth poles, a shallow-water skip, a drifting reed raft beside a nesting spit and a bell buoy reached by cross-current. Check both incoming tides, the transition from a twelve-card journal and the unlocked skip on an earlier hole. Homecoming Narrows follows on a later run.
 
 The course file defines The Sounding Stones, Ternhook Cut, Warden’s Raft and Bell on the Ebb. Their layouts are staged outside the tour while their rules and charts are developed. The 38 existing Turntide checks pass.
+
+All 53 focused checks pass. Each Flats hole has a stamped finish from either tide. The dry dogleg takes five strokes and the water shortcut takes two. A nesting violation returns the ball to its prior lie, and an early landing near the last flag leaves its cup sealed. An earned skip can also chart the flooded Gull Post sandbar. The player-facing tour still ends at the Mill at this checkpoint.

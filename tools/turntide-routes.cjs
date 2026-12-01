@@ -21,5 +21,14 @@ module.exports = {
   beamLow: [['putt', -25, 24], ['chip', 12, 27], ['putt', -8, 20]],
   beamHigh: [['putt', -31, 26], ['putt', 124, 6], ['chip', 8, 29], ['putt', -7, 20]],
   hoistLow: [['putt', -167, 36], ['putt', -82, 5], ['putt', -37, 23]],
-  hoistHigh: [['putt', -163, 38], ['putt', 25, 11], ['chip', -63, 22]]
+  hoistHigh: [['putt', -163, 38], ['putt', 25, 11], ['chip', -63, 22]],
+  poleLow: [['putt', 47, 13], ['putt', 0, 78], ['putt', -64, 11], ['putt', -7, 15]],
+  poleHigh: [['putt', -46, 13], ['putt', 0, 77], ['putt', 58, 11], ['putt', -9, 15]],
+  glassSkip: [['skip', 0, 91], ['putt', -11, 22]],
+  glassDogleg: [['putt', 59, 29], ['putt', 1, 53], ['putt', -87, 21], ['putt', -20, 15], ['putt', -10, 22]],
+  reedLow: [['chip', -5, 38], ['chip', -12, 30], ['putt', 20, 16]],
+  reedHigh: [['chip', -22, 65], ['chip', -31, 61], ['putt', 34, 21]],
+  buoyLow: [['putt', 0, 50], ['chip', 137, 70], ['putt', 180, 16]],
+  buoyHigh: [['putt', 0, 50], ['chip', 143, 69], ['putt', 177, 17]],
+  ferrySkip: [['skip', 12, 82], ['putt', -40, 17]]
 };

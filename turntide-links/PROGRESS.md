@@ -81,3 +81,5 @@ Build holes 13–16 around depth poles, a shallow-water skip, a drifting reed ra
 The course file defines The Sounding Stones, Ternhook Cut, Warden’s Raft and Bell on the Ebb. Their layouts are staged outside the tour while their rules and charts are developed. The 38 existing Turntide checks pass.
 
 All 53 focused checks pass. Each Flats hole has a stamped finish from either tide. The dry dogleg takes five strokes and the water shortcut takes two. A nesting violation returns the ball to its prior lie, and an early landing near the last flag leaves its cup sealed. An earned skip can also chart the flooded Gull Post sandbar. The player-facing tour still ends at the Mill at this checkpoint.
+
+The Flats chart now shows the depth poles, shallow skip pool, protected nesting spit, lashed reed raft and brass bell float. The illustrator inspected all four tee charts at both tides at 320 and 1440 pixels. Independent visual, course and rules reviews are in progress.

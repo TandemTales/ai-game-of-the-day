@@ -169,6 +169,90 @@
     polygon(ctx, '#e4b24e', [11,-26,20,-24,11,-22]);
     ctx.restore();
   }
+
+  function reeds(ctx,x,y,scale,seed) {
+    const random=noise(seed);
+    ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+    for(let i=0;i<12;i++) {
+      const root=(random()-.5)*23, height=7+random()*21, bend=2+random()*8;
+      const stem=i%3 ? '#58684e' : '#b7aa73';
+      polygon(ctx,stem,[root-1.6,0,root+1,-height*.6,root+bend,-height,root+2.6,-height*.42,root+1,0]);
+      if(i%4===0) line(ctx,'#794f45',[root+bend-1,-height+3,root+bend+1,-height-2],2.5);
+    }
+    ctx.restore();
+  }
+
+  function wader(ctx,x,y,scale,direction) {
+    ctx.save(); ctx.translate(x,y); ctx.scale(scale*direction,scale);
+    oval(ctx,1,1,14,2,'#2a45554f');
+    line(ctx,'#4c4548',[-4,-12,-5,-5,-7,0,-3,0],1.7);
+    line(ctx,'#63504a',[1,-12,3,-8,1,-1,6,-1],1.6);
+    // The tucked neck runs behind the folded wing, ending in a long ochre bill.
+    line(ctx,'#576971',[3,-12,10,-16,8,-24,13,-30,17,-30],4.8);
+    line(ctx,'#ede6cd',[3,-13,8,-16,6.6,-24,12,-30,17,-30],3.1);
+    polygon(ctx,'#f6ecd2',[-14,-12,-7,-18,0,-19,7,-16,4,-11,-4,-9], '#687675',1);
+    polygon(ctx,'#bec9bc',[-14,-12,-7,-16,1,-17,-3,-13,-9,-11]);
+    polygon(ctx,'#ac794e',[16,-31.5,27,-30,16,-28.7]);
+    oval(ctx,15,-30.6,.85,.85,'#393b40');
+    ctx.restore();
+  }
+
+  function flatsBank(ctx,hole) {
+    const random=noise(hole.id*1887);
+    const sky=ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,'#c9969b'); sky.addColorStop(.085,'#f4ceab');
+    sky.addColorStop(.12,'#aeb2ad'); sky.addColorStop(.28,'#789ba3');
+    sky.addColorStop(.7,'#4f828d'); sky.addColorStop(1,'#396674');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+    const sunX=[537,163,487,244][hole.id-13];
+    oval(ctx,sunX,34,13,13,'#ffe2ae');
+    const shore=[];
+    for(let x=-8;x<=W+8;x+=8) {
+      const y=43+4*Math.sin(x*.013+hole.id)+3*Math.sin(x*.037)+2*random();
+      shore.push(x,y);
+    }
+    polygon(ctx,'#878c88',[-8,55,...shore,W+8,55]);
+    for (let i=0;i<360;i++) {
+      const y=52+random()*H, x=random()*W;
+      const glint=Math.abs(x-sunX-Math.sin(y*.08)*8)<(y*.23+18)*random();
+      const len=3+random()*(glint?42:15);
+      line(ctx,glint?'#f9d99d80':'#c2dbd332',[x,y,x+len*.45,y-.8,x+len,y],glint?1.5:1);
+    }
+    // Tidal channels cut through the copper sedges on the margins of the chart.
+    for (const [bankY,depth,direction] of [[53,14,1],[H-3,28,-1]]) {
+      const edge=[];
+      for(let x=-10;x<W+12;x+=9) {
+        const p=x*.018+hole.id, y=bankY+direction*(depth*.48*Math.sin(p)+4*Math.sin(p*3.1));
+        edge.push(x,y);
+      }
+      const back=direction===1?46:H+2;
+      line(ctx,'#d2c4a361',edge,direction===1?4:10);
+      polygon(ctx,direction===1?'#777b68':'#7c755b',[-10,back,...edge,W+12,back]);
+      for(let i=0;i<edge.length;i+=2) {
+        const x=edge[i],y=edge[i+1];
+        if(random()>.48) reeds(ctx,x,y,direction===1?.21+random()*.23:.65+random()*.75,Math.floor(random()*10000));
+      }
+    }
+    const blindX=hole.id%2?109:602;
+    ctx.save();ctx.translate(blindX,64);
+    for(const x of [-17,-2,14]) line(ctx,'#574e49',[x,-10,x,4],2);
+    polygon(ctx,'#af9578',[-20,-23,6,-26,19,-21,18,-9,-7,-6,-20,-11],'#5e5c54');
+    polygon(ctx,'#726c60',[6,-26,19,-21,18,-9,6,-14]);
+    polygon(ctx,'#665a54',[-23,-22,-12,-32,10,-33,21,-21,7,-24,-8,-20],'#595354');
+    line(ctx,'#3f4746',[-16,-17,-2,-16,4,-17],3.3);
+    line(ctx,'#cfbe9a',[-17,-14,-2,-13,4,-14],1.6);
+    for (const x of [-26,-36,-46]) line(ctx,'#665d50',[x,-6+(x+26)*.09,x,2],1.3);
+    line(ctx,'#b7a781',[-48,-6,-20,-10],2.8);
+    ctx.restore();
+    const nearX=hole.id%2?74:652;
+    wader(ctx,nearX,H-10,.95,hole.id%2?1:-1);
+    wader(ctx,nearX+17,H-13,.53,hole.id%2?1:-1);
+    ferry(ctx,hole.id%2?601:124,H-27,hole.id%2?1:-1);
+    for(let i=0;i<5;i++) {
+      const x=319+i*13,y=23-7*Math.sin(i*.81+hole.id);
+      line(ctx,'#625d62',[x-5,y-2,x-2,y-2,x,y,x+2,y-3,x+5,y-4],1.4);
+    }
+  }
   function harbor(ctx, hole) {
     const blocked = hole.land.concat(hole.deck || [], hole.sandbar || []);
     const safe = r => blocked.every(b => !overlap(r,b));
@@ -464,6 +548,8 @@
       grass.addColorStop(0,'#c3ae6f'); grass.addColorStop(.54,'#bec17c'); grass.addColorStop(1,'#aab36a');
     } else if(hole.island === 'Tinwhistle Mill') {
       grass.addColorStop(0,'#a4ae8b'); grass.addColorStop(.54,'#b4c190'); grass.addColorStop(1,'#8d9e78');
+    } else if(hole.island === 'Glassbird Flats') {
+      grass.addColorStop(0,'#c1bc8a'); grass.addColorStop(.52,'#b8c69b'); grass.addColorStop(1,'#94ab8b');
     } else {
       grass.addColorStop(0,'#9da95d'); grass.addColorStop(.54,'#a9ba66'); grass.addColorStop(1,'#8fa359');
     }
@@ -950,18 +1036,167 @@
     const ctx = layer.getContext('2d');
     ctx.scale(density,density); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const mill=hole.island === 'Tinwhistle Mill';
-    water(ctx,hole.id,mill);
+    const flats=hole.island === 'Glassbird Flats';
+    if(flats) flatsBank(ctx,hole);
+    else water(ctx,hole.id,mill);
     if (hole.island === 'Orchard Steps') orchardBank(ctx,hole);
     else if(mill) millBank(ctx,hole);
-    else harbor(ctx,hole);
+    else if(!flats) harbor(ctx,hole);
     fairway(ctx,hole);
+    if(hole.doglegGate) ternhookCut(ctx,hole);
+    if(hole.nest) rookery(ctx,hole);
     if (hole.island === 'Orchard Steps') orchardFeatures(ctx,hole);
     for (const r of hole.rails) if(r.kind!=='wheel') barrier(ctx,r);
     if(hole.wheel) wheelFrame(ctx,hole);
     return layer;
   }
 
+  function depthPole(ctx,x,y,raised) {
+    const height=raised?26:9;
+    oval(ctx,x,y+1,5,2.5,'#35596580');
+    line(ctx,'#29464b',[x,y,x,y-height],5);
+    line(ctx,raised?'#f8e5b4':'#b1b9ab',[x-.3,y-1,x-.3,y-height],3.3);
+    for(let d=3;d<height-1;d+=8) line(ctx,raised?'#a44535':'#566d70',[x,y-d,x,y-d-2.5],3.5);
+    if(raised) polygon(ctx,'#d36748',[x-4,y-height,x,y-height-5,x+4,y-height],'#654a40');
+  }
+
+  function soundingStones(ctx,lanes,level) {
+    for (const [index,r] of lanes.entries()) {
+      const exposure=index===0?1-level:level;
+      const raised=exposure>=.5;
+      ctx.save();ctx.clip(rects([r]));
+      ctx.fillStyle='#537b84';ctx.fillRect(r.x,r.y,r.w,r.h);
+      ctx.globalAlpha=.13+.77*exposure;
+      ctx.fillStyle='#87968c';ctx.fillRect(r.x,r.y,r.w,r.h);
+      for(let j=0;j<3;j++) {
+        const y=r.y+j*r.h/3;
+        for(let x=r.x-(j%2)*12;x<r.x+r.w;x+=26) {
+          polygon(ctx,'#bfc6af',[x+1,y+2,x+22,y+1,x+25,y+6,x+23,y+12,x+2,y+11],'#6c807a');
+          line(ctx,'#dedfc2',[x+3,y+3,x+20,y+2],1.2);
+        }
+      }
+      ctx.restore();
+      for (const y of [r.y+1,r.y+r.h-1]) {
+        line(ctx,raised?'#d6e2ca':'#96b6b866',[r.x,y,r.x+r.w,y],raised?1.7:1,[9,5]);
+        for(const x of [r.x+8,r.x+r.w*.52,r.x+r.w-8]) depthPole(ctx,x,y,raised);
+      }
+    }
+  }
+
+  function ternhookCut(ctx,hole) {
+    const s=hole.shallow;
+    const glow=ctx.createLinearGradient(s.x,s.y,s.x+s.w,s.y+s.h);
+    glow.addColorStop(0,'#8fb5b4');glow.addColorStop(.48,'#add0c2');glow.addColorStop(1,'#81ada9');
+    wash(ctx,rects([s]),glow);
+    ctx.save();ctx.clip(rects([s]));
+    for(let j=0;j<13;j++) {
+      const pts=[];
+      for(let i=-2;i<=s.w+3;i+=4) pts.push(s.x+i,s.y+j*9+2.6*Math.sin(i*.1+j*.7));
+      line(ctx,j%3?'#d8e2c788':'#698e8b88',pts,j%3?1:1.3);
+    }
+    ctx.restore();
+    // A low buoy line follows the deep outer edge of the playable shallows.
+    for(const y of [s.y+1,s.y+s.h-1]) {
+      line(ctx,'#3d6a70',[s.x+2,y,s.x+s.w-2,y],1.6,[7,4]);
+      for(const x of [s.x+4,s.x+s.w/2,s.x+s.w-4]) {
+        oval(ctx,x,y,3.5,2.5,'#f8e8c0','#45666c',1.2);
+      }
+    }
+    const gate=hole.doglegGate, x=gate.x+gate.w/2, middle=gate.y+gate.h/2;
+    line(ctx,'#637348',[x,gate.y+2,x,gate.y+gate.h-2],2,[5,4]);
+    for(const y of [gate.y+4,gate.y+gate.h-4]) depthPole(ctx,x,y,true);
+    line(ctx,'#4a634c',[x+3,middle-5,x+9,middle,x+3,middle+5],2);
+  }
+
+  function rookery(ctx,hole) {
+    const r=hole.nest;
+    sandy(ctx,r);
+    const cx=r.x+r.w*.45,cy=r.y+r.h*.62;
+    oval(ctx,cx+2,cy+2,12,4,'#836d50');
+    for(let i=0;i<13;i++) {
+      const a=i*TAU/13, x=cx+Math.cos(a)*8,y=cy+Math.sin(a)*3;
+      line(ctx,i%2?'#ad885e':'#d6b781',[x-3,y+1,x+3,y-1],1.5);
+    }
+    for(const [dx,dy] of [[-3,0],[0,-2],[3,0]]) oval(ctx,cx+dx,cy+dy,2.2,1.8,'#f2ead5','#998b74',.6);
+    wader(ctx,r.x+r.w*.76,r.y+r.h*.55,.69,-1);
+    reeds(ctx,r.x+13,r.y+r.h-6,.46,726);
+    line(ctx,'#77534a',[r.x,r.y,r.x+r.w,r.y,r.x+r.w,r.y+r.h,r.x,r.y+r.h,r.x,r.y],3);
+    line(ctx,'#f3dca7',[r.x,r.y,r.x+r.w,r.y,r.x+r.w,r.y+r.h,r.x,r.y+r.h,r.x,r.y],2,[5,6]);
+    for(const x of [r.x,r.x+r.w]) for(const y of [r.y,r.y+r.h]) {
+      line(ctx,'#815641',[x,y+3,x,y-6],3);
+      polygon(ctx,'#f39a66',[x,y-8,x+8,y-7,x,y-2],'#734838',.9);
+    }
+  }
+
+  function reedFerry(ctx,d,level) {
+    const cx=d.x+d.w/2, cy=d.y+d.h/2;
+    line(ctx,'#dde3c7a6',[cx,cy,cx+d.dx,cy+d.dy],1.7,[5,6]);
+    for(const berth of [0,1]) {
+      const xx=cx+d.dx*berth, yy=cy+d.dy*berth;
+      oval(ctx,xx,yy,d.w*.42,d.h*.33,null,'#bfd6c4',1.4);
+      for(const side of [-1,1]) depthPole(ctx,xx+side*(d.w/2+2),yy+side*d.h*.27,false);
+    }
+    const x=d.x+d.dx*level,y=d.y+d.dy*level;
+    oval(ctx,x+d.w/2+2,y+d.h*.65,d.w*.55,d.h*.42,'#36555b9c');
+    polygon(ctx,'#866b4c',[x,y+5,x+d.w-2,y+2,x+d.w,y+d.h-6,x+d.w-5,y+d.h,x+2,y+d.h-3],ink,1.7);
+    for(let i=0;i<8;i++) {
+      const yy=y+4+i*(d.h-8)/7, offset=i%3;
+      line(ctx,'#745f42',[x+2+offset,yy+1,x+d.w-4+offset,yy-1],4.9);
+      line(ctx,i%2?'#d4bb7c':'#dbc895',[x+1+offset,yy,x+d.w-4+offset,yy-2],3.4);
+      line(ctx,'#a78c57',[x+12+i%3*9,yy,x+14+i%3*9,yy-1],1.5);
+    }
+    for (const f of [.16,.77]) {
+      const xx=x+d.w*f;
+      line(ctx,'#635347',[xx+4,y+2,xx,y+d.h-2],5.8);
+      line(ctx,'#dac8a0',[xx+4,y+2,xx,y+d.h-2],3);
+      line(ctx,'#795843',[xx+4,y+2,xx,y+d.h-2],2,[2,3]);
+    }
+    // A tied ferry pole distinguishes the working raft from the timber lift.
+    line(ctx,'#675241',[x+9,y+3,x+d.w-19,y+12],2.8);
+  }
+
+  function bellCurrent(ctx,hole,level) {
+    const r=hole.crossCurrent;
+    const a=r.outlets[0],b=r.outlets[1];
+    const dest={x:a.x+(b.x-a.x)*level,y:a.y+(b.y-a.y)*level};
+    const mx=r.x+r.w*.57,my=r.y+r.h*.5;
+    const theta=Math.atan2(dest.y-my,dest.x-mx);
+    // The streaked patch is the water that will catch a shot. Beyond it the
+    // buoys chart the trip across deep water to the bell platform.
+    wash(ctx,rects([r]),'#598b96');
+    ctx.save();ctx.clip(rects([r]));
+    for(let j=-5;j<=5;j++) {
+      const yy=my+j*12;
+      line(ctx,j%2?'#aecfc9':'#7fabb0',[r.x-3,yy+16,mx-16,yy+10,mx+17,yy-6,r.x+r.w+3,yy-18],2.2);
+    }
+    for(const [x,y] of [[mx-19,my+12],[mx+10,my-3]]) {
+      ctx.save();ctx.translate(x,y);ctx.rotate(theta);
+      line(ctx,'#375d68',[-7,-5,0,0,-7,5],5);
+      line(ctx,'#e6e8c6',[-7,-5,0,0,-7,5],2.3);ctx.restore();
+    }
+    ctx.restore();
+    const endX=r.x+r.w, endY=my+(endX-mx)*Math.tan(theta);
+    line(ctx,'#d4ddc8',[endX,endY,dest.x,dest.y],1.7,[4,5]);
+    for(const f of [.25,.65]) {
+      const x=endX+(dest.x-endX)*f,y=endY+(dest.y-endY)*f;
+      oval(ctx,x,y+5,5,1.8,'#356374');oval(ctx,x,y+2,3,2.7,'#ede6be','#536965',1.3);
+    }
+    oval(ctx,dest.x,dest.y,10,6,null,'#6b6249',2);
+    // Ring buoy is moored against the platform's seaward edge, clear of the lie.
+    const x=hole.land.find(g=>g.x<=a.x&&g.x+g.w>=a.x&&g.y<=a.y&&g.y+g.h>=a.y).x+56;
+    const y=a.y-9;
+    oval(ctx,x,y+3,13,5,'#42585466');
+    polygon(ctx,'#a65643',[x-12,y-1,x-9,y-7,x+7,y-8,x+12,y-3,x+8,y+1,x-5,y+3],'#4f4d47',1.4);
+    line(ctx,'#4e5350',[x-7,y-6,x-4,y-27,x+5,y-28,x+8,y-7],3);
+    line(ctx,'#e8b55f',[x-3,y-16,x-2,y-22,x+2,y-22,x+4,y-15],3.5);
+    line(ctx,'#f8d884',[x-4,y-14,x+4,y-14],2.1);
+    oval(ctx,x,y-12,1.5,1.8,'#73533a');
+    polygon(ctx,'#cf7755',[x-7,y-28,x,y-34,x+7,y-29,x+6,y-26,x-6,y-25],'#65554a');
+  }
+
   function lockworks(ctx,hole,level) {
+    if(hole.causeway) soundingStones(ctx,hole.causeway.lanes,level);
+    if(hole.crossCurrent) bellCurrent(ctx,hole,level);
     if(hole.race) millrace(ctx,hole.race,level);
     if(hole.hoist) hoistWorks(ctx,hole,level);
     if(hole.beam) {
@@ -982,7 +1217,8 @@
         ctx.restore();
       }
     }
-    if (hole.barge) ciderLighter(ctx,hole.deck,level);
+    if (hole.reedRaft) reedFerry(ctx,hole.deck,level);
+    else if (hole.barge) ciderLighter(ctx,hole.deck,level);
     else if (hole.deck) {
       const d=hole.deck, x=d.x+d.dx*level,y=d.y+d.dy*level;
       const cx = d.x+d.w/2, cy = d.y+d.h/2;

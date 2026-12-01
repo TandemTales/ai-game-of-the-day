@@ -73,3 +73,7 @@ Next build Glassbird Flats 13–16. Start with the submerged causeway and depth 
 The November 27 Friday start puts December 5 at age eight. December 12 is the first Pacific Saturday that meets the nine-day forced-release rule. An earlier quality-based release requires the full campaign and its independent reviews.
 
 The arcade suite passed all 704 tests in 32 suites. The final focused run passed all 38 Turntide tests, including the outfall position. Development stayed on `dev`.
+
+### November 30 Pacific · Glassbird Flats intent
+
+Build holes 13–16 around depth poles, a shallow-water skip, a drifting reed raft beside a nesting spit and a bell buoy reached by cross-current. Check both incoming tides, the transition from a twelve-card journal and the unlocked skip on an earlier hole. Homecoming Narrows follows on a later run.

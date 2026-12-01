@@ -1110,21 +1110,38 @@
 
   function rookery(ctx,hole) {
     const r=hole.nest;
-    sandy(ctx,r);
-    const cx=r.x+r.w*.45,cy=r.y+r.h*.62;
-    oval(ctx,cx+2,cy+2,12,4,'#836d50');
-    for(let i=0;i<13;i++) {
-      const a=i*TAU/13, x=cx+Math.cos(a)*8,y=cy+Math.sin(a)*3;
-      line(ctx,i%2?'#ad885e':'#d6b781',[x-3,y+1,x+3,y-1],1.5);
+    const right=r.x+r.w, bottom=r.y+r.h;
+    const rim=[r.x,r.y,right,r.y,right,bottom,r.x,bottom,r.x,r.y];
+    // This whole rectangle is closed, even in flight. Its marker stays legible
+    // as a single shape when the phone scales the nesting spit to 32 pixels.
+    ctx.save();ctx.clip(rects([r]));
+    ctx.fillStyle='#a36f5c';ctx.fillRect(r.x,r.y,r.w,r.h);
+    for(let x=r.x-r.h;x<right;x+=14) {
+      line(ctx,'#c69576',[x,bottom,x+r.h,r.y],3);
     }
-    for(const [dx,dy] of [[-3,0],[0,-2],[3,0]]) oval(ctx,cx+dx,cy+dy,2.2,1.8,'#f2ead5','#998b74',.6);
-    wader(ctx,r.x+r.w*.76,r.y+r.h*.55,.69,-1);
-    reeds(ctx,r.x+13,r.y+r.h-6,.46,726);
-    line(ctx,'#77534a',[r.x,r.y,r.x+r.w,r.y,r.x+r.w,r.y+r.h,r.x,r.y+r.h,r.x,r.y],3);
-    line(ctx,'#f3dca7',[r.x,r.y,r.x+r.w,r.y,r.x+r.w,r.y+r.h,r.x,r.y+r.h,r.x,r.y],2,[5,6]);
-    for(const x of [r.x,r.x+r.w]) for(const y of [r.y,r.y+r.h]) {
-      line(ctx,'#815641',[x,y+3,x,y-6],3);
-      polygon(ctx,'#f39a66',[x,y-8,x+8,y-7,x,y-2],'#734838',.9);
+    ctx.restore();
+    const cx=r.x+r.w*.39,cy=r.y+r.h*.72;
+    oval(ctx,cx,cy,14,6,'#634d41');
+    for(let i=0;i<13;i++) {
+      const a=i*TAU/13, x=cx+Math.cos(a)*10,y=cy+Math.sin(a)*4;
+      line(ctx,i%2?'#bc956b':'#e0c997',[x-3,y+1,x+3,y-1],1.9);
+    }
+    for(const [dx,dy] of [[-5,-1],[0,-4],[4,0]]) oval(ctx,cx+dx,cy+dy,3,2.6,'#fff0c9','#75604b',1);
+    // An Arctic tern banks over the eggs, with swept wings and a forked tail.
+    ctx.save();ctx.translate(r.x+r.w*.62,r.y+r.h*.37);
+    polygon(ctx,'#d9e6df',[-4,2,-12,-11,-17,-18,-8,-15,4,-6,7,-1],'#3f5255',1.7);
+    polygon(ctx,'#fff4db',[-12,5,-24,8,-15,1,-20,-1,-7,-2,0,-4,10,-3,15,-1,10,3,0,5],'#3f5255',1.7);
+    polygon(ctx,'#f7f1df',[-2,2,5,4,0,12,-11,18,-5,9],'#435658',1.6);
+    polygon(ctx,'#374548',[6,-3,10,-4,15,-1,10,0,6,-1]);
+    polygon(ctx,'#d65b36',[13,-1,23,0,14,2]);
+    ctx.restore();
+    line(ctx,'#423d3d',rim,6);
+    line(ctx,'#ffedbd',rim,3.6);
+    line(ctx,'#b34436',rim,3.5,[8,6]);
+    for(const x of [r.x,right]) {
+      line(ctx,'#483e3a',[x,bottom+1,x,bottom-11],3.4);
+      polygon(ctx,'#ef7756',[x,bottom-11,x+9,bottom-10,x+4,bottom-4,x,bottom-5],'#593e38',1.3);
+      line(ctx,'#ffefc2',[x+1,bottom-9,x+5,bottom-8],1.8);
     }
   }
 

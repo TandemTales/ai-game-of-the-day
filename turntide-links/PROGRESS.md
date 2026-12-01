@@ -9,7 +9,7 @@ The user selected option 1. Write the complete five-island contract, then delive
 | Gull Post | 01–04 | 4/4 |
 | Orchard Steps | 05–08 | 4/4 |
 | Tinwhistle Mill | 09–12 | 4/4 |
-| Glassbird Flats | 13–16 | 0/4 |
+| Glassbird Flats | 13–16 | 4/4 |
 | Homecoming Narrows | 17–20 | 0/4 |
 
 Build the opening island first, then the Orchard, Mill and Flats, then the Narrows and ferry ending. Verify inherited water states, unlocks and mastery replays before final polish.
@@ -85,3 +85,11 @@ All 53 focused checks pass. Each Flats hole has a stamped finish from either tid
 The Flats chart now shows the depth poles, shallow skip pool, protected nesting spit, lashed reed raft and brass bell float. The illustrator inspected all four tee charts at both tides at 320 and 1440 pixels. Independent visual, course and rules reviews are in progress.
 
 The visual reviewer initially mistook the nesting spit for a safe landing at 320px. The revised chart marks its exact perimeter with cream and red cord, hatches the protected sand and shows a white tern over the nest. The reviewer passed all four Flats charts after inspecting both raft berths at 320 and 1440 pixels. Everybody’s Golf still leads on terrain relief, geographic depth and lighting. [PlayStation screenshot gallery](https://www.playstation.com/en-us/games/everybodys-golf/)
+
+### Four islands playable · 16/20
+
+Edge continued a twelve-card journal into Glassbird Flats. Its stamped round took 4, 2, 3 and 3 strokes. The test leaderboard received a rank GET and a submit POST for 22,100 points. A replay used the earned iron to skim the flooded Gull Post sandbar and finish in two strokes. The prior best card survived. Disk play and keyboard input passed. Across six viewport sizes the browser reported no horizontal overflow, console warnings or page errors. Reviewed all 24 Flats tee views, twelve settled action panels and the sixteen-card pilot book. The smallest phone needs vertical scrolling to reach the stroke controls. The centered 4K layout still leaves much of the display empty.
+
+The course reviewer found a legal shot from the edge of the bell berth left the cup sealed. The rules now use the whole stone berth. The reviewer verified the corrected shot and confirmed that a return via the original bank still leaves the cup sealed. All four new holes earned stamps from both tides. The rules reviewer verified the short-skip recovery hint, the nesting penalty, reboarding the raft from shore and the earned flooded-sandbar passage. The three club names now fit across one row at 320px. Both reviewers passed these course and rules checks. Everybody’s Golf still wins on terrain depth and landmarks. Mario Golf: Super Rush still wins on distance, swing and impact feedback. [PlayStation gameplay](https://www.playstation.com/en-us/games/everybodys-golf/) · [Nintendo gameplay](https://www.nintendo.com/au/games/nintendo-switch/mario-golf-super-rush/)
+
+The focused suite passes 56 checks. The next build is Homecoming Narrows 17–20. Start with the opposing locks and split fairway, then the tipping deck, the choice of pilot’s dock and the three-lock ferry homecoming. Check both approaches, scorecards and save/resume through the ending. Human play, physical devices, listening and performance reviews remain open.

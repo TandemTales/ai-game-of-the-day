@@ -15,6 +15,15 @@
     return deck && { ...deck, x: deck.x + level * deck.dx, y: deck.y + level * deck.dy };
   }
 
+  function onDeck(hole, lie) {
+    const deck = deckAt(hole, lie.level);
+    return !!deck && inside(lie, deck);
+  }
+
+  function onBellBerth(hole, lie) {
+    return !!hole.crossCurrent && inside(lie, hole.crossCurrent.berth);
+  }
+
   function cupAt(hole, level) {
     if (!hole.hoist) return hole.cup;
     return { x: hole.cup.x + (1 - level) * hole.hoist.dx,
@@ -130,8 +139,8 @@
     let bounced = false;
     const lane = hole.causeway?.lanes[lie.level];
     let onCauseway = putt && lane && lie.onCauseway && inside(lie, lane);
-    const fromRaft = hole.reedRaft && lie.rodeRaft && surface(hole, lie, lie.level) === 'deck';
-    const fromBuoy = hole.crossCurrent && lie.rangBuoy && near(lie, hole.crossCurrent.outlets[lie.level], 28);
+    const fromRaft = hole.reedRaft && lie.rodeRaft && onDeck(hole, lie);
+    const fromBuoy = lie.rangBuoy && onBellBerth(hole, lie);
     const rails = hole.rails.map(rail => ({
       rail, face: null,
       box: { x: rail.x - BALL_RADIUS, y: rail.y - BALL_RADIUS,
@@ -398,7 +407,7 @@
       if (onCauseway && !transfer) state.onCauseway = true;
       else delete state.onCauseway;
     }
-    if (hole.reedRaft && !lost && !fromRaft && surface(hole, state, state.level) === 'deck') {
+    if (hole.reedRaft && !lost && !fromRaft && onDeck(hole, state)) {
       state.rodeRaft = true;
       transfer = true;
       note('raftDrift');
@@ -456,5 +465,5 @@
     return { state, frames, events, touchdown };
   }
 
-  TL.Links = { start, shoot, points, cupAt, canSkip };
+  TL.Links = { start, shoot, points, cupAt, canSkip, onDeck, onBellBerth };
 })();

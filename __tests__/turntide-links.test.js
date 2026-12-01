@@ -73,7 +73,7 @@ test('a short ramp climb rolls back to its foot for another attempt', () => {
 });
 
 const mill = holes.slice(8, 12);
-const flats = context.window.TL.flats;
+const flats = holes.slice(12, 16);
 test.each([
   [13, 0, 'poleLow', 'causewayCross'], [13, 1, 'poleHigh', 'causewayCross'],
   [14, 0, 'glassSkip', 'skipAcross'], [14, 1, 'glassSkip', 'skipAcross'],
@@ -116,12 +116,37 @@ test('reaching the lee green before ringing the bell leaves its cup sealed', () 
   expect(direct.state).toMatchObject({qualified:false, holed:false, strokes:1});
 });
 
+test('a player can reposition on the bell berth and play back to the lee green', () => {
+  const hole = flats[3];
+  const atBell = play(hole, Links.start(hole), [['putt', 0, 50], ['putt', 30, 8]]).current;
+  expect(atBell).toMatchObject({rangBuoy:true, qualified:false});
+  const approach = Links.shoot(hole, atBell, {club:'chip', angle:140, power:75});
+  expect(approach.events).toContain('leeReturn');
+  expect(approach.state.qualified).toBe(true);
+});
+
+test('the ball can leave the reed raft for shore, then board again after a reload', () => {
+  const hole = flats[2];
+  const cards = Object.fromEntries(holes.slice(0, 14).map(item =>
+    [item.id, {points:1250, leastStrokes:item.par, stamp:true}]));
+  const west = play(hole, Links.start(hole), [['chip', -5, 38], ['chip', 155, 55]]).current;
+  const resumed = Journal.restore({version:1, holeId:15, cards, lie:west}).lie;
+  expect(resumed.rodeRaft).toBe(true);
+  expect(Links.onDeck(hole, resumed)).toBe(false);
+  const returned = Links.shoot(hole, resumed, {club:'chip', angle:-32, power:53});
+  expect(returned.events).toContain('raftDrift');
+  expect(Links.onDeck(hole, returned.state)).toBe(true);
+});
+
 test('crossing the sounding stones can span two putts but must begin on the west bank', () => {
   const hole = flats[0], approach = {...Links.start(hole), x:195, y:270};
   const first = Links.shoot(hole, approach, {club:'putt', angle:0, power:30}).state;
   expect(first).toMatchObject({onCauseway:true, qualified:false});
+  const cards = Object.fromEntries(holes.slice(0, 12).map(item =>
+    [item.id, {points:1250, leastStrokes:item.par, stamp:true}]));
+  const resumed = Journal.restore({version:1, holeId:13, cards, lie:first}).lie;
   const finish = {club:'putt', angle:0, power:54};
-  expect(Links.shoot(hole, first, finish).state.qualified).toBe(true);
+  expect(Links.shoot(hole, resumed, finish).state.qualified).toBe(true);
   expect(Links.shoot(hole, {...first, onCauseway:false}, finish).state.qualified).toBe(false);
   expect(Links.shoot(hole, first, {...finish, club:'chip'}).state.qualified).toBe(false);
 });
@@ -222,7 +247,35 @@ test('an eight-hole journal resumes Mill after each stroke and earns backspin on
   const checked = Links.shoot(holes[0], restored.lie, {...chip, spin:'back'});
   expect(plain.touchdown).toEqual(checked.touchdown);
   expect(plain.state.x - checked.state.x).toBeGreaterThan(12);
-  expect(Journal.enter(journal, 13)).toBe(false);
+  expect(Journal.enter(journal, 13)).toBe(true);
+  expect(journal.lie.level).toBe(0);
+});
+
+test('the twelve-card journal resumes every Flats stroke, keeps bests and earns the tour skip', () => {
+  const cards = Object.fromEntries(holes.slice(0, 12).map(hole =>
+    [hole.id, {points:1350, leastStrokes:hole.par - 1, stamp:true}]));
+  let journal = Journal.restore({version:1, holeId:12, cards, posted:16200,
+    lie:{...Links.start(holes[11], 1), ...holes[11].cup, holed:true, qualified:true, strokes:3, skipUnlocked:true}});
+  expect(journal.lie.skipUnlocked).toBeUndefined();
+  expect(Journal.unlocked(journal)).toBe(13);
+  for (const [i, route] of ['poleLow', 'glassSkip', 'reedLow', 'buoyHigh'].entries()) {
+    const hole = flats[i];
+    expect(Journal.enter(journal, hole.id)).toBe(true);
+    expect(journal.lie.level).toBe(i === 3 ? 1 : 0);
+    for (const [club, angle, power] of routes[route]) {
+      const {state} = Links.shoot(hole, journal.lie, {club, angle, power});
+      Journal.settle(journal, hole, state);
+      journal = Journal.restore(JSON.parse(JSON.stringify(journal)));
+      expect(journal.lie).toEqual(state);
+      expect(!!journal.lie.skipUnlocked).toBe(hole.id === 16 && state.holed);
+    }
+    expect(journal.cards[hole.id].stamp).toBe(true);
+  }
+  expect(journal.cards).toMatchObject(cards);
+  expect(journal.posted).toBe(16200);
+  expect(Journal.enter(journal, 4)).toBe(true);
+  expect(Links.canSkip(holes[3], Journal.restore(journal).lie)).toBe(true);
+  expect(Journal.enter(journal, 17)).toBe(false);
 });
 test('a sunken barge cannot receive the chip that lands on its raised deck', () => {
   const hole = orchard[1], shot = { club: 'chip', angle: -25, power: 61 };

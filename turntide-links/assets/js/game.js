@@ -36,6 +36,8 @@
     $('power').value = power;
     $('putt').setAttribute('aria-pressed', String(club === 'putt'));
     $('chip').setAttribute('aria-pressed', String(club === 'chip'));
+    $('skip').hidden = !Links.canSkip(hole, journal.lie);
+    $('skip').setAttribute('aria-pressed', String(club === 'skip'));
     $('backspin').hidden = !(hole.spinGreen || hole.islet || journal.lie.backspinUnlocked);
     $('backspin').disabled = !!anim || journal.lie.holed || club !== 'chip';
     $('backspin').setAttribute('aria-pressed', String(club === 'chip' && backspin));
@@ -45,14 +47,36 @@
     guide = preview ? preview.frames.slice(0, 13) : [];
     touchdown = (hole.island || journal.lie.backspinUnlocked) && preview?.touchdown;
     $('carry-key').hidden = !touchdown;
+    $('carry-key').textContent = club === 'skip' ? '◎ First contact' : '◎ Chip landing';
     redraw();
   }
+  function nextTarget() {
+    const lie = journal.lie;
+    if (lie.qualified) return cupPosition();
+    if (hole.causeway) {
+      const lane = hole.causeway.lanes[lie.level];
+      const y = lane.y + lane.h / 2;
+      return { x: Math.abs(lie.y - y) > lane.h / 2 ? lane.x - 52 : lane.x + lane.w + 18, y };
+    }
+    if (hole.shallow && lie.x < hole.shallow.x && lie.y <= hole.shallow.y + hole.shallow.h) {
+      return {x:hole.shallow.x + hole.shallow.w / 2, y:hole.tee.y};
+    }
+    if (hole.reedRaft && !(lie.rodeRaft && Links.onDeck(hole, lie))) {
+      const d = hole.deck;
+      return {x:d.x + d.dx * lie.level + d.w / 2, y:d.y + d.dy * lie.level + d.h / 2};
+    }
+    if (hole.crossCurrent && !(lie.rangBuoy && Links.onBellBerth(hole, lie))) {
+      return {x:hole.crossCurrent.x + hole.crossCurrent.w / 2, y:hole.tee.y};
+    }
+    return cupPosition();
+  }
   function prepare() {
-    const target = hole.id === 1 && !journal.lie.qualified ? { x: 298, y: 106 }
-      : hole.paddle && hole.id === 3 && !journal.lie.qualified ? hole.paddle : cupPosition();
+    const target = hole.id === 1 && !journal.lie.qualified ? {x:298, y:106} :
+      hole.id === 3 && !journal.lie.qualified ? hole.paddle : nextTarget();
     angle = Math.atan2(target.y - journal.lie.y, target.x - journal.lie.x) * 180 / Math.PI;
     power = 54;
-    club = hole.spinGreen ? 'chip' : 'putt';
+    club = hole.shallow && !journal.lie.strokes ? 'skip' :
+      hole.spinGreen || hole.reedRaft || (hole.crossCurrent && journal.lie.rangBuoy && !journal.lie.qualified) ? 'chip' : 'putt';
     backspin = false;
     readout = 'Tap or drag on the chart to aim.';
     updateAim();
@@ -81,10 +105,11 @@
       $('hole-picker').add(option);
     }
     $('hole-picker').value = hole.id;
-    $('passage').textContent = journal.cards[12] ? 'Tinwhistle Mill landing is open. The millwright has fitted your wedge for backspin. Choose any earlier tee, select Chip and switch backspin on for a shorter rollout.' :
+    $('passage').textContent = journal.cards[16] ? 'The bell buoy marks a safe landing at Glassbird Flats. The ferryman has given you the skip club. Take it back to an earlier tee to skim a crossing.' :
+      journal.cards[12] ? 'Tinwhistle Mill landing is open. The millwright has fitted your wedge for backspin. Choose any earlier tee, select Chip and switch backspin on for a shorter rollout.' :
       journal.cards[8] ? 'Gull Post and Orchard Steps are open. The ferry can collect the apple harvest. For a quicker return to Pippin Sluice, finish the barge hole with the upper pool low, then play through Twin Spillways again.' :
       journal.cards[4] ? 'Gull Post landing is open. The ferry can call at its first island.' : 'Clear all four Gull Post holes to reopen the first landing.';
-    $('next-islands').textContent = 'In development · Glassbird Flats and Homecoming Narrows.';
+    $('next-islands').textContent = 'In development · Homecoming Narrows.';
     const score = Journal.total(journal);
     $('post').disabled = fileMode || !score || posting || score <= journal.posted;
     if (!posting) {
@@ -100,6 +125,10 @@
     $('hole-name').textContent = hole.name;
     $('par').textContent = 'Par ' + hole.par;
     $('brief').textContent = hole.hint;
+    if (hole.sandbar && lie.skipUnlocked && lie.level && !lie.qualified) {
+      $('brief').textContent = 'Play the high quay, drain the basin, or skip off the pale flooded sandbar from its west bank to reach the far shore.';
+    }
+    if (lie.passage === 'skim') $('brief').textContent = lie.holed ? 'Flooded sandbar passage filed in the pilot book.' : 'Flooded sandbar crossed. Cup open. Play to the flag.';
     if (hole.barge && lie.level === 1 && !lie.qualified) {
       $('brief').textContent = 'The fruit barge is afloat. Chip onto its deck and keep the ball aboard to open the cup.';
     } else if (hole.islet && lie.poolFed && !lie.qualified) {
@@ -117,6 +146,14 @@
       if (hole.beam && lie.rodeBeam && lie.level) $('brief').textContent = 'The raised deck has cleared the beam. Chip from its far berth and land on the green.';
       if (hole.hoist && lie.level) $('brief').textContent = 'The cup arrived alongside on the last tide. Drain the pond with the paddle, then strike it again to power the hoist yourself.';
     }
+    if (hole.reedRaft && lie.rodeRaft && !lie.qualified) {
+      $('brief').textContent = Links.onDeck(hole, lie) ? 'From the reed raft, chip onto the flag green. Keep the flight clear of the nesting ropes.' :
+        'The raft has drifted away. Chip back onto the lashed reeds, then play from the raft to the flag green.';
+    }
+    if (hole.crossCurrent && lie.rangBuoy && !lie.qualified) {
+      $('brief').textContent = Links.onBellBerth(hole, lie) ? 'The bell has rung. Chip from its stone berth to the lee green around the southwest flag.' :
+        'Catch the cross-current again to return to the bell berth, then chip southwest to the lee green.';
+    }
     if (hole.island && lie.qualified) {
       $('brief').textContent = lie.holed ? 'Hole complete. Your best card is in the pilot book.' :
         hole.spinGreen ? 'Cup open. Carry the far spillway to reach the flag.' : 'Cup open. Play to the flag.';
@@ -125,6 +162,11 @@
       $('water-readout').textContent = lie.level ? 'Upper full · Lower drained' : 'Upper low · Lower full';
       if (hole.barge) $('water-readout').textContent += lie.level ? ' · Barge afloat' : ' · Paddle floats barge';
       if (hole.islet) $('water-readout').textContent += lie.level ? ' · Island exposed' : ' · Paddle exposes island';
+    } else if (hole.island === 'Glassbird Flats') {
+      if (hole.causeway) $('water-readout').textContent = lie.level ? 'North lane passable · South deep' : 'South lane passable · North deep';
+      if (hole.shallow) $('water-readout').textContent = 'Pale pool · One water bounce';
+      if (hole.reedRaft) $('water-readout').textContent = lie.level ? 'Raft at northeast berth' : 'Raft at southwest berth';
+      if (hole.crossCurrent) $('water-readout').textContent = 'Cross-current → bell berth';
     } else if (hole.island === 'Tinwhistle Mill') {
       $('water-readout').textContent = lie.level ? 'Millpond high' : 'Millpond low';
       if (hole.race) $('water-readout').textContent += lie.level ? ' · Race runs inland' : ' · Race runs out to sea';
@@ -139,14 +181,15 @@
     $('cup-state').textContent = lie.holed ? 'Filed' : lie.qualified ? 'Open' : 'Sealed';
     chart.setAttribute('aria-label', hole.name + '. ' + hole.hint + ' Tap to aim, or use arrows and Space.');
     $('notice').textContent = readout;
-    for (const id of ['putt','chip','power','left','right','strike']) $(id).disabled = !!anim || lie.holed;
+    for (const id of ['putt','chip','skip','power','left','right','strike']) $(id).disabled = !!anim || lie.holed;
     $('backspin').disabled = !!anim || lie.holed || club !== 'chip';
     $('replay').disabled = !!anim;
     $('strike').hidden = lie.holed;
     $('result-panel').hidden = !lie.holed;
     if (lie.holed) {
       $('result-title').textContent = hole.id % 4 === 0 ? islandName(hole) + ' landing open' : 'Hole entered in the pilot book';
-      $('result-copy').textContent = (lie.passage ? 'Via the ' + (lie.passage === 'quay' ? 'high quay' : 'sandbar') + '. ' : '') +
+      const passages = { quay: 'high quay', sandbar: 'sandbar', skim: 'flooded sandbar' };
+      $('result-copy').textContent = (lie.passage ? 'Via the ' + passages[lie.passage] + '. ' : '') +
         lie.strokes + (lie.strokes === 1 ? ' stroke' : ' strokes') + ' · ' + Links.points(hole, lie).toLocaleString() + ' points' + (lie.marked ? ' · pilot stamp' : '');
       $('advance').textContent = hole.id === holes.length ? 'Open island scorecard' : 'Next · ' + holes[hole.id].name;
     }
@@ -172,10 +215,20 @@
     if (events.includes('raceOut')) notes.push('The outgoing race swept the ball away.');
     if (events.includes('paddle')) {
       if (hole.islet || hole.barge) notes.push(journal.lie.level ? 'Upper pool filled.' : 'Upper pool drained.');
+      else if (hole.causeway) notes.push(journal.lie.level ? 'The north lane is passable.' : 'The south lane is passable.');
       else if (hole.island === 'Tinwhistle Mill') notes.push(journal.lie.level ? 'Millpond raised.' : 'Millpond drained.');
       else notes.push(journal.lie.level ? 'Inner basin raised.' : 'Inner basin drained.');
     }
-    if (events.includes('ride') && !hole.beam) notes.push(hole.barge ? 'Fruit barge carried your lie.' : 'Pontoon carried your lie.');
+    if (events.includes('ride') && !hole.beam && !hole.reedRaft) notes.push(hole.barge ? 'Fruit barge carried your lie.' : 'Pontoon carried your lie.');
+    if (events.includes('causewayCross') && journal.lie.qualified) notes.push('Across the sounding stones. Cup open.');
+    if (events.includes('skipBounce')) notes.push('The iron skipped once off the shallows.');
+    if (events.includes('skipAcross') && journal.lie.qualified) notes.push('Carried the far bank. Cup open.');
+    if (events.includes('dogleg') && journal.lie.qualified) notes.push('Through the dry gate. Cup open.');
+    if (events.includes('raftDrift')) notes.push('The reed raft carried the ball to its other berth.');
+    if (events.includes('nest')) notes.push('Inside the nesting ropes. Play again from the previous lie with one penalty stroke.');
+    if (events.includes('raftApproach') && journal.lie.qualified) notes.push('Landed clear of the nests. Cup open.');
+    if (events.includes('bellBuoy')) notes.push('The cross-current carried the ball to the bell. Play back to the lee green.');
+    if (events.includes('leeReturn') && journal.lie.qualified) notes.push('Returned to the sheltered green. Cup open.');
     if (events.includes('spoke') && journal.lie.qualified) notes.push('Banked through the open spoke. Cup open.');
     if (events.includes('raceReversed')) notes.push('The millrace now feeds the fairway.');
     if (events.includes('beamRide')) notes.push('Rode under the beam. Chip off the raised deck.');
@@ -189,14 +242,23 @@
     if (events.includes('spinStop')) notes.push('Held the green between the chutes. Cup open.');
     if (events.includes('poolFed')) notes.push('Lower island exposed. Play a putt from it.');
     if (events.includes('isletPutt') && journal.lie.qualified) notes.push('Island putt made. Cup open.');
-    if (events.includes('splash')) notes.push((events.includes('chute') ? 'Into the spillway.' : 'Water.') + ' Recovery costs one extra stroke.');
+    if (events.includes('splash') && !events.includes('nest')) {
+      let miss = events.includes('chute') ? 'Into the spillway.' : 'Water.';
+      if (events.includes('skipBounce') && hole.shallow) {
+        const splash = animation.result.frames.find(frame => frame.cues?.includes('splash'));
+        miss = splash && splash.x >= hole.shallow.x && splash.x < hole.farGreen.x &&
+          splash.y >= hole.shallow.y && splash.y <= hole.shallow.y + hole.shallow.h
+          ? 'The second contact fell short of shore. Add power or take the dry bend.'
+          : 'The skip missed the far green. Aim across the pale pool or take the dry bend.';
+      }
+      notes.push(miss + ' Recovery costs one extra stroke.');
+    }
     if (events.includes('stamp')) notes.push('Pilot stamp inked.');
     if (journal.lie.passage && !animation.start.passage) notes.push('Ferry passage charted.');
     if (events.includes('cup')) notes.push('Holed out.');
     readout = notes.join(' ') || (journal.lie.qualified ? 'Cup open. Play to the flag.' : 'Cup sealed. ' + hole.requirement + ' needed.');
-    // Leave the new lie ready for a direct approach; the player still chooses the line and power.
-    const cup = cupPosition();
-    if (!journal.lie.holed) angle = Math.atan2(cup.y - journal.lie.y, cup.x - journal.lie.x) * 180 / Math.PI;
+    const target = nextTarget();
+    if (!journal.lie.holed) angle = Math.atan2(target.y - journal.lie.y, target.x - journal.lie.x) * 180 / Math.PI;
     updateAim();
     refresh();
   }
@@ -244,6 +306,7 @@
   $('right').onclick = () => turn(2);
   $('putt').onclick = () => { club = 'putt'; updateAim(); };
   $('chip').onclick = () => { club = 'chip'; updateAim(); };
+  $('skip').onclick = () => { club = 'skip'; updateAim(); };
   $('backspin').onclick = () => { backspin = !backspin; updateAim(); };
   $('power').oninput = () => { power = Number($('power').value); updateAim(); };
   $('strike').onclick = shoot;

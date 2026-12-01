@@ -18,6 +18,7 @@
     journal.holeId = id;
     journal.lie = TL.Links.start(hole, levelOf(journal.entries[id]));
     if (journal.cards[12]) journal.lie.backspinUnlocked = true;
+    if (journal.cards[16]) journal.lie.skipUnlocked = true;
     return true;
   }
   function settle(journal, hole, lie) {
@@ -31,6 +32,7 @@
       stamp: !!(old?.stamp || lie.marked)
     };
     if (hole.id === 12) lie.backspinUnlocked = true;
+    if (hole.id === 16) lie.skipUnlocked = true;
     const next = TL.holes.find(item => item.id === hole.id + 1);
     if (next) journal.entries[next.id] = next.id % 4 === 1 ? 0 : lie.level;
   }
@@ -53,13 +55,17 @@
         Number.isSafeInteger(lie.strokes) && lie.strokes >= 0 && (lie.level === 0 || lie.level === 1)) {
       journal.lie = { x: lie.x, y: lie.y, strokes: lie.strokes, level: lie.level,
         qualified: lie.qualified === true, marked: lie.marked === true, holed: lie.holed === true && !!journal.cards[raw.holeId] };
-      if (lie.passage === 'quay' || lie.passage === 'sandbar') journal.lie.passage = lie.passage;
+      if (['quay', 'sandbar', 'skim'].includes(lie.passage)) journal.lie.passage = lie.passage;
       if (TL.holes[raw.holeId - 1].islet && typeof lie.poolFed === 'boolean') {
         journal.lie.poolFed = lie.poolFed && lie.level === 1;
       }
       if (raw.holeId === 10 && typeof lie.raceReversed === 'boolean') journal.lie.raceReversed = lie.raceReversed && lie.level === 1;
       if (raw.holeId === 11 && typeof lie.rodeBeam === 'boolean') journal.lie.rodeBeam = lie.rodeBeam;
+      for (const [id, flag] of [[13, 'onCauseway'], [15, 'rodeRaft'], [16, 'rangBuoy']]) {
+        if (raw.holeId === id && typeof lie[flag] === 'boolean') journal.lie[flag] = lie[flag];
+      }
       if (journal.cards[12]) journal.lie.backspinUnlocked = true;
+      if (journal.cards[16]) journal.lie.skipUnlocked = true;
     }
     return journal;
   }

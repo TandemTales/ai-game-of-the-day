@@ -205,7 +205,8 @@ button, label, output, summary { overflow-wrap: break-word; }
 .controls :focus-visible { outline-color: var(--brass); }
 .club-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   gap: 5px;
   padding: 0;
   margin: 0;
@@ -214,6 +215,7 @@ button, label, output, summary { overflow-wrap: break-word; }
 .club-switch legend { margin: 0 0 5px; padding: 0; color: #c9d9c1; }
 .club-switch [aria-pressed="true"] { color: var(--ink); background: #f3ecd6; border-color: #f3ecd6; }
 .club-switch button[aria-pressed="true"]:hover:not(:disabled) { background: #fffbec; }
+.club-switch button { white-space: nowrap; }
 .aim-row, .power-row {
   display: flex;
   align-items: center;
@@ -350,6 +352,7 @@ button, label, output, summary { overflow-wrap: break-word; }
   .chart-key { gap: 2px 7px; font-size: .64rem; letter-spacing: 0; }
   .hint { font-size: .9rem; line-height: 1.32; }
   .controls { gap: 6px 10px; }
+  .club-switch:has(#skip:not([hidden])) { grid-column: 1 / -1; }
 }
 @media (min-width: 741px) and (max-width: 1050px) and (max-height: 520px) {
   .shell { width: calc(100% - 20px); position: relative; }
@@ -364,6 +367,7 @@ button, label, output, summary { overflow-wrap: break-word; }
   #strike { grid-column: 2; grid-row: 1; }
   .readouts, .power-row, #notice, #result-panel { grid-column: 1 / -1; }
   .club-switch button { padding-inline: 4px; }
+  .club-switch:has(#skip:not([hidden])) { grid-column: 1 / -1; }
   .aim-row { display: grid; grid-template-columns: 44px 1fr 44px; gap: 4px 0; text-align: center; }
   .aim-row label { grid-column: 1 / -1; text-align: left; }
 }

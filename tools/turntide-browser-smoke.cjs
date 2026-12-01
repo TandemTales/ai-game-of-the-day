@@ -227,8 +227,11 @@ async function run() {
       }
       assert(journal.lie.holed && journal.lie.marked, name + ' ' + JSON.stringify(journal.lie));
       assert.equal(journal.cards[id].leastStrokes, routes[name].length);
-      await page.locator('#advance').tap();
+      if (id < 12) await page.locator('#advance').tap();
     }
+    const oldMillJournal = await saved(page);
+    delete oldMillJournal.entries[13];
+    await page.locator('#book summary').tap();
     assert.equal(await page.locator('#book-count').textContent(), '12 / 20 holes');
     assert.match(await page.locator('#passage').textContent(), /fitted your wedge/);
     const millTotal = Object.values(journal.cards).reduce((sum, card) => sum + card.points, 0);
@@ -260,6 +263,54 @@ async function run() {
     journal = await playStroke(page, ['putt',0,55], true);
     assert(journal.lie.qualified);
     assert.equal(await page.locator('#total').textContent(), '16,600');
+    await page.evaluate(old => localStorage.setItem('turntide-links-tour-v1', JSON.stringify(old)), oldMillJournal);
+    await page.reload();
+    assert.equal(await page.locator('#book-count').textContent(), '12 / 20 holes');
+    await page.locator('#advance').tap();
+    const flatsRoutes = [['poleLow', 'poleHigh'], ['glassSkip', 'glassSkip'], ['reedLow', 'reedHigh'], ['buoyLow', 'buoyHigh']];
+    for (const [i, byTide] of flatsRoutes.entries()) {
+      const id = i + 13;
+      const tee = await saved(page);
+      const route = routes[byTide[tee.lie.level]];
+      assert.equal(tee.holeId, id);
+      assert.equal(await page.locator('#skip').isVisible(), id >= 14);
+      fs.writeFileSync(path.join(out, 'tee-' + id + '.json'), JSON.stringify(tee));
+      for (const [width,height] of sizes) {
+        await page.setViewportSize({width,height});
+        await page.evaluate(() => window.scrollTo(0,0));
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await page.screenshot({path: path.join(out, 'flats-' + id + '-' + width + 'x' + height + '.png')});
+      }
+      await page.setViewportSize({width:390,height:844});
+      for (const [j, stroke] of route.entries()) {
+        journal = await playStroke(page, stroke, true);
+        await page.locator('.chart-panel').screenshot({path: path.join(out, 'flats-action-' + id + '-' + j + '.png')});
+        await page.reload();
+        assert.deepEqual((await saved(page)).lie, journal.lie);
+      }
+      assert(journal.lie.holed && journal.lie.marked, 'Flats hole ' + id + ' ' + JSON.stringify(journal.lie));
+      assert.equal(journal.cards[id].leastStrokes, route.length);
+      await page.locator('#advance').tap();
+    }
+    assert.equal(await page.locator('#book-count').textContent(), '16 / 20 holes');
+    assert.match(await page.locator('#passage').textContent(), /skip club/);
+    const flatsTotal = Object.values(journal.cards).reduce((sum, card) => sum + card.points, 0);
+    assert.equal(flatsTotal, 22100);
+    assert.equal(await page.locator('#total').textContent(), flatsTotal.toLocaleString('en-US'));
+    await page.locator('#keeper').fill('Flats QA');
+    await page.locator('#post').tap();
+    await page.waitForFunction(() => document.getElementById('board-message').textContent.includes('Score posted'));
+    assert.deepEqual(api.slice(6).map(item => item.method), ['GET','POST']);
+    assert.deepEqual(api[6].query, {gameId:'turntide-links',score:String(flatsTotal)});
+    assert.deepEqual(api[7].body, {gameId:'turntide-links',score:flatsTotal,name:'Flats QA'});
+    await page.locator('#book').screenshot({path: path.join(out, 'flats-scorecard.png')});
+    await page.locator('#hole-picker').selectOption('4');
+    await page.locator('#replay').tap();
+    await page.reload();
+    assert(await page.locator('#skip').isVisible());
+    for (const stroke of routes.ferrySkip) journal = await playStroke(page, stroke, true);
+    assert(journal.lie.skipUnlocked && journal.lie.holed && journal.lie.passage === 'skim');
+    assert.equal(journal.cards[4].leastStrokes, 2);
     await page.close();
     const offline = await browser.newPage();
     observe(offline);
@@ -268,7 +319,7 @@ async function run() {
     assert(journal.lie.holed);
     assert(await offline.locator('#post').isDisabled());
     assert.deepEqual(errors, []);
-    console.log('PASS: twelve stamped touch holes, both Gull Post routes, legacy transitions, Orchard/Mill reloads, six sizes, file play, local rank/submit at 5600, ' + score + ' and ' + millTotal + ', low-tide replay 11100 and a permanent wedge on Gull Post.');
+    console.log('PASS: sixteen stamped touch holes, legacy journal transitions, settled reloads, six sizes, file play, local rank/submit at 5600, ' + score + ', ' + millTotal + ' and ' + flatsTotal + ', both clubs on Gull Post replays.');
     console.log(out);
   } finally {
     if (browser) await browser.close();

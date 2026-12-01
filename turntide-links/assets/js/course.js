@@ -4,6 +4,10 @@
   const point = (x, y) => ({ x, y });
   const ground = (x, y, w, h, kind = 'turf') => ({ x, y, w, h, kind });
   const rail = (x, y, w, h, kind, height) => ({ x, y, w, h, kind, height });
+  const ternGreen = ground(384, 180, 213, 104);
+  const wardenGreen = ground(471, 148, 158, 84);
+  const leeGreen = ground(144, 297, 170, 65);
+  const bellBerth = ground(446, 111, 67, 68, 'quay');
 
   TL.holes = [
     {
@@ -131,13 +135,7 @@
         ground(379, 266, 44, 36, 'sand')],
       rails: [], paddle: point(470, 290),
       hoist: { dx: 0, dy: -108, platform: ground(455, 165, 107, 74, 'deck') }
-    }
-  ];
-
-  const ternGreen = ground(384, 180, 213, 104);
-  const wardenGreen = ground(471, 148, 158, 84);
-  const leeGreen = ground(144, 297, 170, 65);
-  TL.flats = [
+    },
     {
       id: 13, island: 'Glassbird Flats', name: 'The Sounding Stones', par: 4,
       tee: point(141, 230), cup: point(571, 221), stamp: point(511, 229),
@@ -174,8 +172,8 @@
       requirement: 'Ring the buoy and return to the lee green',
       hint: 'Play into the band of cross-current off the east end of the tee. It carries the ball to the bell buoy. Chip back southwest from the buoy onto the sheltered green.',
       land: [ground(74, 170, 146, 81), ground(184, 186, 79, 53, 'quay'),
-        ground(446, 111, 67, 68, 'quay'), leeGreen, ground(116, 316, 69, 54), ground(285, 325, 55, 39, 'sand')],
-      rails: [], crossCurrent: { x: 263, y: 185, w: 90, h: 77, outlets: [point(469, 131), point(486, 154)] }, leeGreen
+        bellBerth, leeGreen, ground(116, 316, 69, 54), ground(285, 325, 55, 39, 'sand')],
+      rails: [], crossCurrent: { x: 263, y: 185, w: 90, h: 77, berth: bellBerth, outlets: [point(469, 131), point(486, 154)] }, leeGreen
     }
   ];
 })();

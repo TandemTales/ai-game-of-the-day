@@ -331,7 +331,17 @@ async function run() {
       }
       await page.setViewportSize({width:390,height:844});
       for (const [j, stroke] of routes[route].entries()) {
+        const soundCheck = id === 20 && !suffix && j === routes[route].length - 1;
+        if (soundCheck) {
+          await page.locator('#sound').tap();
+          await page.evaluate(() => {
+            const play = TL.Audio.play;
+            window.heardCues = [];
+            TL.Audio.play = cue => { window.heardCues.push(cue); play(cue); };
+          });
+        }
         journal = await playStroke(page, stroke, true);
+        if (soundCheck) assert(await page.evaluate(() => window.heardCues.includes('ferryHome')));
         await page.locator('.chart-panel').screenshot({path:path.join(out, 'narrows-action-' + id + (suffix || '') + '-' + j + '.png')});
         await page.reload();
         assert.deepEqual((await saved(page)).lie, journal.lie);

@@ -1403,15 +1403,28 @@
         line(ctx,'#35484c',[hinge,base,open?hinge-sign*4:cx,base+(open?15:7)],5);
         line(ctx,'#b89975',[hinge,base-1,open?hinge-sign*4:cx,base+(open?14:6)],2);
       }
-      if(active) line(ctx,cream,[r.x+2,r.y+2,r.x+r.w-2,r.y+2,r.x+r.w-2,r.y+r.h-2,r.x+2,r.y+r.h-2,r.x+2,r.y+2],2.8,[7,4]);
-      harborPlate(ctx,r.x+12,r.y+12,String(i+1),active || open);
+      if(active) {
+        const border=[r.x+2,r.y+2,r.x+r.w-2,r.y+2,r.x+r.w-2,r.y+r.h-2,r.x+2,r.y+r.h-2,r.x+2,r.y+2];
+        line(ctx,'#273f47',border,7);
+        line(ctx,'#fff0a8',border,3.5);
+        // The pilot's swallowtail marks just the next berth, above the playable face.
+        const px=cx-11,py=r.y;
+        line(ctx,'#2a424b',[px,py,px,py-34],4);
+        polygon(ctx,'#ffd66a',[px,py-34,px+30,py-33,px+19,py-25,px+29,py-17,px,py-19],'#33464c',2.5);
+        line(ctx,'#8c533c',[px+5,py-31,px+5,py-22],3);
+      }
+      harborPlate(ctx,r.x+13,r.y+13,String(i+1),active);
     }
-    const start=dock==='south'?[97,367]:[99,230];
+    // Take the northern boat around the outside of Fishmarket Steps. The
+    // inside passage beside the first landing is narrower than its hull.
+    const departure=dock==='south'?
+      [[97,372],[170,374],[211,366],[224,336],[234,290]]:
+      [[99,234],[63,237],[39,253],[39,366],[90,377],[178,377],[211,366],[224,336],[234,290]];
     const legs=[
-      [start,dock==='south'?[168,359]:[159,284],[234,290]],
-      [[234,290],[290,288],[296,365],[367,365]],
-      [[367,365],[424,367],[441,264],[489,251]],
-      [[489,251],[536,253],[558,276],[612,276]]
+      departure,
+      [[234,290],[279,288],[285,363],[320,367],[367,367]],
+      [[367,367],[452,371],[458,334],[457,273],[489,251]],
+      [[489,251],[536,253],[563,282],[612,283]]
     ];
     const index=Math.min(3,stage),path=legs[index],t=(ferryStep-index)*(path.length-1);
     const j=Math.min(Math.floor(t),path.length-2),f=t-j;
@@ -1420,8 +1433,8 @@
     ctx.save();ctx.translate(bxNow,byNow);ctx.scale(.72,.72);
     ferry(ctx,0,0,1);ctx.restore();
     if(ferryStep>=4) {
-      line(ctx,'#5d5051',[605,270,608,258,614,250],2.6);
-      line(ctx,cream,[605,269,608,257,614,249],1.2);
+      line(ctx,'#5d5051',[605,277,608,262,614,250],2.6);
+      line(ctx,cream,[605,276,608,261,614,249],1.2);
       line(ctx,'#514453',[571,135,590,140,611,139,633,128],1.5);
       for(const [x,y,color] of [[578,137,'#d37052'],[591,140,cream],[604,139,'#588f8a'],[617,136,'#d58b58'],[627,131,cream]]) {
         polygon(ctx,color,[x-3,y,x+4,y-1,x+1,y+6], '#705c5b',.8);

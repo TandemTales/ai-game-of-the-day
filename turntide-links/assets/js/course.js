@@ -176,4 +176,60 @@
       rails: [], crossCurrent: { x: 263, y: 185, w: 90, h: 77, berth: bellBerth, outlets: [point(469, 131), point(486, 154)] }, leeGreen
     }
   ];
+
+  TL.narrows = [
+    {
+      id: 17, island: 'Homecoming Narrows', name: 'Scissor Gates', par: 4,
+      tee: point(119, 280), cup: point(575, 203), stamp: point(488, 211),
+      requirement: 'Work both paddles and putt across the eastern sill',
+      hint: 'Follow the lower sill east. Putt over its red paddle to raise the first crossing. On the middle island, turn north to work the second paddle and putt east along the upper sill.',
+      land: [ground(62, 239, 151, 100), ground(93, 204, 95, 70),
+        ground(295, 190, 99, 119), ground(314, 164, 63, 59),
+        ground(501, 161, 127, 100), ground(542, 133, 63, 47),
+        ground(513, 239, 72, 39, 'sand')],
+      rails: [], splitLocks: [point(169, 280), point(350, 222)],
+      splitBridges: [ground(208, 259, 92, 42, 'quay'), ground(389, 191, 118, 44, 'quay')]
+    },
+    {
+      id: 18, island: 'Homecoming Narrows', name: 'Careening Yard', par: 4,
+      tee: point(124, 177), cup: point(548, 288), stamp: point(516, 272),
+      requirement: 'Tip the repair deck and chip from it to the far green',
+      hint: 'Chip onto the broad end of the repair deck. Putt across its paddle and stop aboard. As the mooring dries, the deck rolls your ball to the striped toe. Chip from there to the flag green.',
+      land: [ground(65, 133, 135, 104), ground(151, 151, 55, 61, 'quay'),
+        ground(471, 229, 151, 95), ground(520, 307, 70, 41),
+        ground(579, 240, 54, 44, 'sand')],
+      rails: [], paddle: point(322, 202),
+      tipDeck: { x: 247, y: 167, w: 137, h: 72, runout: point(367, 226) },
+      farGreen: ground(471, 229, 151, 95)
+    },
+    {
+      id: 19, island: 'Homecoming Narrows', name: 'Pilot’s Fork', par: 4,
+      tee: point(116, 235), cup: point(563, 235), stamp: point(532, 235),
+      requirement: 'Drain one pilot dock and stop on its berth',
+      hint: 'Choose the pilot’s approach with a putt over a shore paddle. North drains Lantern Dock for a direct chip. South drains Fishmarket Steps: putt through the striped gate on the market quay, then stop on the south berth.',
+      land: [ground(64, 177, 137, 121), ground(108, 132, 89, 82),
+        ground(109, 268, 94, 76), ground(178, 300, 139, 46, 'quay'),
+        ground(425, 143, 72, 35, 'quay'), ground(420, 312, 75, 35, 'quay'),
+        ground(475, 179, 137, 124), ground(515, 155, 80, 44),
+        ground(562, 272, 70, 46, 'sand')],
+      rails: [], pilotDocks: {
+        north: { name: 'Lantern Dock', paddle: point(156, 183), berth: ground(336, 127, 96, 62, 'quay') },
+        south: { name: 'Fishmarket Steps', paddle: point(157, 288), gate: ground(248, 300, 26, 46, 'quay'),
+          berth: ground(344, 301, 86, 61, 'quay') }
+      }
+    },
+    {
+      id: 20, island: 'Homecoming Narrows', name: 'The Homeward Stair', par: 6,
+      tee: point(110, 166), cup: point(615, 176), stamp: point(568, 188),
+      requirement: 'Play all three lock landings and putt home',
+      hint: 'Your pilot meets you at yesterday’s dock. Stop on each numbered stone landing in order to lift the ferry through the three locks. From the last landing, putt along the home quay to ring the harbor bell.',
+      land: [ground(62, 134, 101, 72), ground(72, 273, 104, 72),
+        ground(505, 162, 123, 53, 'quay'), ground(580, 123, 78, 113),
+        ground(611, 215, 52, 44, 'sand')],
+      rails: [], channelTees: { north: point(110, 166), south: point(123, 309) },
+      staircase: [ground(193, 205, 87, 58, 'quay'), ground(319, 275, 97, 62, 'quay'),
+        ground(442, 160, 91, 64, 'quay')],
+      homeQuay: ground(505, 162, 148, 53, 'quay')
+    }
+  ];
 })();

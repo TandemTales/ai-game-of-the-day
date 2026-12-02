@@ -103,3 +103,5 @@ Build the split fairway, tipping deck, two pilot docks and three-lock staircase 
 The course now defines Scissor Gates, Careening Yard, Pilot’s Fork and The Homeward Stair. Lantern Dock has a direct berth. Fishmarket Steps runs through the market gate. Both feed the same three-lock staircase from different tees. These four layouts are staged while their rules and chart are verified.
 
 The rules suite passes 72 checks. Both dock choices earn a stamp from either incoming tide. A putt can finish a crossing started on the previous stroke, an overhit cleat shot returns the ball to the repair deck, and landing directly on the southern berth leaves its cup sealed until the market gate is played. The ferry waits for each staircase landing. A chip that stops at the home cup still leaves a final putt.
+
+The Narrows chart now draws the repair deck tipping, the pilot’s two docks and the ferry moving between numbered lock chambers. The sunset station marks the home quay. Independent chart and course reviews are under way.

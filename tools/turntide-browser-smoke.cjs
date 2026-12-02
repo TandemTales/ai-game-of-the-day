@@ -290,8 +290,9 @@ async function run() {
       }
       assert(journal.lie.holed && journal.lie.marked, 'Flats hole ' + id + ' ' + JSON.stringify(journal.lie));
       assert.equal(journal.cards[id].leastStrokes, route.length);
-      await page.locator('#advance').tap();
+      if (id < 16) await page.locator('#advance').tap();
     }
+    await page.locator('#book summary').tap();
     assert.equal(await page.locator('#book-count').textContent(), '16 / 20 holes');
     assert.match(await page.locator('#passage').textContent(), /skip club/);
     const flatsTotal = Object.values(journal.cards).reduce((sum, card) => sum + card.points, 0);
@@ -303,6 +304,8 @@ async function run() {
     assert.deepEqual(api.slice(6).map(item => item.method), ['GET','POST']);
     assert.deepEqual(api[6].query, {gameId:'turntide-links',score:String(flatsTotal)});
     assert.deepEqual(api[7].body, {gameId:'turntide-links',score:flatsTotal,name:'Flats QA'});
+    const oldFlatsJournal = await saved(page);
+    delete oldFlatsJournal.entries[17];
     await page.locator('#book').screenshot({path: path.join(out, 'flats-scorecard.png')});
     await page.locator('#hole-picker').selectOption('4');
     await page.locator('#replay').tap();
@@ -311,6 +314,58 @@ async function run() {
     for (const stroke of routes.ferrySkip) journal = await playStroke(page, stroke, true);
     assert(journal.lie.skipUnlocked && journal.lie.holed && journal.lie.passage === 'skim');
     assert.equal(journal.cards[4].leastStrokes, 2);
+    await page.evaluate(old => localStorage.setItem('turntide-links-tour-v1', JSON.stringify(old)), oldFlatsJournal);
+    await page.reload();
+    await page.locator('#advance').tap();
+    async function playNarrows(id, route, suffix) {
+      const tee = await saved(page);
+      assert.equal(tee.holeId, id);
+      if (!suffix) {
+        fs.writeFileSync(path.join(out, 'tee-' + id + '.json'), JSON.stringify(tee));
+        for (const [width,height] of sizes) {
+          await page.setViewportSize({width,height});
+          await page.evaluate(() => window.scrollTo(0,0));
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          await page.screenshot({path:path.join(out, 'narrows-' + id + '-' + width + 'x' + height + '.png')});
+        }
+      }
+      await page.setViewportSize({width:390,height:844});
+      for (const [j, stroke] of routes[route].entries()) {
+        journal = await playStroke(page, stroke, true);
+        await page.locator('.chart-panel').screenshot({path:path.join(out, 'narrows-action-' + id + (suffix || '') + '-' + j + '.png')});
+        await page.reload();
+        assert.deepEqual((await saved(page)).lie, journal.lie);
+      }
+      assert(journal.lie.holed && journal.lie.marked, route + ' ' + JSON.stringify(journal.lie));
+      assert.equal(journal.lie.strokes, routes[route].length);
+    }
+    for (const [i, route] of ['split', 'careen', 'lanternDock', 'homeNorth'].entries()) {
+      await playNarrows(17 + i, route);
+      await page.locator('#advance').tap();
+    }
+    assert.equal(await page.locator('#result-title').textContent(), 'The ferry is home');
+    assert.match(await page.locator('#passage').textContent(), /came home from Lantern Dock/);
+    assert.equal(await page.locator('#book-count').textContent(), '20 / 20 holes');
+    const tourTotal = flatsTotal + 3 * 1250 + 1450;
+    assert.equal(await page.locator('#total').textContent(), tourTotal.toLocaleString('en-US'));
+    await page.locator('#keeper').fill('Narrows QA');
+    await page.locator('#post').tap();
+    await page.waitForFunction(() => document.getElementById('board-message').textContent.includes('Score posted'));
+    assert.deepEqual(api.slice(8).map(item => item.method), ['GET','POST']);
+    assert.deepEqual(api[8].query, {gameId:'turntide-links',score:String(tourTotal)});
+    assert.deepEqual(api[9].body, {gameId:'turntide-links',score:tourTotal,name:'Narrows QA'});
+    await page.locator('#book').screenshot({path:path.join(out, 'narrows-scorecard.png')});
+    await page.locator('#hole-picker').selectOption('19');
+    await page.locator('#replay').tap();
+    await playNarrows(19, 'marketSteps', '-south');
+    await page.locator('#advance').tap();
+    assert.equal((await saved(page)).lie.dock, 'south');
+    await playNarrows(20, 'homeSouth', '-south');
+    await page.locator('#advance').tap();
+    assert.match(await page.locator('#passage').textContent(), /came home from Fishmarket Steps/);
+    assert.match(await page.locator('#next-islands').textContent(), /Both pilot approaches/);
+    assert.equal(await page.locator('#total').textContent(), tourTotal.toLocaleString('en-US'));
+    assert(await page.locator('#post').isDisabled());
     await page.close();
     const offline = await browser.newPage();
     observe(offline);
@@ -319,7 +374,7 @@ async function run() {
     assert(journal.lie.holed);
     assert(await offline.locator('#post').isDisabled());
     assert.deepEqual(errors, []);
-    console.log('PASS: sixteen stamped touch holes, legacy journal transitions, settled reloads, six sizes, file play, local rank/submit at 5600, ' + score + ', ' + millTotal + ' and ' + flatsTotal + ', both clubs on Gull Post replays.');
+    console.log('PASS: twenty stamped touch holes, both ferry homecomings, legacy journal transitions, settled reloads, six sizes, file play, earned club replays and local rank/submit at 5600, ' + score + ', ' + millTotal + ', ' + flatsTotal + ' and ' + tourTotal + '.');
     console.log(out);
   } finally {
     if (browser) await browser.close();

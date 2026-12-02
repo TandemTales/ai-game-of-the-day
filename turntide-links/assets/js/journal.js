@@ -2,6 +2,7 @@
   'use strict';
   const TL = window.TL;
   const levelOf = value => value === 1 ? 1 : 0;
+  const isDock = value => value === 'north' || value === 'south';
   const newJournal = () => ({
     version: 1, holeId: 1, lie: TL.Links.start(TL.holes[0], 0),
     cards: {}, entries: { 1: 0 }, posted: 0, sound: false
@@ -16,7 +17,7 @@
     const hole = TL.holes.find(item => item.id === id);
     if (!hole || id > unlocked(journal)) return false;
     journal.holeId = id;
-    journal.lie = TL.Links.start(hole, levelOf(journal.entries[id]));
+    journal.lie = TL.Links.start(hole, levelOf(journal.entries[id]), journal.pilotDock);
     if (journal.cards[12]) journal.lie.backspinUnlocked = true;
     if (journal.cards[16]) journal.lie.skipUnlocked = true;
     return true;
@@ -33,6 +34,11 @@
     };
     if (hole.id === 12) lie.backspinUnlocked = true;
     if (hole.id === 16) lie.skipUnlocked = true;
+    if (hole.pilotDocks && isDock(lie.dock)) journal.pilotDock = lie.dock;
+    if (hole.staircase && isDock(lie.dock)) {
+      journal.homecomings = [...new Set([...(journal.homecomings || []), lie.dock])];
+      journal.lastHomecoming = lie.dock;
+    }
     const next = TL.holes.find(item => item.id === hole.id + 1);
     if (next) journal.entries[next.id] = next.id % 4 === 1 ? 0 : lie.level;
   }
@@ -48,6 +54,11 @@
       journal.cards[hole.id] = { points: card.points, leastStrokes: card.leastStrokes, stamp: card.stamp === true };
     }
     journal.posted = Number.isSafeInteger(raw.posted) && raw.posted >= 0 && raw.posted <= total(journal) ? raw.posted : 0;
+    if (journal.cards[19] && isDock(raw.pilotDock)) journal.pilotDock = raw.pilotDock;
+    if (journal.cards[20] && Array.isArray(raw.homecomings)) {
+      journal.homecomings = [...new Set(raw.homecomings.filter(isDock))];
+      if (journal.homecomings.includes(raw.lastHomecoming)) journal.lastHomecoming = raw.lastHomecoming;
+    }
     if (!enter(journal, raw.holeId)) return journal;
     const lie = raw.lie;
     if (lie && Number.isFinite(lie.x) && lie.x >= 0 && lie.x <= 720 &&
@@ -63,6 +74,17 @@
       if (raw.holeId === 11 && typeof lie.rodeBeam === 'boolean') journal.lie.rodeBeam = lie.rodeBeam;
       for (const [id, flag] of [[13, 'onCauseway'], [15, 'rodeRaft'], [16, 'rangBuoy']]) {
         if (raw.holeId === id && typeof lie[flag] === 'boolean') journal.lie[flag] = lie[flag];
+      }
+      const hole = TL.holes[raw.holeId - 1];
+      if (hole.splitLocks && Number.isInteger(lie.splitStage) && lie.splitStage >= 0 && lie.splitStage <= 2) {
+        journal.lie.splitStage = lie.splitStage;
+      }
+      if (hole.staircase && Number.isInteger(lie.stairStage) && lie.stairStage >= 0 && lie.stairStage <= 3) {
+        journal.lie.stairStage = lie.stairStage;
+      }
+      if ((hole.pilotDocks || hole.staircase) && isDock(lie.dock)) journal.lie.dock = lie.dock;
+      for (const [applies, flag] of [[hole.splitLocks, 'onSplitBridge'], [hole.tipDeck, 'tipped'], [hole.pilotDocks, 'dockGate']]) {
+        if (applies && typeof lie[flag] === 'boolean') journal.lie[flag] = lie[flag];
       }
       if (journal.cards[12]) journal.lie.backspinUnlocked = true;
       if (journal.cards[16]) journal.lie.skipUnlocked = true;

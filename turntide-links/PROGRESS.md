@@ -10,7 +10,7 @@ The user selected option 1. Write the complete five-island contract, then delive
 | Orchard Steps | 05–08 | 4/4 |
 | Tinwhistle Mill | 09–12 | 4/4 |
 | Glassbird Flats | 13–16 | 4/4 |
-| Homecoming Narrows | 17–20 | 0/4 |
+| Homecoming Narrows | 17–20 | 4/4 |
 
 Build the opening island first, then the Orchard, Mill and Flats, then the Narrows and ferry ending. Verify inherited water states, unlocks and mastery replays before final polish.
 
@@ -105,3 +105,9 @@ The course now defines Scissor Gates, Careening Yard, Pilot’s Fork and The Hom
 The rules suite passes 72 checks. Both dock choices earn a stamp from either incoming tide. A putt can finish a crossing started on the previous stroke, an overhit cleat shot returns the ball to the repair deck, and landing directly on the southern berth leaves its cup sealed until the market gate is played. The ferry waits for each staircase landing. A chip that stops at the home cup still leaves a final putt.
 
 The Narrows chart now draws the repair deck tipping, the pilot’s two docks and the ferry moving between numbered lock chambers. The sunset station marks the home quay. Independent chart and course reviews are under way.
+
+### Five islands playable · 20/20
+
+An Edge touch run continued a sixteen-card journal through all four Narrows holes and submitted the 27,300-point total to a local test board. Returning via Fishmarket Steps took one more stroke than Lantern Dock and preserved the higher score. The pilot book remembered both homecomings. All 73 focused tests pass. The desk selects the putter when the last lock opens, and the optional sound cues include a two-blast homecoming horn.
+
+The course reviewer found a putt that rolled over the open home cup from the neighboring grass but failed to finish. The fix accepts a grounded putt from that grass once the ferry clears its third lock. The reviewer holed that recovery on stroke five in Edge. The rules reviewer found the stranded player’s instructions at Fishmarket Steps sent them toward deep water. The chart and desk now direct a chip back to the market quay, a putt through the gate and a return to the drained berth. The rules reviewer played the corrected route and verified the final-putt instructions after a deliberate chip at the flag. Mario Golf: Super Rush still leads for its distance gauge, view of the lie and swing feedback. [Nintendo gameplay](https://www.nintendo.com/au/games/nintendo-switch/mario-golf-super-rush/)

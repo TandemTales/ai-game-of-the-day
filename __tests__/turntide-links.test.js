@@ -7,7 +7,7 @@ for (const moduleName of ['course', 'links', 'journal']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../turntide-links/assets/js', moduleName + '.js'), 'utf8'), context);
 }
 const { holes, Links, Journal } = context.window.TL;
-const narrows = context.window.TL.narrows;
+const narrows = holes.slice(16);
 function play(hole, start, route) {
   let current = start;
   const events = [];
@@ -100,6 +100,9 @@ test('a skipped landing leaves the ferry behind and a chip at the final cup stil
   expect(besideCup).toMatchObject({stairStage:3, qualified:true, holed:false});
   expect(Math.hypot(besideCup.x - hole.cup.x, besideCup.y - hole.cup.y)).toBeLessThan(10);
   expect(play(hole, besideCup, [['putt', 0, 1]]).current.holed).toBe(true);
+  const flagGreen = play(hole, third, [['chip', -21, 28]]).current;
+  expect(flagGreen.y).toBeLessThan(hole.homeQuay.y);
+  expect(play(hole, flagGreen, [['putt', 46, 7]]).current.holed).toBe(true);
 });
 
 const orchard = holes.slice(4, 8);
@@ -328,7 +331,42 @@ test('the twelve-card journal resumes every Flats stroke, keeps bests and earns 
   expect(journal.posted).toBe(16200);
   expect(Journal.enter(journal, 4)).toBe(true);
   expect(Links.canSkip(holes[3], Journal.restore(journal).lie)).toBe(true);
-  expect(Journal.enter(journal, 17)).toBe(false);
+  expect(Journal.enter(journal, 17)).toBe(true);
+  expect(Journal.enter(journal, 18)).toBe(false);
+});
+
+test('an existing Flats journal saves both pilot approaches and preserves the best tour card', () => {
+  const previous = Object.fromEntries(holes.slice(0, 16).map(hole => [hole.id, {points:1250, leastStrokes:hole.par, stamp:true}]));
+  let journal = Journal.restore({version:1, holeId:16, cards:previous, posted:20000,
+    lie:{...Links.start(holes[15], 1), ...holes[15].cup, holed:true, qualified:true, strokes:4}});
+  function file(id, route) {
+    expect(Journal.enter(journal, id)).toBe(true);
+    const hole = holes[id - 1];
+    if (id === 20) expect(journal.lie).toMatchObject(hole.channelTees[journal.pilotDock]);
+    for (const [club, angle, power] of routes[route]) {
+      const {state} = Links.shoot(hole, journal.lie, {club, angle, power});
+      Journal.settle(journal, hole, state);
+      journal = Journal.restore(JSON.parse(JSON.stringify(journal)));
+      expect(journal.lie).toEqual(state);
+    }
+    expect(journal.lie).toMatchObject({holed:true, marked:true});
+  }
+  file(17, 'split');
+  file(18, 'careen');
+  file(19, 'lanternDock');
+  expect(journal.lastHomecoming).toBeUndefined();
+  file(20, 'homeNorth');
+  const best = Journal.total(journal);
+  expect(journal.lastHomecoming).toBe('north');
+  file(19, 'marketSteps');
+  expect(journal.lastHomecoming).toBe('north');
+  expect(journal.homecomings).toEqual(['north']);
+  file(20, 'homeSouth');
+  expect(journal.lastHomecoming).toBe('south');
+  expect(journal.homecomings).toEqual(['north', 'south']);
+  expect(Journal.total(journal)).toBe(best);
+  expect(journal.cards).toMatchObject(previous);
+  expect(journal.posted).toBe(20000);
 });
 test('a sunken barge cannot receive the chip that lands on its raised deck', () => {
   const hole = orchard[1], shot = { club: 'chip', angle: -25, power: 61 };

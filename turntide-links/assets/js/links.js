@@ -157,8 +157,7 @@
     const fromTipDeck = hole.tipDeck && onDeck(hole, lie);
     const lastBridge = hole.splitBridges?.[1];
     let crossingSplit = putt && lastBridge && lie.onSplitBridge && inside(lie, lastBridge);
-    const homePutt = !hole.staircase || (putt && lie.stairStage === 3 &&
-      (inside(lie, hole.staircase[2]) || inside(lie, hole.homeQuay)));
+    const homePutt = !hole.staircase || (putt && lie.stairStage === 3);
     let dryingCleat = false;
     const rails = hole.rails.map(rail => ({
       rail, face: null,

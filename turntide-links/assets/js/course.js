@@ -174,10 +174,7 @@
       land: [ground(74, 170, 146, 81), ground(184, 186, 79, 53, 'quay'),
         bellBerth, leeGreen, ground(116, 316, 69, 54), ground(285, 325, 55, 39, 'sand')],
       rails: [], crossCurrent: { x: 263, y: 185, w: 90, h: 77, berth: bellBerth, outlets: [point(469, 131), point(486, 154)] }, leeGreen
-    }
-  ];
-
-  TL.narrows = [
+    },
     {
       id: 17, island: 'Homecoming Narrows', name: 'Scissor Gates', par: 4,
       tee: point(119, 280), cup: point(575, 203), stamp: point(488, 211),
@@ -206,7 +203,7 @@
       id: 19, island: 'Homecoming Narrows', name: 'Pilot’s Fork', par: 4,
       tee: point(116, 235), cup: point(563, 235), stamp: point(532, 235),
       requirement: 'Drain one pilot dock and stop on its berth',
-      hint: 'Choose the pilot’s approach with a putt over a shore paddle. North drains Lantern Dock for a direct chip. South drains Fishmarket Steps: putt through the striped gate on the market quay, then stop on the south berth.',
+      hint: 'Putt over a shore paddle to choose the pilot’s approach. North drains Lantern Dock for a direct chip. For Fishmarket Steps, drain the south berth, putt through the striped market gate and chip to the berth.',
       land: [ground(64, 177, 137, 121), ground(108, 132, 89, 82),
         ground(109, 268, 94, 76), ground(178, 300, 139, 46, 'quay'),
         ground(425, 143, 72, 35, 'quay'), ground(420, 312, 75, 35, 'quay'),
@@ -222,7 +219,7 @@
       id: 20, island: 'Homecoming Narrows', name: 'The Homeward Stair', par: 6,
       tee: point(110, 166), cup: point(615, 176), stamp: point(568, 188),
       requirement: 'Play all three lock landings and putt home',
-      hint: 'Your pilot meets you at yesterday’s dock. Stop on each numbered stone landing in order to lift the ferry through the three locks. From the last landing, putt along the home quay to ring the harbor bell.',
+      hint: 'Your pilot meets you at the dock you drained. Stop on each numbered landing in order to lift the ferry through the three locks. From the last landing, putt along the home quay.',
       land: [ground(62, 134, 101, 72), ground(72, 273, 104, 72),
         ground(505, 162, 123, 53, 'quay'), ground(580, 123, 78, 113),
         ground(611, 215, 52, 44, 'sand')],

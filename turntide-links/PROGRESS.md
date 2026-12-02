@@ -95,3 +95,7 @@ The course reviewer found a legal shot from the edge of the bell berth left the 
 The focused suite passes 56 checks. The next build is Homecoming Narrows 17–20. Start with the opposing locks and split fairway, then the tipping deck, the choice of pilot’s dock and the three-lock ferry homecoming. Check both approaches, scorecards and save/resume through the ending. Human play, physical devices, listening and performance reviews remain open.
 
 The full arcade suite passed all 722 tests in 32 suites. The Cloudflare dev preview matched gameplay commit `ef3ac92` for both HTML pages, the stylesheet and all six scripts. Edge played the Ternhook shortcut on the hosted preview and retained the stamp and open cup after reload. The local catalog’s Play, rating and leaderboard round trip also passed. Development stays on `dev`.
+
+### December 1 Pacific · Homecoming Narrows intent
+
+Build the split fairway, tipping deck, two pilot docks and three-lock staircase on holes 17–20. Carry the chosen ferry channel through the home-quay putt and pilot book. Exercise old sixteen-card saves, both approaches, replay scoring and the ending on `dev`.

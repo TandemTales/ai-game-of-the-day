@@ -16,7 +16,7 @@
   }
 
   function onDeck(hole, lie) {
-    const deck = deckAt(hole, lie.level);
+    const deck = hole.tipDeck || deckAt(hole, lie.level);
     return !!deck && inside(lie, deck);
   }
 
@@ -41,8 +41,12 @@
   }
 
   function surface(hole, point, level) {
-    const deck = deckAt(hole, level);
+    const deck = hole.tipDeck || deckAt(hole, level);
     if (deck && inside(point, deck)) return 'deck';
+    if (hole.splitBridges?.some((bridge, i) => i < point.splitStage && inside(point, bridge))) return 'quay';
+    const berth = hole.pilotDocks?.[point.dock]?.berth;
+    if (berth && inside(point, berth)) return 'quay';
+    if (hole.staircase?.some(landing => inside(point, landing))) return 'quay';
     if (hole.causeway && inside(point, hole.causeway.lanes[level])) return 'stone';
     if (hole.crossCurrent && inside(point, hole.crossCurrent)) return 'current';
     if (hole.race && inside(point, hole.race)) return 'race';
@@ -57,13 +61,17 @@
     return 'water';
   }
 
-  function start(hole, level = 0) {
+  function start(hole, level = 0, dock = 'north') {
     const tide = level === 1 ? 1 : 0;
     const deck = hole.teeOnDeck && hole.deck;
+    const approach = dock === 'south' ? 'south' : 'north';
+    const tee = hole.channelTees ? hole.channelTees[approach] : hole.tee;
     return {
-      x: hole.tee.x + (deck ? tide * deck.dx : 0),
-      y: hole.tee.y + (deck ? tide * deck.dy : 0),
-      level: tide, strokes: 0, marked: false, qualified: false, holed: false
+      x: tee.x + (deck ? tide * deck.dx : 0),
+      y: tee.y + (deck ? tide * deck.dy : 0),
+      level: tide, strokes: 0, marked: false, qualified: false, holed: false,
+      ...(hole.splitLocks ? { splitStage: 0 } : {}),
+      ...(hole.staircase ? { dock: approach, stairStage: 0 } : {})
     };
   }
 
@@ -98,8 +106,13 @@
       if (!events.includes(cue)) events.push(cue);
       if (!pendingCues.includes(cue)) pendingCues.push(cue);
     };
-    const frame = (x, y, z, level) => {
+    const frame = (x, y, z, level, motion) => {
       const sample = { x, y, z, level };
+      if (hole.splitLocks) sample.splitStage = state.splitStage || 0;
+      if (hole.tipDeck) sample.deckTilt = state.tipped ? 1 : 0;
+      if (state.dock) sample.dock = state.dock;
+      if (hole.staircase) sample.ferryStep = state.holed ? 4 : state.stairStage;
+      if (motion) Object.assign(sample, motion);
       if (pendingCues.length) sample.cues = pendingCues;
       frames.push(sample);
       pendingCues = [];
@@ -141,6 +154,12 @@
     let onCauseway = putt && lane && lie.onCauseway && inside(lie, lane);
     const fromRaft = hole.reedRaft && lie.rodeRaft && onDeck(hole, lie);
     const fromBuoy = lie.rangBuoy && onBellBerth(hole, lie);
+    const fromTipDeck = hole.tipDeck && onDeck(hole, lie);
+    const lastBridge = hole.splitBridges?.[1];
+    let crossingSplit = putt && lastBridge && lie.onSplitBridge && inside(lie, lastBridge);
+    const homePutt = !hole.staircase || (putt && lie.stairStage === 3 &&
+      (inside(lie, hole.staircase[2]) || inside(lie, hole.homeQuay)));
+    let dryingCleat = false;
     const rails = hole.rails.map(rail => ({
       rail, face: null,
       box: { x: rail.x - BALL_RADIUS, y: rail.y - BALL_RADIUS,
@@ -192,6 +211,25 @@
         }
       }
 
+      if (putt && hole.splitLocks && state.splitStage < hole.splitLocks.length &&
+          near(state, hole.splitLocks[state.splitStage], 13)) {
+        state.splitStage++;
+        state.level = 1 - state.level;
+        note(state.splitStage === 1 ? 'splitWest' : 'splitEast');
+      }
+      if (putt && hole.pilotDocks) {
+        for (const channel of ['north', 'south']) {
+          if (state.dock === channel || !near(state, hole.pilotDocks[channel].paddle, 13)) continue;
+          state.dock = channel;
+          state.level = channel === 'north' ? 0 : 1;
+          delete state.dockGate;
+          state.qualified = false;
+          note(channel === 'north' ? 'drainNorth' : 'drainSouth');
+        }
+        if (state.dock === 'south' && !state.dockGate && inside(state, hole.pilotDocks.south.gate)) {
+          state.dockGate = true;
+        }
+      }
       const ground = surface(hole, state, state.level);
       if (hole.nest && inside(state, hole.nest)) {
         lost = true;
@@ -276,6 +314,16 @@
           onCauseway = false;
         }
       }
+      if (lastBridge && state.splitStage === 2 && putt) {
+        if (last.x < lastBridge.x && inside(state, lastBridge)) crossingSplit = true;
+        if (crossingSplit && !inside(state, lastBridge)) {
+          if (state.x > lastBridge.x + lastBridge.w && ground !== 'water') {
+            state.qualified = true;
+            note('splitCross');
+          }
+          crossingSplit = false;
+        }
+      }
       if (!flying && !state.qualified) {
         if (bounced && hole.shallow && lie.x < hole.shallow.x && inside(state, hole.farGreen)) {
           state.qualified = true;
@@ -328,7 +376,8 @@
         note('isletPutt');
       }
       const touchingPaddle = z <= 8 && near(state, hole.paddle, 13);
-      if (touchingPaddle && !onPaddle && !transfer) {
+      if (fromTipDeck && putt && !lie.tipped && touchingPaddle) dryingCleat = true;
+      if (!hole.tipDeck && touchingPaddle && !onPaddle && !transfer) {
         transfer = true;
         note('paddle');
         if (hole.id === 3) state.qualified = true;
@@ -352,7 +401,7 @@
         state.qualified = true;
         note('passage');
       }
-      if (!flying && near(state, cup, 10) && state.qualified && Math.hypot(vx, vy) <= 200) {
+      if (!flying && near(state, cup, 10) && state.qualified && homePutt && Math.hypot(vx, vy) <= 200) {
         state.x = cup.x;
         state.y = cup.y;
         state.holed = true;
@@ -386,6 +435,15 @@
         delete state.passage;
         state.qualified = false;
       }
+      if (hole.splitLocks) state.qualified = lie.qualified;
+      if (hole.pilotDocks) {
+        // The sluice can change on a miss. Drop safely if it flooded the old lie.
+        if (state.dock !== lie.dock || !lie.dockGate) delete state.dockGate;
+        if (surface(hole, state, state.level) === 'water') {
+          state.x = hole.tee.x;
+          state.y = hole.tee.y;
+        }
+      }
     } else if (rampEntry) {
       // An underhit climb runs back to the western foot, ready for another try.
       const footX = rampEntry.x - BALL_RADIUS;
@@ -406,6 +464,52 @@
     if (lane && !lost) {
       if (onCauseway && !transfer) state.onCauseway = true;
       else delete state.onCauseway;
+    }
+    if (lastBridge && !lost) {
+      if (crossingSplit) state.onSplitBridge = true;
+      else delete state.onSplitBridge;
+    }
+    if (dryingCleat && !lost && onDeck(hole, state)) {
+      const toe = hole.tipDeck.runout;
+      note('deckTip');
+      for (let i = 0; i <= 36; i++) {
+        const t = i / 36;
+        frame(state.x + (toe.x - state.x) * t * t, state.y + (toe.y - state.y) * t * t,
+          0, state.level * (1 - t), { deckTilt: t });
+      }
+      state.level = 0;
+      state.tipped = true;
+      state.x = toe.x;
+      state.y = toe.y;
+    } else if (fromTipDeck && lie.tipped && chip && !lost && inside(state, hole.farGreen) && !lie.qualified) {
+      state.qualified = true;
+      note('tipApproach');
+    }
+    const pilotBerth = hole.pilotDocks?.[state.dock]?.berth;
+    if (!lost && state.dockGate && !lie.dockGate) note('pilotGate');
+    if (pilotBerth && !lost && !state.qualified && inside(state, pilotBerth) &&
+        (state.dock === 'north' || state.dockGate)) {
+      state.qualified = true;
+      note('pilotBerth');
+    }
+    if (hole.staircase && !lost) {
+      const step = lie.stairStage;
+      const landing = hole.staircase[step];
+      if (landing && inside(state, landing) && !inside(lie, landing)) {
+        state.stairStage = step + 1;
+        state.level = 1 - state.level;
+        state.qualified = state.stairStage === hole.staircase.length;
+        note('stair' + state.stairStage);
+      }
+      if (state.holed) note('ferryHome');
+      if (state.stairStage !== step || state.holed) {
+        const arrival = state.holed ? 4 : state.stairStage;
+        for (let i = 0; i <= 42; i++) {
+          const t = i / 42;
+          frame(state.x, state.y, 0, lie.level + (state.level - lie.level) * t,
+            { ferryStep: step + (arrival - step) * t });
+        }
+      }
     }
     if (hole.reedRaft && !lost && !fromRaft && onDeck(hole, state)) {
       state.rodeRaft = true;

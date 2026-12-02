@@ -7,6 +7,7 @@ for (const moduleName of ['course', 'links', 'journal']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../turntide-links/assets/js', moduleName + '.js'), 'utf8'), context);
 }
 const { holes, Links, Journal } = context.window.TL;
+const narrows = context.window.TL.narrows;
 function play(hole, start, route) {
   let current = start;
   const events = [];
@@ -47,6 +48,58 @@ test('water costs a penalty and returns to the playable previous lie', () => {
   expect(shot.events).toContain('splash');
   expect(shot.state).toMatchObject({ x: start.x, y: start.y, strokes: 2 });
   expect(start.strokes).toBe(0);
+});
+
+describe.each([0, 1])('Homecoming Narrows at incoming tide %i', level => {
+  test.each([
+    [17, 'split', 'splitCross', null], [18, 'careen', 'deckTip', null],
+    [19, 'lanternDock', 'drainNorth', null], [19, 'marketSteps', 'pilotGate', null],
+    [20, 'homeNorth', 'ferryHome', 'north'], [20, 'homeSouth', 'ferryHome', 'south']
+  ])('hole %i files a stamped card via %s', (id, route, cue, dock) => {
+    const hole = narrows[id - 17];
+    const tee = Links.start(hole, level, dock);
+    if (dock) expect(tee).toMatchObject(hole.channelTees[dock]);
+    const result = play(hole, tee, routes[route]);
+    expect(result).toEqual(play(hole, tee, routes[route]));
+    expect(result.events).toContain(cue);
+    expect(result.current).toMatchObject({holed:true, marked:true, strokes:routes[route].length, ...hole.cup});
+  });
+});
+
+test('the split crossing can span strokes and an early flight misses the lock sequence', () => {
+  const hole = narrows[0], tee = Links.start(hole);
+  expect(play(hole, tee, [['chip', -14, 67, 'back']]).current).toMatchObject({splitStage:0, qualified:false});
+  const aligned = play(hole, tee, routes.split.slice(0, 2)).current;
+  const onBridge = play(hole, aligned, [['putt', 0, 24]]).current;
+  expect(onBridge).toMatchObject({splitStage:2, onSplitBridge:true, qualified:false});
+  expect(play(hole, onBridge, [['putt', 0, 18]]).current.qualified).toBe(true);
+});
+
+test('overrunning the drying cleat returns the ball to the deck for another attempt', () => {
+  const hole = narrows[1];
+  const aboard = play(hole, Links.start(hole, 1), routes.careen.slice(0, 1)).current;
+  const missed = play(hole, aboard, [['putt', 12, 75]]);
+  expect(missed.events).toContain('splash');
+  expect(missed.current).toMatchObject({x:aboard.x, y:aboard.y, level:1});
+  expect(missed.current.tipped).toBeFalsy();
+  expect(play(hole, missed.current, routes.careen.slice(1)).current.holed).toBe(true);
+});
+
+test('the south berth keeps the cup sealed until the market gate is played', () => {
+  const hole = narrows[2];
+  const tee = {...Links.start(hole), backspinUnlocked:true};
+  const shortcut = play(hole, tee, [['putt', 53.1, 22], ['chip', 7, 61, 'back']]);
+  expect(shortcut.current).toMatchObject({dock:'south', qualified:false, strokes:2});
+});
+
+test('a skipped landing leaves the ferry behind and a chip at the final cup still needs a putt', () => {
+  const hole = narrows[3], tee = {...Links.start(hole), backspinUnlocked:true};
+  expect(play(hole, tee, [['chip', 28.9, 81, 'back']]).current.stairStage).toBe(0);
+  const third = play(hole, tee, routes.homeNorth.slice(0, 3)).current;
+  const besideCup = play(hole, third, [['chip', -9, 31]]).current;
+  expect(besideCup).toMatchObject({stairStage:3, qualified:true, holed:false});
+  expect(Math.hypot(besideCup.x - hole.cup.x, besideCup.y - hole.cup.y)).toBeLessThan(10);
+  expect(play(hole, besideCup, [['putt', 0, 1]]).current.holed).toBe(true);
 });
 
 const orchard = holes.slice(4, 8);

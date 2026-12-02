@@ -30,5 +30,11 @@ module.exports = {
   reedHigh: [['chip', -22, 65], ['chip', -31, 61], ['putt', 34, 21]],
   buoyLow: [['putt', 0, 50], ['chip', 137, 70], ['putt', 180, 16]],
   buoyHigh: [['putt', 0, 50], ['chip', 143, 69], ['putt', 177, 17]],
-  ferrySkip: [['skip', 12, 82], ['putt', -40, 17]]
+  ferrySkip: [['skip', 12, 82], ['putt', -40, 17]],
+  split: [['putt', 0, 54], ['putt', -85, 17], ['putt', 0, 42], ['putt', -10, 10]],
+  careen: [['chip', 6, 39], ['putt', 12, 7], ['chip', 17, 38], ['putt', 27, 7]],
+  lanternDock: [['putt', -52, 16], ['chip', -7, 55], ['chip', 32, 36], ['putt', 1, 12]],
+  marketSteps: [['putt', 56, 21], ['putt', 9, 27], ['chip', 2, 25], ['chip', -37, 38], ['putt', 1, 12]],
+  homeNorth: [['chip', 29, 35], ['chip', 27, 35], ['chip', -41, 39], ['putt', -9, 28]],
+  homeSouth: [['chip', -33, 33], ['chip', 27, 35], ['chip', -40, 39], ['putt', -10, 28]]
 };

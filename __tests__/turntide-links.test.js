@@ -368,6 +368,15 @@ test('an existing Flats journal saves both pilot approaches and preserves the be
   expect(journal.cards).toMatchObject(previous);
   expect(journal.posted).toBe(20000);
 });
+
+test('a saved finale lie with a missing lock count resumes with the ferry at the chosen dock', () => {
+  const hole = holes[19];
+  const cards = Object.fromEntries(holes.slice(0, 19).map(item => [item.id, {points:1250, leastStrokes:item.par, stamp:true}]));
+  const journal = Journal.restore({version:1, holeId:20, pilotDock:'south', cards,
+    lie:{...hole.channelTees.south, level:0, strokes:0, qualified:true}});
+  expect(journal.lie).toMatchObject({dock:'south', stairStage:0, qualified:false});
+  expect(play(hole, journal.lie, routes.homeSouth).current.holed).toBe(true);
+});
 test('a sunken barge cannot receive the chip that lands on its raised deck', () => {
   const hole = orchard[1], shot = { club: 'chip', angle: -25, power: 61 };
   expect(Links.shoot(hole, Links.start(hole, 0), shot).state).toMatchObject({ strokes: 2, qualified: false });

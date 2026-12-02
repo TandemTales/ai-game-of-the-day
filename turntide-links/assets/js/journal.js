@@ -64,7 +64,7 @@
     if (lie && Number.isFinite(lie.x) && lie.x >= 0 && lie.x <= 720 &&
         Number.isFinite(lie.y) && lie.y >= 0 && lie.y <= 450 &&
         Number.isSafeInteger(lie.strokes) && lie.strokes >= 0 && (lie.level === 0 || lie.level === 1)) {
-      journal.lie = { x: lie.x, y: lie.y, strokes: lie.strokes, level: lie.level,
+      journal.lie = { ...journal.lie, x: lie.x, y: lie.y, strokes: lie.strokes, level: lie.level,
         qualified: lie.qualified === true, marked: lie.marked === true, holed: lie.holed === true && !!journal.cards[raw.holeId] };
       if (['quay', 'sandbar', 'skim'].includes(lie.passage)) journal.lie.passage = lie.passage;
       if (TL.holes[raw.holeId - 1].islet && typeof lie.poolFed === 'boolean') {
@@ -82,6 +82,7 @@
       if (hole.staircase && Number.isInteger(lie.stairStage) && lie.stairStage >= 0 && lie.stairStage <= 3) {
         journal.lie.stairStage = lie.stairStage;
       }
+      if (hole.staircase) journal.lie.qualified = journal.lie.stairStage === hole.staircase.length;
       if ((hole.pilotDocks || hole.staircase) && isDock(lie.dock)) journal.lie.dock = lie.dock;
       for (const [applies, flag] of [[hole.splitLocks, 'onSplitBridge'], [hole.tipDeck, 'tipped'], [hole.pilotDocks, 'dockGate']]) {
         if (applies && typeof lie[flag] === 'boolean') journal.lie[flag] = lie[flag];

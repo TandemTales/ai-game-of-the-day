@@ -118,6 +118,26 @@ async function run() {
     let journal;
     for (const [i, name] of order.entries()) {
       assert.equal(await page.locator('#hole-number').textContent(), 'Gull Post · Hole 0' + (i+1) + ' / 04');
+      if (i === 2) {
+        const original = await saved(page);
+        await page.evaluate(() => {
+          const draw = TL.draw;
+          window.sawHeldSplash = false;
+          TL.draw = (canvas, hole, state, view) => {
+            draw(canvas, hole, state, view);
+            const hit = view.impact;
+            if (hit?.kind === 'splash' && hit.age >= 4 && hit.age < 18 &&
+                view.ball.x === hit.x && view.ball.y === hit.y) window.sawHeldSplash = true;
+          };
+        });
+        const miss = await playStroke(page, ['putt', -6, 54], true);
+        assert.equal(miss.lie.strokes, 2);
+        assert.equal(miss.lie.level, 1);
+        assert.equal(miss.lastStroke.contact.kind, 'splash');
+        assert(await page.evaluate(() => window.sawHeldSplash), 'Show the splash before resetting the ball and raising the water');
+        await page.evaluate(tee => localStorage.setItem('turntide-links-tour-v1', JSON.stringify(tee)), original);
+        await page.reload();
+      }
       for (const [j, stroke] of routes[name].entries()) {
         journal = await playStroke(page, stroke, true, { reload: i === 0 && j === 0, keyboard: i === 1 && j === 0 });
         if (i === 2 && j === 0) {

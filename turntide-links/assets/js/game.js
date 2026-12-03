@@ -400,8 +400,10 @@
     }
     Journal.settle(journal, hole, result.state, record);
     save();
-    const hold = contact && ['splash','cup','nest'].includes(contact.kind) &&
-      result.frames.length - contact.frameIndex < 18 ? contact : null;
+    const penaltyContact = contact?.kind === 'splash' || contact?.kind === 'nest';
+    // A lost shot may have opened a sluice. Show the splash before its water-transfer frames.
+    const quickCup = contact?.kind === 'cup' && result.frames.length - contact.frameIndex < 18;
+    const hold = penaltyContact || quickCup ? contact : null;
     anim = { start, result, ball: result.frames[0], time: performance.now(), nextCue: 0, nextImpact: 0, hold };
     readout = 'Ball in play…';
     refresh();

@@ -28,6 +28,8 @@
     ride: [[170, 280, 0.35, 'sine']],
     splash: [[560, 95, 0.22, 'triangle'], [250, 100, 0.18, 'sine', 0.09]],
     skipBounce: [[740, 380, 0.06, 'sine'], [490, 230, 0.09, 'sine', 0.035]],
+    // The nesting ropes intercept the ball in flight. Two tern cries mark the penalty.
+    nest: [[1560, 2140, 0.085, 'triangle', 0, 0.105], [2070, 1250, 0.19, 'sine', 0.105, 0.13]],
     raftDrift: [[155, 123, 0.19, 'triangle'], [190, 144, 0.2, 'triangle', 0.13]],
     bellBuoy: [[659, 651, 0.66, 'sine'], [1655, 1628, 0.24, 'sine'], [988, 979, 0.44, 'sine', 0.12]],
     splitWest: [[260, 140, 0.18, 'triangle'], [440, 425, 0.22, 'sine', 0.12]],

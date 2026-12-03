@@ -168,6 +168,15 @@ button, label, output, summary { overflow-wrap: break-word; }
   padding: 11px clamp(12px, 1.5vw, 22px);
   font: 1.06rem/1.38 var(--serif);
 }
+#last-shot {
+  margin: 0;
+  padding: 7px clamp(10px, 1.5vw, 22px);
+  border-top: 1px dotted var(--rule);
+  color: var(--ink);
+  background: #f3edda;
+  font: 600 .82rem/1.4 var(--sans);
+}
+#last-contact-key { color: #873923; }
 .controls {
   min-width: 0;
   display: flex;

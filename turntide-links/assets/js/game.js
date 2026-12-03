@@ -3,6 +3,12 @@
   const { holes, Links, Journal, Audio } = window.TL;
   const $ = id => document.getElementById(id);
   const number = value => String(value).padStart(2, '0');
+  // The harbor chart uses ten world coordinates per yard at every screen size.
+  const yards = distance => distance > 0 && distance < 5 ? '<1 yd' : Math.round(distance / 10) + ' yd';
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const surfaceName = { turf:'turf', sand:'sand', quay:'the quay', stone:'stone', deck:'the deck',
+    current:'the current', race:'the millrace', water:'water', splash:'water', skipBounce:'shallow water',
+    beam:'the beam', bank:'the bank rail', rail:'the rail', nest:'the nesting ropes', cup:'the cup' };
   const saveKey = 'turntide-links-tour-v1';
   let raw;
   try { raw = JSON.parse(localStorage.getItem(saveKey)); } catch { /* Use a fresh journal. */ }
@@ -33,13 +39,14 @@
   const marketRecovery = 'Chip back to the market quay, putt through its striped gate, then return to the south berth.';
   function redraw() {
     const state = anim ? anim.start : journal.lie;
-    const ball = anim?.result.frames[anim.index];
-    window.TL.draw(chart, hole, state, { ...stroke(), guide, touchdown: !anim && touchdown, ball, moving: !!anim, level: ball?.level ?? state.level });
+    const ball = anim?.ball;
+    window.TL.draw(chart, hole, state, { ...stroke(), guide, touchdown: !anim && touchdown,
+      lastContact: !anim && journal.lastStroke?.contact, ball, trail: anim?.trail, impact: anim?.impact,
+      moving: !!anim, level: ball?.level ?? state.level });
   }
   function updateAim() {
     angle = (angle % 360 + 360) % 360;
     $('bearing').value = Math.round(angle) + '°';
-    $('strength').value = power + '%';
     $('power').value = power;
     $('putt').setAttribute('aria-pressed', String(club === 'putt'));
     $('chip').setAttribute('aria-pressed', String(club === 'chip'));
@@ -52,9 +59,13 @@
     // A short sight line helps read the initial direction without giving away the bank.
     const preview = journal.lie.holed ? null : Links.shoot(hole, journal.lie, stroke());
     guide = preview ? preview.frames.slice(0, 13) : [];
-    touchdown = (hole.island || journal.lie.backspinUnlocked) && preview?.touchdown;
+    touchdown = club !== 'putt' && preview?.impacts[0];
+    let range = '';
+    if (preview && club === 'putt') range = yards(preview.flatPuttRange) + ' on flat turf';
+    else if (touchdown) range = yards(distance(journal.lie, touchdown)) + ' to ' + surfaceName[touchdown.kind];
+    $('strength').value = range ? power + '% · ' + range : power + '%';
     $('carry-key').hidden = !touchdown;
-    $('carry-key').textContent = club === 'skip' ? '◎ First contact' : '◎ Chip landing';
+    $('carry-key').textContent = '◎ First contact';
     redraw();
   }
   function nextTarget() {
@@ -149,6 +160,20 @@
   }
   function refresh() {
     const lie = anim ? anim.start : journal.lie;
+    const flag = Links.cupAt(hole, lie.level);
+    $('flag-range').textContent = lie.holed ? '⚑ Holed' : '⚑ ' + yards(distance(lie, flag)) + ' to cup';
+    $('carry-key').hidden = !!anim || !touchdown;
+    const record = !anim && journal.lastStroke;
+    $('last-contact-key').hidden = !record?.contact;
+    $('last-shot').hidden = !record;
+    if (record) {
+      const parts = ['Last ' + record.club];
+      if (record.firstKind) parts.push(surfaceName[record.firstKind] + ' at ' + yards(record.carry));
+      else if (Number.isFinite(record.roll)) parts.push(yards(record.roll) + ' rolled');
+      const surface = surfaceName[Links.surface(hole, lie, lie.level)];
+      parts.push(lie.holed ? 'In the cup' : (record.penalty ? 'Penalty drop on ' : 'At rest on ') + surface);
+      $('last-shot').textContent = parts.join(' · ');
+    }
     $('hole-number').textContent = islandName(hole) + ' · Hole ' + number(hole.id) + ' / ' + number(Math.ceil(hole.id / 4) * 4);
     $('hole-name').textContent = hole.name;
     $('par').textContent = 'Par ' + hole.par;
@@ -334,15 +359,29 @@
   }
   function step(time) {
     if (!anim) return;
-    const last = anim.result.frames.length - 1;
-    const index = Math.min(last, Math.floor((time - anim.time) * 0.06));
-    anim.index = Math.max(0, index);
-    while (anim.nextCue <= anim.index) {
+    const frames = anim.result.frames;
+    const last = frames.length - 1;
+    const clock = Math.max(0, Math.floor((time - anim.time) * 0.06));
+    // Keep the impact on screen before returning a lost ball to its saved lie.
+    const hold = anim.hold;
+    const holding = hold && clock >= hold.frameIndex && clock < hold.frameIndex + 18;
+    const pastHold = hold && clock >= hold.frameIndex + 18;
+    const index = holding ? hold.frameIndex : Math.min(last, pastHold ? clock - 18 : clock);
+    const current = frames[index];
+    anim.ball = holding ? { ...current, x: hold.x, y: hold.y } : current;
+    const trailStart = Math.max(0, index - 12, pastHold ? hold.frameIndex + 1 : 0);
+    anim.trail = frames.slice(trailStart, index).concat(anim.ball);
+    while (anim.nextImpact < anim.result.impacts.length && anim.result.impacts[anim.nextImpact].frameIndex <= index) {
+      anim.recent = anim.result.impacts[anim.nextImpact++];
+    }
+    anim.impact = anim.recent && { ...anim.recent, age: (holding ? clock : index) - anim.recent.frameIndex
+      + (pastHold && anim.recent.frameIndex <= hold.frameIndex ? 18 : 0) };
+    while (anim.nextCue <= index) {
       const frame = anim.result.frames[anim.nextCue++];
       for (const cue of frame.cues || []) Audio.play(cue, islandName(hole));
     }
     redraw();
-    if (anim.index < last) requestAnimationFrame(step);
+    if (holding || index < last) requestAnimationFrame(step);
     else finish(anim);
   }
   function shoot() {
@@ -350,11 +389,24 @@
     Audio.unlock();
     const start = journal.lie;
     const result = Links.shoot(hole, start, stroke());
-    Journal.settle(journal, hole, result.state);
+    const contact = result.impacts[result.impacts.length - 1];
+    const record = { club, penalty: result.state.strokes > start.strokes + 1 };
+    if (contact) record.contact = { x: contact.x, y: contact.y, kind: contact.kind };
+    const first = result.impacts[0];
+    if (club === 'putt') record.roll = result.roll;
+    else if (first) {
+      record.carry = distance(start, first);
+      record.firstKind = first.kind;
+    }
+    Journal.settle(journal, hole, result.state, record);
     save();
-    anim = { start, result, index: 0, time: performance.now(), nextCue: 0 };
+    const hold = contact && ['splash','cup','nest'].includes(contact.kind) &&
+      result.frames.length - contact.frameIndex < 18 ? contact : null;
+    anim = { start, result, ball: result.frames[0], time: performance.now(), nextCue: 0, nextImpact: 0, hold };
     readout = 'Ball in play…';
     refresh();
+    const bounds = chart.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) chart.scrollIntoView({ block: 'center', behavior: 'instant' });
     requestAnimationFrame(step);
   }
   function aimAt(event) {

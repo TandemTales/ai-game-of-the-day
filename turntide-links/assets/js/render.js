@@ -1575,16 +1575,103 @@
     const n=points.length, x=points[n-2],y=points[n-1];
     oval(ctx,x,y,3.4,3.4,'#f7e6a6',ink,1.3);
   }
-  function golfBall(ctx,ball) {
+  function shotTrail(ctx, samples, scale, opacity) {
+    if (!samples || samples.length < 2) return;
+    ctx.save();
+    for (let i = 1; i < samples.length; i++) {
+      const a = samples[i-1], b = samples[i];
+      // A penalty drop starts a new lie. Leave daylight across that jump.
+      const step = Math.hypot(b.x-a.x,b.y-a.y);
+      if (step < .12 || step > 18) continue;
+      const strength = i / (samples.length-1);
+      const flight = (a.z || 0) + (b.z || 0) > 1;
+      const segment = [a.x,a.y-(a.z || 0),b.x,b.y-(b.z || 0)];
+      const weight = (.55 + 1.7 * strength) * scale;
+      ctx.globalAlpha = opacity * strength * (flight ? .76 : .52);
+      line(ctx, '#284a46', segment, weight + 1.25 * scale);
+      line(ctx, flight ? '#fff5cc' : '#ead393', segment, weight);
+    }
+    ctx.restore();
+  }
+
+  function impactMark(ctx, impact, scale) {
+    const life = impact.age / 23;
+    if (life < 0 || life >= 1) return;
+    const {kind} = impact;
+    ctx.save();
+    ctx.translate(impact.x,impact.y);
+    ctx.scale(scale,scale);
+    ctx.globalAlpha = Math.min(1,(1-life)*1.8);
+    const radius = 5 + Math.sqrt(life)*15;
+    if (kind === 'splash') {
+      // The ball punches a dark hollow, then the walls fall into two widening
+      // rings. A successful shallow skip only leaves the small surface kiss.
+      const wake = 7 + Math.sqrt(life)*20;
+      oval(ctx,0,0,wake,wake*.42,null,'#244f53',3);
+      oval(ctx,0,0,wake,wake*.42,null,'#edf3d9',1.7);
+      const hollow = 8 * (1-life) + 1;
+      oval(ctx,0,0,hollow,hollow*.45,'#244f53','#bfdcc2',1.5);
+      const crown = Math.max(0,1-impact.age/16);
+      if (crown > 0) {
+        const rim = 6 + (1-crown)*11;
+        const height = (10+13*Math.sin(Math.PI*crown))*crown;
+        polygon(ctx,'#b7dfcc',[-rim,0,-rim-3,-height*.8,-rim*.52,-height*.37,
+          -rim*.36,-height,0,-height*.33,rim*.44,-height*1.09,rim*.6,-height*.34,
+          rim+3,-height*.72,rim,0,rim*.44,2,-rim*.45,2],'#2b5958',1.1);
+        line(ctx,'#fff5d9',[-rim-3,-height*.8,-rim*.52,-height*.37,-rim*.36,-height,
+          0,-height*.33,rim*.44,-height*1.09,rim*.6,-height*.34,rim+3,-height*.72],1.4);
+      }
+    } else if (['water','shallow','skipBounce','current','race'].includes(kind)) {
+      oval(ctx,0,0,radius,radius*.45,null,'#285650',3.2);
+      oval(ctx,0,0,radius,radius*.45,null,'#f0eed1',1.6);
+      for (const side of [-1,1]) {
+        const spray = -6 - Math.sin(life*Math.PI)*10 + life*8;
+        oval(ctx,side*(radius*.62+1),spray,1.4,2.3,'#fff9df','#3d665f',.7);
+      }
+    } else {
+      const soft = kind==='turf' || kind==='sand';
+      const color = kind==='turf' ? '#668346' : kind==='sand' ? '#eac780' :
+        kind==='deck' ? '#d5a867' : '#ffdf91';
+      const hop = Math.sin(life * Math.PI);
+      for (const [dx,dy] of [[-1,-.36],[-.45,-.95],[.48,-.8],[.96,-.35]]) {
+        const x = dx * radius, y = dy * (8 + 8*hop) + (soft ? life*5 : 0);
+        if (soft) {
+          polygon(ctx,color,[x-2,y,x+dx*2,y-2.7,x+2,y+1],ink,.75);
+        } else {
+          const spark = [x,y,x+dx*4,y+dy*4];
+          line(ctx,ink,spark,3.4);
+          line(ctx,color,spark,1.8);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function contactCross(ctx, point, obstacles, scale) {
+    // Keep all four corners centred on the physical contact. Moving the cross
+    // across the edge of a narrow green would indicate the wrong surface.
+    const nearSymbol = obstacles.some(p => p && Math.hypot(point.x-p.x, point.y-p.y) < 23*scale);
+    const inner = nearSymbol ? 4.8*scale : 0;
+    const outer = (nearSymbol ? 9.4 : 4.8)*scale;
+    for (const dx of [-1,1]) {
+      for (const dy of [-1,1]) {
+        const stroke = [point.x+dx*inner,point.y+dy*inner,point.x+dx*outer,point.y+dy*outer];
+        line(ctx,'#fff1ca',stroke,4.2*scale);
+        line(ctx,'#8e3927',stroke,2.1*scale);
+      }
+    }
+  }
+
+  function golfBall(ctx,ball,scale) {
     const z=ball.z||0;
     const ground = Math.max(.22,1-z*.009);
     ctx.save();ctx.globalAlpha=ground;
-    oval(ctx,ball.x+1.3,ball.y+2,6.3,3.5,'#21392eb3');
+    oval(ctx,ball.x+1.3,ball.y+2,(6.3+z*.018)*scale,3.5*scale,'#21392eb3');
     ctx.restore();
     const y=ball.y-z;
-    const sphere=ctx.createRadialGradient(ball.x-1.7,y-2.2,.3,ball.x,y,5.4);
+    const sphere=ctx.createRadialGradient(ball.x-1.7*scale,y-2.2*scale,.3,ball.x,y,5.4*scale);
     sphere.addColorStop(0,'#fffff4');sphere.addColorStop(.6,'#fffadf');sphere.addColorStop(1,'#acc3a9');
-    oval(ctx,ball.x,y,5.3,5.3,sphere,'#334d3c',1.3);
+    oval(ctx,ball.x,y,5.3*scale,5.3*scale,sphere,'#334d3c',1.3*scale);
   }
 
   function touchdownMark(ctx,point,chartWidth) {
@@ -1618,11 +1705,29 @@
     const level=Number.isFinite(view.level)?view.level:state.level;
     if(hole.island==='Homecoming Narrows') narrowsWorks(ctx,hole,state,view.ball);
     lockworks(ctx,hole,level);
-    if(view.touchdown && !view.moving && !state.holed) touchdownMark(ctx,view.touchdown,Math.max(1,box.width));
-    if(hole.stamp)stamp(ctx,hole.stamp,state.marked);
+    const markScale=Math.max(1,Math.min(2.4,.78*W/Math.max(1,box.width)));
     const cup=TL.Links.cupAt ? TL.Links.cupAt(hole,level) : hole.cup;
+    if(view.touchdown && !view.moving && !state.holed) touchdownMark(ctx,view.touchdown,Math.max(1,box.width));
+    if(view.lastContact && !view.moving) contactCross(ctx,view.lastContact,[state,cup,hole.stamp,view.touchdown],markScale);
+    if(hole.stamp)stamp(ctx,hole.stamp,state.marked);
     pin(ctx,cup,hole.id,(state.qualified && (!hole.hoist || level===1)) || state.holed);
     if(!view.moving&&!state.holed)aim(ctx,state,view);
-    if(!state.holed || view.moving)golfBall(ctx,view.ball||state);
+    const ball = view.ball || state;
+    const splash = view.moving && view.impact?.kind === 'splash' &&
+      Math.hypot(ball.x-view.impact.x,ball.y-view.impact.y) <= 3 ? view.impact : null;
+    if(view.moving) {
+      shotTrail(ctx,view.trail,markScale,splash ? Math.max(0,1-splash.age/8) : 1);
+      if(view.impact && !splash) impactMark(ctx,view.impact,markScale);
+    }
+    if(splash) {
+      if(splash.age < 6) {
+        ctx.save();
+        // The near edge of the water occludes the descending lower hemisphere.
+        ctx.beginPath();ctx.rect(0,0,W,ball.y+2*markScale);ctx.clip();
+        golfBall(ctx,{...ball,z:-splash.age*1.4*markScale},markScale);
+        ctx.restore();
+      }
+      impactMark(ctx,splash,markScale);
+    } else if(!state.holed || view.moving) golfBall(ctx,ball,markScale);
   };
 })();

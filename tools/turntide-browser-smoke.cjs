@@ -90,6 +90,21 @@ async function run() {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.locator('#book summary').click();
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.locator('#book summary').click();
+      assert.match(await page.locator('#flag-range').textContent(), /41 yd to cup/);
+      assert.match(await page.locator('#strength').textContent(), /22 yd on flat turf/);
+      const bank = await playStroke(page, routes.bell[0], width < 1000);
+      assert.equal(bank.lastStroke.contact.kind, 'bank');
+      assert.match(await page.locator('#last-shot').textContent(), /Last putt · 21 yd rolled/);
+      assert(await page.locator('#last-contact-key').isVisible());
+      assert(await page.locator('#chart').evaluate(canvas => {
+        const rect = canvas.getBoundingClientRect();
+        return rect.top >= -1 && rect.bottom <= innerHeight + 1;
+      }), 'Full chart visible after stroke at ' + width);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.screenshot({path:path.join(out, 'shot-read-' + width + 'x' + height + '.png')});
+      await page.reload();
+      assert.match(await page.locator('#last-shot').textContent(), /21 yd rolled/);
       await page.close();
     }
     const page = await browser.newPage({ viewport: { width:390, height:844 }, hasTouch: true });
@@ -337,7 +352,7 @@ async function run() {
           await page.evaluate(() => {
             const play = TL.Audio.play;
             window.heardCues = [];
-            TL.Audio.play = cue => { window.heardCues.push(cue); play(cue); };
+            TL.Audio.play = (cue, island) => { window.heardCues.push(cue); play(cue, island); };
           });
         }
         journal = await playStroke(page, stroke, true);

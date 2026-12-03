@@ -311,9 +311,54 @@ button, label, output, summary { overflow-wrap: break-word; }
 #result-title { display: block; color: var(--brass); font: 700 1.25rem var(--serif); }
 
 @media (min-width: 1600px) {
-  .shell { width: min(82%, 1680px); }
-  .title-block { padding-block: 28px; }
-  .controls { gap: 17px; }
+  /* Size the chart and its type together. Height limits the chart on an ultrawide desk. */
+  html { font-size: clamp(100%, min(.94vw, 1.67vh), 230%); }
+  body { font-size: 1rem; }
+  .shell { width: min(91%, max(62rem, 150vh)); }
+  .mast { min-height: 2.7rem; }
+  .title-block { padding-block: .85rem; }
+  .play-layout { gap: 1.15rem; }
+  .chart-heading { padding: .6rem 1rem; }
+  .chart-key { padding: .45rem 1rem; gap: .3rem 1rem; font-size: .77rem; }
+  .hint { padding: .6rem 1rem; }
+  #last-shot { padding: .4rem 1rem; }
+  .controls { gap: .9rem; padding: 1.35rem; }
+  .readouts { padding-block: .6rem; }
+  .readouts small { font-size: .72rem; }
+  .readouts > div { padding-inline: .6rem; }
+  .readouts > div:first-child { padding-left: 0; }
+  .club-switch, .aim-row { gap: .4rem; }
+  .aim-row button, .controls button { min-height: 2.75rem; }
+  .aim-row button { min-width: 2.75rem; }
+  .power-row input[type="range"] { height: 2.75rem; }
+  .controls output { font-size: .96rem; }
+}
+@media (min-width: 2400px) and (min-height: 1400px) {
+  /* Keep the native filled track and its thumb readable on the larger desk. */
+  .power-row input[type="range"] { zoom: 1.75; height: 1.6rem; }
+}
+@media (min-width: 1600px) and (max-height: 820px) {
+  .shell { position: relative; width: min(95%, calc(160vh + 18rem)); }
+  .mast { position: absolute; right: 0; top: 0; gap: 1rem; border: 0; }
+  .title-block { align-items: center; min-height: 3rem; padding: .25rem 0; gap: 1rem; }
+  .title-block h1 { font-size: 2.15rem; }
+  .title-block p { max-width: 31ch; margin: 0; font-size: .79rem; }
+  .play-layout { grid-template-columns: minmax(0,1fr) 30rem; gap: 1rem; }
+  .chart-heading { padding: .25rem .75rem; }
+  .chart-heading h2 { font-size: 1.4rem; }
+  .chart-key { padding: .25rem .75rem; }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: end;
+    padding: .8rem;
+    gap: .5rem .85rem;
+  }
+  .controls h2 { grid-area: 1 / 1; align-self: center; font-size: 1.6rem; }
+  #strike { grid-area: 1 / 2; }
+  .readouts, .power-row, #notice, #result-panel { grid-column: 1 / -1; }
+  .aim-row { display: grid; grid-template-columns: 2.75rem 1fr 2.75rem; text-align: center; }
+  .aim-row label { grid-column: 1 / -1; }
 }
 @media (max-width: 950px) {
   .title-block { align-items: start; flex-direction: column; gap: 6px; }

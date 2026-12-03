@@ -121,3 +121,7 @@ The arcade suite passed 740/740 in 32 suites. Edge played twenty stamped holes, 
 Next focus on the distance and landing feedback for putts, chips and skips, then the island bells and surface sounds. Test those changes on the small phone layout and the full-size chart. Human play, physical-device controls, listening, performance and overall AAA sign-off remain open. The game remains active on `dev`.
 
 Cloudflare’s dev preview matched gameplay commit `6b3c5b1` for the game page, root catalog, stylesheet and all six scripts. A fresh Edge session loaded the saved Lantern Dock tee on that preview, played all three lock landings with touch, reloaded after every stroke and putted home to file card twenty.
+
+### December 2 Pacific · reading a stroke
+
+Give the keeper a distance read before striking and a visible account of where the ball first touches down and finishes. Give the five islands recognizable bells and distinguish surface contacts by ear. Check the cues through normal touch and keyboard play at phone and desktop sizes and run the full tour on dev.

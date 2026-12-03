@@ -125,3 +125,5 @@ Cloudflare’s dev preview matched gameplay commit `6b3c5b1` for the game page, 
 ### December 2 Pacific · reading a stroke
 
 Give the keeper a distance read before striking and a visible account of where the ball first touches down and finishes. Give the five islands recognizable bells and distinguish surface contacts by ear. Check the cues through normal touch and keyboard play at phone and desktop sizes and run the full tour on dev.
+
+Each island now has a bell call on entry and when sound is switched on. A landing uses its material cue, with separate attacks for grass, sand, stone, wood and water. Switching sound off cuts a scheduled horn or bell tail. The twenty-hole rules suite still passes. Browser audio verification and the independent comparison follow.

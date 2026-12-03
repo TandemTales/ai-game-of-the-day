@@ -249,7 +249,12 @@
   }
   function enter(id) {
     if (anim || !Journal.enter(journal, id)) return;
+    const previousIsland = islandName(hole);
     hole = holes.find(item => item.id === id);
+    if (islandName(hole) !== previousIsland) {
+      Audio.unlock();
+      Audio.play('islandBell', islandName(hole));
+    }
     save();
     prepare();
     refresh();
@@ -334,7 +339,7 @@
     anim.index = Math.max(0, index);
     while (anim.nextCue <= anim.index) {
       const frame = anim.result.frames[anim.nextCue++];
-      for (const cue of frame.cues || []) Audio.play(cue);
+      for (const cue of frame.cues || []) Audio.play(cue, islandName(hole));
     }
     redraw();
     if (anim.index < last) requestAnimationFrame(step);
@@ -392,7 +397,7 @@
     journal.sound = !journal.sound;
     Audio.setEnabled(journal.sound);
     Audio.unlock();
-    Audio.play('bank');
+    if (journal.sound) Audio.play('islandBell', islandName(hole));
     save();
     renderBook();
   };

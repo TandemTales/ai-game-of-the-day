@@ -50,6 +50,49 @@ test('water costs a penalty and returns to the playable previous lie', () => {
   expect(start.strokes).toBe(0);
 });
 
+describe('shot distances and contacts', () => {
+  test('the practice range measures level turf while the actual putt follows the bank', () => {
+    const tee = Links.start(holes[0]);
+    const shot = Links.shoot(holes[0], tee, {club:'putt', angle:-41, power:54});
+    expect(shot.flatPuttRange).toBeCloseTo(216);
+    expect(shot.impacts.map(p => p.kind)).toEqual(['bank']);
+    expect(shot.roll).toBeGreaterThan(Math.hypot(shot.state.x - tee.x, shot.state.y - tee.y));
+    expect(shot.roll).toBeLessThan(shot.flatPuttRange);
+  });
+  test('sand contact is measured before the chip rolls to turf', () => {
+    const hole = holes[1];
+    const shot = Links.shoot(hole, Links.start(hole), {club:'chip', angle:-7, power:60});
+    expect(shot.impacts[0]).toMatchObject({...shot.touchdown, kind:'sand'});
+    expect(Links.surface(hole, shot.state, shot.state.level)).toBe('turf');
+  });
+  test.each([[65,'splash'],[91,'turf']])('a %i percent skip records both contacts on the correct water and shore frames', (power, lastKind) => {
+    const hole = holes[13], tee = Links.start(hole);
+    const shot = Links.shoot(hole, tee, {club:'skip', angle:0, power});
+    const [bounce, last] = shot.impacts;
+    expect(bounce).toMatchObject({...shot.touchdown, kind:'skipBounce'});
+    expect(shot.frames[bounce.frameIndex].cues).toContain('skipBounce');
+    expect(last.kind).toBe(lastKind);
+    expect(last.frameIndex).toBeGreaterThan(bounce.frameIndex);
+    expect(last.frameIndex).toBeLessThan(shot.frames.length);
+    if (lastKind === 'splash') {
+      expect(shot.frames[last.frameIndex]).toMatchObject({x:last.x, y:last.y});
+      expect(shot.state).toMatchObject({x:tee.x, y:tee.y, strokes:2});
+    }
+  });
+  test('the last stroke survives a settled reload and clears when taking a new tee', () => {
+    const journal = Journal.restore(null);
+    const tee = journal.lie;
+    const shot = Links.shoot(holes[0], tee, {club:'putt', angle:180, power:95});
+    const {x,y,kind} = shot.impacts[0];
+    const record = {club:'putt', penalty:true, roll:shot.roll, contact:{x,y,kind}};
+    Journal.settle(journal, holes[0], shot.state, record);
+    const restored = Journal.restore(JSON.parse(JSON.stringify(journal)));
+    expect(restored.lastStroke).toEqual(record);
+    expect(Journal.enter(restored, 1)).toBe(true);
+    expect(restored.lastStroke).toBeUndefined();
+  });
+});
+
 describe.each([0, 1])('Homecoming Narrows at incoming tide %i', level => {
   test.each([
     [17, 'split', 'splitCross', null], [18, 'careen', 'deckTip', null],

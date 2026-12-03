@@ -3,6 +3,21 @@
   const TL = window.TL;
   const levelOf = value => value === 1 ? 1 : 0;
   const isDock = value => value === 'north' || value === 'south';
+  const contactKinds = new Set(['turf','sand','quay','stone','deck','current','race','water','beam','bank','rail','splash','skipBounce','nest','cup']);
+  function restoreStroke(stroke) {
+    if (!stroke || !['putt', 'chip', 'skip'].includes(stroke.club)) return;
+    const record = { club: stroke.club, penalty: stroke.penalty === true };
+    if (stroke.club === 'putt' && Number.isFinite(stroke.roll) && stroke.roll >= 0) record.roll = stroke.roll;
+    const point = stroke.contact;
+    if (point && contactKinds.has(point.kind) && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+      record.contact = { x: point.x, y: point.y, kind: point.kind };
+    }
+    if (contactKinds.has(stroke.firstKind) && Number.isFinite(stroke.carry) && stroke.carry >= 0) {
+      record.firstKind = stroke.firstKind;
+      record.carry = stroke.carry;
+    }
+    return record;
+  }
   const newJournal = () => ({
     version: 1, holeId: 1, lie: TL.Links.start(TL.holes[0], 0),
     cards: {}, entries: { 1: 0 }, posted: 0, sound: false
@@ -17,13 +32,16 @@
     const hole = TL.holes.find(item => item.id === id);
     if (!hole || id > unlocked(journal)) return false;
     journal.holeId = id;
+    delete journal.lastStroke;
     journal.lie = TL.Links.start(hole, levelOf(journal.entries[id]), journal.pilotDock);
     if (journal.cards[12]) journal.lie.backspinUnlocked = true;
     if (journal.cards[16]) journal.lie.skipUnlocked = true;
     return true;
   }
-  function settle(journal, hole, lie) {
+  function settle(journal, hole, lie, stroke) {
     journal.lie = lie;
+    if (stroke) journal.lastStroke = stroke;
+    else delete journal.lastStroke;
     if (!lie.holed) return;
     const points = TL.Links.points(hole, lie);
     const old = journal.cards[hole.id];
@@ -66,6 +84,7 @@
         Number.isSafeInteger(lie.strokes) && lie.strokes >= 0 && (lie.level === 0 || lie.level === 1)) {
       journal.lie = { ...journal.lie, x: lie.x, y: lie.y, strokes: lie.strokes, level: lie.level,
         qualified: lie.qualified === true, marked: lie.marked === true, holed: lie.holed === true && !!journal.cards[raw.holeId] };
+      if (lie.strokes && raw.lastStroke) journal.lastStroke = restoreStroke(raw.lastStroke);
       if (['quay', 'sandbar', 'skim'].includes(lie.passage)) journal.lie.passage = lie.passage;
       if (TL.holes[raw.holeId - 1].islet && typeof lie.poolFed === 'boolean') {
         journal.lie.poolFed = lie.poolFed && lie.level === 1;

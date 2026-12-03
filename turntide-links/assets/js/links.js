@@ -101,6 +101,9 @@
     const state = { ...lie };
     const frames = [];
     const events = [];
+    const impacts = [];
+    // Keep the physical point even when the next displayed frame is a drop or a moving deck.
+    const impact = kind => impacts.push({ frameIndex: frames.length, x: state.x, y: state.y, kind });
     let pendingCues = [];
     const note = cue => {
       if (!events.includes(cue)) events.push(cue);
@@ -129,7 +132,7 @@
     };
     if (!lie.holed) note('swing');
     frame(state.x, state.y, 0, state.level);
-    if (lie.holed) return { state, frames, events };
+    if (lie.holed) return { state, frames, events, impacts };
 
     const power = Math.max(1, Math.min(100, Number(shot.power) || 1)) / 100;
     const angle = (Number(shot.angle) || 0) * Math.PI / 180;
@@ -141,11 +144,13 @@
     const launchFromLift = chip && hole.beam && lie.rodeBeam && lie.level === 1 && surface(hole, lie, 1) === 'deck';
     const cup = cupAt(hole, lie.level);
     const isletPutt = hole.islet && putt && lie.level === 1 && lie.poolFed && inside(lie, hole.islet);
-    const speed = skip ? 520 * Math.sqrt(power) : chip ? 450 * Math.sqrt(power) : Math.sqrt(2 * TURF_DRAG * 400 * power);
+    const flatPuttRange = 400 * power;
+    const speed = skip ? 520 * Math.sqrt(power) : chip ? 450 * Math.sqrt(power) : Math.sqrt(2 * TURF_DRAG * flatPuttRange);
     let vx = speed * Math.cos(angle);
     let vy = speed * Math.sin(angle);
     let flying = chip || skip;
     let touchdown = null;
+    let roll = 0;
     let flightStart = 0;
     let airTime = (skip ? 0.36 : 0.78) * Math.sqrt(power);
     let apex = (skip ? 12 : 54) * power;
@@ -203,13 +208,18 @@
         else vy *= -0.83;
         obstacle.face = null;
         if (rail.kind === 'bank' && putt) {
+          impact('bank');
           note('bank');
           if (hole.id === 1) state.qualified = true;
         } else {
+          impact('rail');
           note('rail');
         }
       }
 
+      // A putt can bank, then ride a deck or be picked up for a penalty.
+      // Count the distance the ball actually rolls under the stroke.
+      if (putt) roll += Math.hypot(state.x - last.x, state.y - last.y);
       if (putt && hole.splitLocks && state.splitStage < hole.splitLocks.length &&
           near(state, hole.splitLocks[state.splitStage], 13)) {
         state.splitStage++;
@@ -232,6 +242,7 @@
       const ground = surface(hole, state, state.level);
       if (hole.nest && inside(state, hole.nest)) {
         lost = true;
+        impact('nest');
         note('nest');
         frame(state.x, state.y, z, state.level);
         break;
@@ -242,12 +253,16 @@
         flying = false;
         z = 0;
         touchdown = { x: state.x, y: state.y };
+        impact('beam');
         vx *= 0.12;
         vy *= 0.12;
       } else if (flying && phase === 1) {
-        if (!touchdown) touchdown = { x: state.x, y: state.y };
+        if (!touchdown) {
+          touchdown = { x: state.x, y: state.y };
+        }
         if (skip && !bounced && ground === 'water' && shallowWater(hole, state, state.level)) {
           bounced = true;
+          impact('skipBounce');
           note('skipBounce');
           frame(state.x, state.y, 0, state.level);
           flightStart = tick;
@@ -257,12 +272,14 @@
           vy *= 0.8;
           continue;
         }
+        if (!['water', 'current', 'race'].includes(ground)) impact(ground);
         flying = false;
         const retainedSpeed = backspin ? 0.17 : skip ? 0.45 : 0.55;
         vx *= retainedSpeed;
         vy *= retainedSpeed;
       }
       if (!flying && ground === 'current') {
+        impact('current');
         note('crossCurrent');
         carryOnCurrent(hole.crossCurrent.outlets[state.level]);
         state.rangBuoy = true;
@@ -270,6 +287,7 @@
         break;
       }
       if (!flying && ground === 'race') {
+        impact('race');
         const race = hole.race;
         const returning = state.level === 1;
         const path = returning ? [race.outlet] : [
@@ -282,6 +300,7 @@
           if (lie.raceReversed) state.qualified = true;
         } else {
           lost = true;
+          impact('splash');
           note('splash');
           frame(state.x, state.y, 0, state.level);
         }
@@ -289,6 +308,7 @@
       }
       if (!flying && ground === 'water') {
         lost = true;
+        impact('splash');
         if (hole.chutes?.some(chute => inside(state, chute))) note('chute');
         note('splash');
         frame(state.x, state.y, 0, state.level);
@@ -401,9 +421,11 @@
         note('passage');
       }
       if (!flying && near(state, cup, 10) && state.qualified && homePutt && Math.hypot(vx, vy) <= 200) {
+        if (putt) roll += Math.hypot(cup.x - state.x, cup.y - state.y);
         state.x = cup.x;
         state.y = cup.y;
         state.holed = true;
+        impact('cup');
         note('cup');
         break;
       }
@@ -446,6 +468,7 @@
     } else if (rampEntry) {
       // An underhit climb runs back to the western foot, ready for another try.
       const footX = rampEntry.x - BALL_RADIUS;
+      roll += Math.hypot(footX - state.x, rampEntry.y - state.y);
       for (let i = 1; i <= 30; i++) {
         const t = (i / 30) ** 2;
         frame(state.x + (footX - state.x) * t, state.y + (rampEntry.y - state.y) * t, 0, state.level);
@@ -553,6 +576,7 @@
       state.x += dx;
       state.y += dy;
       if (!state.holed && surface(hole, state, newLevel) === 'water') {
+        impact('splash');
         note('splash');
         if (!lost) state.strokes++;
         const previousDeck = deck && inside(lie, deck);
@@ -565,8 +589,8 @@
       }
     }
     frame(state.x, state.y, 0, state.level);
-    return { state, frames, events, touchdown };
+    return { state, frames, events, touchdown, impacts, flatPuttRange, roll };
   }
 
-  TL.Links = { start, shoot, points, cupAt, canSkip, onDeck, onBellBerth };
+  TL.Links = { start, shoot, points, cupAt, canSkip, onDeck, onBellBerth, surface };
 })();

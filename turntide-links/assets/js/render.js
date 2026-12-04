@@ -596,15 +596,41 @@
       if (r.kind === 'quay') stone(ctx,r);
       ctx.restore();
     }
-    if (hole.slope) {
-      const s = hole.slope, direction = Math.atan2(s.dy,s.dx);
-      ctx.save(); ctx.clip(rects([s]));
-      for (let y=s.y+12;y<s.y+s.h;y+=24) for (let x=s.x+12;x<s.x+s.w;x+=29) {
-        ctx.save();ctx.translate(x,y);ctx.rotate(direction);
-        line(ctx,'#405c4287',[-3,-3,1,0,-3,3],1.6);
-        ctx.restore();
+    if (hole.slope) duneFace(ctx,hole.slope);
+    ctx.restore();
+  }
+
+  function duneFace(ctx,slope) {
+    const {x,y,w,h,dx,dy} = slope;
+    ctx.save(); ctx.clip(rects([slope]));
+    ctx.translate(x+w/2,y+h/2);
+    ctx.rotate(Math.atan2(dy,dx));
+    // Light catches the western shoulder, then grazes progressively wider folds.
+    // Translucent relief keeps the sand-to-grass boundary visible under the grade.
+    const light=ctx.createLinearGradient(-w*.56,0,w*.52,0);
+    light.addColorStop(0,'#fff2b986');light.addColorStop(.16,'#f0cb7859');
+    light.addColorStop(.43,'#9e784a36');light.addColorStop(.78,'#576d493b');light.addColorStop(1,'#5d795214');
+    ctx.fillStyle=light;ctx.fillRect(-w,-h,w*2,h*2);
+    for(const t of [.10,.19,.32,.49,.70,.93]) {
+      const base=(t-.5)*w;
+      const curve=v=>base + 5*Math.sin(v*.042+t) + 2*Math.sin(v*.095-t);
+      const crest=[], foot=[];
+      for(let v=-h;v<=h;v+=4) {
+        const u=curve(v);
+        crest.push(u,v);
+        foot.unshift(u+2.5+t*3+1.8*Math.cos(v*.07),v);
       }
-      ctx.restore();
+      polygon(ctx,'#766c4333',[...crest,...foot]);
+      line(ctx,'#fff0ad9c',crest,1.65);
+    }
+    // Paired feathered arrows are the chart's downhill symbol. Leave the
+    // middle unobstructed for the physical first contact and its runout.
+    for (const [u,v] of [[-w*.20,-h*.28],[w*.13,h*.24]]) {
+      const shaft=[u-10,v,u+10,v], barb=[u+3,v-5.3,u+11,v,u+3,v+5.3];
+      for(const stroke of [shaft,barb]) {
+        line(ctx,'#f6e8b0',stroke,4.9);
+        line(ctx,'#44503a',stroke,2.7);
+      }
     }
     ctx.restore();
   }
@@ -675,11 +701,12 @@
     }
     if (hole.spinGreen) {
       const g=hole.spinGreen;
-      wash(ctx,rects([g]),'#c5d287');
+      wash(ctx,rects([g]),'#bace85');
       ctx.save(); ctx.clip(rects([g]));
-      for(let y=g.y;y<g.y+g.h;y+=14) {
-        ctx.fillStyle='#acc079'; ctx.fillRect(g.x,y,g.w,6);
+      for(let y=g.y+2;y<g.y+g.h-2;y+=13) {
+        ctx.fillStyle='#9db879';ctx.fillRect(g.x+2,y,g.w-4,6.5);
       }
+      ctx.strokeStyle='#506b46';ctx.lineWidth=2.5;ctx.strokeRect(g.x+1,g.y+1,g.w-2,g.h-2);
       ctx.restore();
       for(const sx of [-1,1]) for(const sy of [-1,1]) {
         const x=sx===1 ? g.x+3 : g.x+g.w-3, y=sy===1 ? g.y+3 : g.y+g.h-3;
@@ -690,18 +717,34 @@
         const {x,y,w,h} = c;
         ctx.save(); ctx.clip(rects([c]));
         const current=ctx.createLinearGradient(x,y,x+w,y);
-        current.addColorStop(0,'#365b5d'); current.addColorStop(.35,'#619b94');
-        current.addColorStop(.75,'#447d7b'); current.addColorStop(1,'#305b5b');
+        current.addColorStop(0,'#223f47');current.addColorStop(.27,'#33666d');
+        current.addColorStop(.62,'#579799');current.addColorStop(1,'#275665');
         wash(ctx,rects([c]),current);
-        for(let yy=y+2,i=0; yy<y+h; yy+=13,i++) {
-          const xx=x+8+(i*11)%(w-17);
-          line(ctx,'#c1ddd0ab',[xx,yy,xx-1,yy+5,xx,yy+10],1.5);
-          if(i%3===1) line(ctx,'#d2e4c4',[xx-3,yy+6,xx,yy+10,xx+3,yy+6],1.6);
+        // Water issues from the black throat of the headwall and fans out.
+        const mid=x+w/2;
+        polygon(ctx,'#364b49',[x+2,y+1,x+w-2,y+1,x+w-2,y+12,mid+7,y+8,mid-7,y+8,x+2,y+12]);
+        polygon(ctx,'#1f3e45',[x+7,y+10,x+9,y+6,mid-3,y+3,mid+6,y+4,x+w-8,y+7,x+w-6,y+10]);
+        for(let i=0;i<5;i++) {
+          const xx=x+7+i*(w-14)/4;
+          const offset=(xx-mid)*.32;
+          line(ctx,'#9bc8bc',[mid+offset,y+9,xx,y+23,xx+offset*.6,y+34+i%3*5],i%2?1.1:2.3);
         }
-        for(const xx of [x+1,x+w-2]) line(ctx,'#56513f',[xx,y,xx,y+h],4);
-        for(const xx of [x+3,x+w-4]) line(ctx,'#d4ba89',[xx,y,xx,y+h],1.6);
+        for(let yy=y+37,i=0; yy<y+h; yy+=11,i++) {
+          const xx=x+8+(i*11)%(w-17);
+          line(ctx,'#c6e2cfb8',[xx+1,yy,xx-.8,yy+5,xx,yy+9],1.6);
+        }
+        for(const xx of [x+1,x+w-2]) {
+          line(ctx,'#59594b',[xx,y,xx,y+h],5);
+          line(ctx,'#ccbd91',[xx-1,y,xx-1,y+h],1.7);
+          for(let yy=y+12;yy<y+h;yy+=17) line(ctx,'#394a43',[xx-1.5,yy,xx+1.8,yy-.5],1.2);
+        }
+        // White water breaks across the sill. Its edge is inside the water bounds.
+        for(let i=0;i<9;i++) {
+          const xx=x+4+(w-8)*i/8, yy=y+h-4+Math.sin(i*2)*2;
+          oval(ctx,xx,yy,3.6,1.8,'#cadec5');
+          line(ctx,'#b8ded1',[xx-1,yy-2,xx-.5,yy-6-i%3*2],1.25);
+        }
         ctx.restore();
-        for(let i=1;i<6;i++) oval(ctx,x+i*w/6,y+h+(i%2)*1.4,4,1.9,'#d5e3cbcb');
       }
     }
   }
@@ -988,7 +1031,34 @@
 
   function barrier(ctx,r) {
     const {x,y,w,h} = r;
-    const lip = r.kind === 'lip', bank = r.kind === 'bank';
+    const bank = r.kind === 'bank';
+    if(r.kind==='lip') {
+      // The narrow scarp stops a putt along its full face; the open sand
+      // on its eastern side leads down to the green.
+      const face=[], crown=[], toe=[];
+      const shade=ctx.createLinearGradient(x-12,y,x+w,y);
+      shade.addColorStop(0,'#5c613d00');shade.addColorStop(.52,'#6b644d65');shade.addColorStop(1,'#79674e60');
+      ctx.fillStyle=shade;ctx.fillRect(x-12,y,w+12,h);
+      for(let v=0;v<=h;v+=3) {
+        const ridge=x+w*(.56+.13*Math.sin(v*.13)+.05*Math.cos(v*.31));
+        face.push(x+1.1*Math.sin(v*.29),y+v);
+        crown.push(ridge,y+v);
+        toe.push(x+w-.7*Math.cos(v*.21),y+v);
+      }
+      const band=(left,right,fill)=>{
+        const points=left.slice();
+        for(let i=right.length-2;i>=0;i-=2) points.push(right[i],right[i+1]);
+        polygon(ctx,fill,points);
+      };
+      band(face,crown,'#946e49');band(crown,toe,'#ecce88');
+      line(ctx,'#776243',face,1.7);line(ctx,'#fff1b5',crown,2.2);
+      for(let i=4;i<crown.length-4;i+=6) {
+        const u=crown[i], v=crown[i+1];
+        line(ctx,'#c9a16a',[x+1,v+4,u-2,v+1,u,v-1],1.3);
+      }
+      for(const [v,scale] of [[8,.55],[22,.33],[h-15,.29],[h-3,.55]]) reeds(ctx,x+w*.55,y+v,scale,Math.round(v*11));
+      return;
+    }
     if(r.kind==='wall'&&w>30&&h>55){
       // The bellhouse occupies its actual collision footprint. A copper roof,
       // open belfry and pull-rope make the obstacle identifiable from above.
@@ -1019,18 +1089,18 @@
       return;
     }
     ctx.fillStyle = '#394b3757'; ctx.fillRect(x+2,y+3,w+1,h+1);
-    ctx.fillStyle = lip ? '#c69a5b' : bank ? '#a66f46' : '#637468';
+    ctx.fillStyle = bank ? '#a66f46' : '#637468';
     ctx.fillRect(x,y,w,h);
     ctx.lineWidth = 1.7; ctx.strokeStyle = '#394d3e'; ctx.strokeRect(x,y,w,h);
     ctx.save(); ctx.clip(rects([r]));
     const horizontal = w >= h, long = horizontal ? w : h;
-    for (let d=4;d<long;d+=lip?8:13) {
-      if (horizontal) line(ctx,lip?'#eee0a5':'#405c49',[x+d,y+1,x+d-2,y+h],lip?2:1);
-      else line(ctx,lip?'#eee0a5':'#405c49',[x+1,y+d,x+w,y+d-2],lip?2:1);
+    for (let d=4;d<long;d+=13) {
+      if (horizontal) line(ctx,'#405c49',[x+d,y+1,x+d-2,y+h],1);
+      else line(ctx,'#405c49',[x+1,y+d,x+w,y+d-2],1);
     }
     if (bank) line(ctx,'#f3da87',horizontal?[x,y+h/2,x+w,y+h/2]:[x+w/2,y,x+w/2,y+h],2.1);
     ctx.restore();
-    line(ctx,lip?'#eedfac':'#c9caab',[x,y+h,x,y,x+w,y],1.3);
+    line(ctx,'#c9caab',[x,y+h,x,y,x+w,y],1.3);
   }
   function harborStation(ctx,x,y,scale) {
     ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
@@ -1684,6 +1754,35 @@
     oval(ctx,0,0,radius,radius*.78,null,'#fff4ce',width);
     ctx.restore();
   }
+
+  function groundForecast(ctx,rollout,scale) {
+    const samples=rollout.points, start=samples[0], end=samples[samples.length-1];
+    const wet=rollout.endKind==='splash';
+    const color=wet?'#923d29':'#204e4a';
+    if(samples.length>1) {
+      const track=[];
+      for(const point of samples) track.push(point.x,point.y);
+      line(ctx,'#fff1c9',track,4.5*scale);
+      line(ctx,color,track,2.3*scale);
+    }
+    ctx.save();ctx.translate(end.x,end.y);ctx.scale(scale,scale);
+    if(wet) {
+      // The centre of the little splash is where the ball enters the water.
+      const splash=[-6,-4,-2.5,-1,0,-6,2.5,-1,6,-4];
+      line(ctx,'#fff1c9',splash,4.5);line(ctx,color,splash,2);
+      oval(ctx,0,0,2.2,1.6,color,'#fff1c9',1);
+    } else if(rollout.distance<8*scale) {
+      // A checked chip can run less than one device pixel. Keep its stop
+      // inside the landing ring, without inventing a visible travel distance.
+      oval(ctx,0,0,3.15,3.15,color,'#fff1c9',1.55);
+    } else {
+      const previous=samples[samples.length-2] || start;
+      ctx.rotate(Math.atan2(end.y-previous.y,end.x-previous.x));
+      const arrow=[-5,-3.6,0,0,-5,3.6];
+      line(ctx,'#fff1c9',arrow,4.2);line(ctx,color,arrow,2.4);
+    }
+    ctx.restore();
+  }
   TL.draw = function draw(canvas,hole,state,view) {
     const box = canvas.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio||1,2);
@@ -1711,6 +1810,7 @@
     if(view.lastContact && !view.moving) contactCross(ctx,view.lastContact,[state,cup,hole.stamp,view.touchdown],markScale);
     if(hole.stamp)stamp(ctx,hole.stamp,state.marked);
     pin(ctx,cup,hole.id,(state.qualified && (!hole.hoist || level===1)) || state.holed);
+    if(view.rollout && !view.moving && !state.holed) groundForecast(ctx,view.rollout,markScale);
     if(!view.moving&&!state.holed)aim(ctx,state,view);
     const ball = view.ball || state;
     const splash = view.moving && view.impact?.kind === 'splash' &&

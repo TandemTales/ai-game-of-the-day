@@ -14,7 +14,7 @@
   try { raw = JSON.parse(localStorage.getItem(saveKey)); } catch { /* Use a fresh journal. */ }
   const journal = Journal.restore(raw);
   let hole = holes.find(item => item.id === journal.holeId);
-  let angle, power, club, guide, touchdown;
+  let angle, power, club, guide, touchdown, rollout, landingSplash;
   let backspin = false;
   let anim = null;
   let posting = false;
@@ -32,6 +32,11 @@
   function cupPosition() { return hole.hoist ? Links.cupAt(hole, journal.lie.level) : hole.cup; }
   const berthName = dock => dock === 'south' ? 'Fishmarket Steps' : 'Lantern Dock';
   const center = box => ({x:box.x + box.w / 2, y:box.y + box.h / 2});
+  function onCatchGreen(point) {
+    const green = hole.spinGreen;
+    return green && point.x >= green.x && point.x <= green.x + green.w && point.y >= green.y && point.y <= green.y + green.h;
+  }
+  const catchRecovery = 'Cup sealed. Chip across a spillway to either bank, then chip back onto this green with backspin.';
   function beyondMarketGate(lie) {
     return hole.pilotDocks && lie.dock === 'south' && !lie.dockGate &&
       lie.x >= hole.pilotDocks.south.berth.x;
@@ -41,8 +46,27 @@
     const state = anim ? anim.start : journal.lie;
     const ball = anim?.ball;
     window.TL.draw(chart, hole, state, { ...stroke(), guide, touchdown: !anim && touchdown,
+      rollout: !anim && rollout, landingSplash: !anim && landingSplash,
       lastContact: !anim && journal.lastStroke?.contact, ball, trail: anim?.trail, impact: anim?.impact,
       moving: !!anim, level: ball?.level ?? state.level });
+  }
+  function groundRead(preview) {
+    if (!preview || club !== 'chip' || !(hole.slope || hole.spinGreen)) return '';
+    const run = preview.rollout;
+    if (!run) {
+      if (!preview.events.includes('splash')) return '';
+      return preview.events.includes('chute') ? 'Lands in the spillway' : 'Lands in water';
+    }
+    const travel = yards(run.distance) + ' roll';
+    if (run.endKind === 'splash') {
+      return travel + (preview.events.includes('chute') ? ' into the spillway' : ' into water');
+    }
+    if (run.endKind === 'cup') return travel + ' into the cup';
+    const end = run.points[run.points.length - 1];
+    if (onCatchGreen(end)) {
+      return travel + ' · holds the catch green' + (preview.state.qualified ? '' : ' · cup stays sealed');
+    }
+    return travel + ' to ' + surfaceName[run.endKind] + (run.downhill ? ' · slope falls right' : '');
   }
   function updateAim() {
     angle = (angle % 360 + 360) % 360;
@@ -60,17 +84,24 @@
     const preview = journal.lie.holed ? null : Links.shoot(hole, journal.lie, stroke());
     guide = preview ? preview.frames.slice(0, 13) : [];
     touchdown = club !== 'putt' && preview?.impacts[0];
+    rollout = preview?.rollout;
+    const lastImpact = preview?.impacts[preview.impacts.length - 1];
+    landingSplash = !rollout && lastImpact?.kind === 'splash' ? lastImpact : null;
     let range = '';
     if (preview && club === 'putt') range = yards(preview.flatPuttRange) + ' on flat turf';
     else if (touchdown) range = yards(distance(journal.lie, touchdown)) + ' to ' + surfaceName[touchdown.kind];
     $('strength').value = range ? power + '% · ' + range : power + '%';
     $('carry-key').hidden = !touchdown;
-    $('carry-key').textContent = '◎ First contact';
+    const ground = groundRead(preview);
+    $('carry-key').textContent = ground && touchdown ? '◎ ' + range + ' · ' + ground : '◎ First contact';
+    $('ground-read').value = ground;
+    $('ground-read').hidden = !ground;
     redraw();
   }
   function nextTarget() {
     const lie = journal.lie;
     if (lie.qualified) return cupPosition();
+    if (hole.spinGreen) return onCatchGreen(lie) ? cupPosition() : center(hole.spinGreen);
     if (hole.splitLocks) {
       if (lie.splitStage < 2) return hole.splitLocks[lie.splitStage];
       const bridge = hole.splitBridges[1];
@@ -114,7 +145,7 @@
       hole.spinGreen || hole.reedRaft || (hole.tipDeck && !journal.lie.qualified && (!Links.onDeck(hole, journal.lie) || journal.lie.tipped)) || (hole.staircase && !journal.lie.qualified) ||
       (hole.crossCurrent && journal.lie.rangBuoy && !journal.lie.qualified) ? 'chip' : 'putt';
     backspin = false;
-    readout = 'Tap or drag on the chart to aim.';
+    readout = !journal.lie.qualified && onCatchGreen(journal.lie) ? catchRecovery : 'Tap or drag on the chart to aim.';
     updateAim();
   }
   function renderBook() {
@@ -163,13 +194,14 @@
     const flag = Links.cupAt(hole, lie.level);
     $('flag-range').textContent = lie.holed ? '⚑ Holed' : '⚑ ' + yards(distance(lie, flag)) + ' to cup';
     $('carry-key').hidden = !!anim || !touchdown;
+    $('ground-read').hidden = !!anim || !$('ground-read').value;
     const record = !anim && journal.lastStroke;
     $('last-contact-key').hidden = !record?.contact;
     $('last-shot').hidden = !record;
     if (record) {
       const parts = ['Last ' + record.club];
       if (record.firstKind) parts.push(surfaceName[record.firstKind] + ' at ' + yards(record.carry));
-      else if (Number.isFinite(record.roll)) parts.push(yards(record.roll) + ' rolled');
+      if (Number.isFinite(record.roll)) parts.push(yards(record.roll) + ' rolled');
       const surface = surfaceName[Links.surface(hole, lie, lie.level)];
       parts.push(lie.holed ? 'In the cup' : (record.penalty ? 'Penalty drop on ' : 'At rest on ') + surface);
       $('last-shot').textContent = parts.join(' · ');
@@ -178,6 +210,16 @@
     $('hole-name').textContent = hole.name;
     $('par').textContent = 'Par ' + hole.par;
     $('brief').textContent = hole.hint;
+    if (hole.slope && lie.qualified) {
+      const lip = hole.rails.find(rail => rail.kind === 'lip');
+      $('brief').textContent = lie.holed ? 'Hole complete. Your best card is in the pilot book.' :
+        lip && lie.x <= lip.x + lip.w ? 'Cup open. Chip past the lip to get back to the flag side.' :
+          'Cup open. Read the slope and putt to the flag.';
+    }
+    if (hole.spinGreen && lie.strokes && !lie.qualified) {
+      $('brief').textContent = onCatchGreen(lie) ? catchRecovery :
+        'From this bank, chip onto the green between the spillways with backspin. Bring the ball to rest there to open the cup.';
+    }
     if (hole.sandbar && lie.skipUnlocked && lie.level && !lie.qualified) {
       $('brief').textContent = 'Play the high quay, drain the basin, or skip off the pale flooded sandbar from its west bank to reach the far shore.';
     }
@@ -209,7 +251,7 @@
     }
     if (hole.island && lie.qualified) {
       $('brief').textContent = lie.holed ? 'Hole complete. Your best card is in the pilot book.' :
-        hole.spinGreen ? 'Cup open. Carry the far spillway to reach the flag.' : 'Cup open. Play to the flag.';
+        onCatchGreen(lie) ? 'Cup open. Carry the far spillway to reach the flag.' : 'Cup open. Play to the flag.';
     }
     if (hole.island === 'Homecoming Narrows') {
       if (hole.splitLocks) {
@@ -254,7 +296,7 @@
     $('strokes').textContent = lie.strokes;
     $('stamp').textContent = lie.marked ? 'Inked' : 'Open';
     $('cup-state').textContent = lie.holed ? 'Filed' : lie.qualified ? 'Open' : 'Sealed';
-    chart.setAttribute('aria-label', hole.name + '. ' + hole.hint + ' Tap to aim, or use arrows and Space.');
+    chart.setAttribute('aria-label', hole.name + '. ' + $('brief').textContent + ' Tap to aim, or use arrows and Space.');
     $('notice').textContent = readout;
     for (const id of ['putt','chip','skip','power','left','right','strike']) $(id).disabled = !!anim || lie.holed;
     $('backspin').disabled = !!anim || lie.holed || club !== 'chip';
@@ -329,6 +371,7 @@
     if (events.includes('ramp') && journal.lie.qualified) notes.push('Stone ramp climbed. Cup open.');
     if (events.includes('barge')) notes.push('Landed aboard the fruit barge. Cup open.');
     if (events.includes('spinStop')) notes.push('Held the green between the chutes. Cup open.');
+    if (!journal.lie.qualified && onCatchGreen(journal.lie)) notes.push(catchRecovery);
     if (events.includes('poolFed')) notes.push('Lower island exposed. Play a putt from it.');
     if (events.includes('isletPutt') && journal.lie.qualified) notes.push('Island putt made. Cup open.');
     if (events.includes('splash') && !events.includes('nest')) {
@@ -397,6 +440,7 @@
     else if (first) {
       record.carry = distance(start, first);
       record.firstKind = first.kind;
+      if (result.rollout) record.roll = result.rollout.distance;
     }
     Journal.settle(journal, hole, result.state, record);
     save();

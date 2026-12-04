@@ -1819,7 +1819,7 @@
     pin(ctx,cup,hole.id,(state.qualified && (!hole.hoist || level===1)) || state.holed);
     if(!view.moving && !state.holed && view.club==='chip' && (hole.slope || hole.spinGreen)) {
       if(view.rollout) groundForecast(ctx,view.rollout,markScale);
-      else if(view.touchdown?.kind==='splash') wetForecast(ctx,view.touchdown,markScale);
+      else if(view.landingSplash) wetForecast(ctx,view.landingSplash,markScale);
     }
     if(!view.moving&&!state.holed)aim(ctx,state,view);
     const ball = view.ball || state;

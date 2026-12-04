@@ -26,7 +26,7 @@
         <fieldset class="club-switch"><legend>Club</legend><button type="button" id="putt" aria-pressed="true">Putt</button><button type="button" id="chip" aria-pressed="false">Chip</button><button type="button" id="skip" aria-pressed="false" hidden>Skip</button></fieldset>
         <div class="aim-row"><label for="bearing">Aim</label><button type="button" id="left" aria-label="Turn left two degrees">−</button><output id="bearing">0°</output><button type="button" id="right" aria-label="Turn right two degrees">+</button></div>
         <button type="button" id="backspin" aria-pressed="false" hidden>Backspin · off</button>
-        <div class="power-row"><label for="power">Power</label><output id="strength" for="power">54%</output><input id="power" type="range" min="1" max="100" value="54"></div>
+        <div class="power-row"><label for="power">Power</label><output id="strength" for="power">54%</output><input id="power" type="range" min="1" max="100" value="54" aria-describedby="ground-read"><output id="ground-read" for="power" hidden></output></div>
         <button class="primary" type="button" id="strike">Play stroke</button>
         <p id="notice" role="status" aria-live="polite"></p>
         <div id="result-panel" hidden><strong id="result-title"></strong><p id="result-copy"></p><button class="primary" type="button" id="advance"></button></div>

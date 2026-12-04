@@ -7,7 +7,7 @@
   function restoreStroke(stroke) {
     if (!stroke || !['putt', 'chip', 'skip'].includes(stroke.club)) return;
     const record = { club: stroke.club, penalty: stroke.penalty === true };
-    if (stroke.club === 'putt' && Number.isFinite(stroke.roll) && stroke.roll >= 0) record.roll = stroke.roll;
+    if ((stroke.club === 'putt' || stroke.club === 'chip') && Number.isFinite(stroke.roll) && stroke.roll >= 0) record.roll = stroke.roll;
     const point = stroke.contact;
     if (point && contactKinds.has(point.kind) && Number.isFinite(point.x) && Number.isFinite(point.y)) {
       record.contact = { x: point.x, y: point.y, kind: point.kind };

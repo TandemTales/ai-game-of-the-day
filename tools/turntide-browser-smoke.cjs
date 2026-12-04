@@ -32,7 +32,7 @@ function observe(page) {
   page.on('request', req => { if (!/^(http:\/\/127\.0\.0\.1|file:|data:)/.test(req.url())) errors.push(req.url()); });
 }
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('turntide-links-tour-v1')));
-async function playStroke(page, route, touch, options = {}) {
+async function aimStroke(page, route, touch, options = {}) {
   const [club, angle, power, spin] = route;
   const aim = await page.evaluate(({ angle }) => {
     const saved = JSON.parse(localStorage.getItem('turntide-links-tour-v1'));
@@ -67,8 +67,12 @@ async function playStroke(page, route, touch, options = {}) {
     await slider.fill(String(power));
   }
   assert.equal(await slider.inputValue(), String(power));
-  if (options.keyboard) { await canvas.focus(); await page.keyboard.press('Space'); }
-  else await action('#strike');
+}
+async function playStroke(page, route, touch, options = {}) {
+  await aimStroke(page, route, touch, options);
+  if (options.keyboard) { await page.locator('#chart').focus(); await page.keyboard.press('Space'); }
+  else if (touch) await page.locator('#strike').tap();
+  else await page.locator('#strike').click();
   if (options.reload) await page.reload();
   await page.waitForFunction(() => !document.getElementById('strike').disabled || !document.getElementById('result-panel').hidden);
   return saved(page);
@@ -118,6 +122,24 @@ async function run() {
     let journal;
     for (const [i, name] of order.entries()) {
       assert.equal(await page.locator('#hole-number').textContent(), 'Gull Post · Hole 0' + (i+1) + ' / 04');
+      if (name === 'dune') {
+        await page.evaluate(() => {
+          const draw = TL.draw;
+          TL.draw = (canvas, hole, state, view) => {
+            window.duneAim = {first:view.touchdown, splash:view.landingSplash, rollout:view.rollout};
+            draw(canvas, hole, state, view);
+          };
+        });
+        await aimStroke(page, ['chip',29,50], true);
+        const glance = await page.evaluate(() => window.duneAim);
+        assert.equal(glance.first.kind, 'rail');
+        assert.equal(glance.splash.kind, 'splash');
+        assert(glance.splash.y > glance.first.y && !glance.rollout);
+        await aimStroke(page, routes.dune[0], true);
+        assert.match(await page.locator('#ground-read').textContent(), /3 yd roll to turf.*slope/i);
+        await page.locator('#putt').tap();
+        assert(await page.locator('#ground-read').isHidden());
+      }
       if (i === 2) {
         const original = await saved(page);
         await page.evaluate(() => {
@@ -140,6 +162,11 @@ async function run() {
       }
       for (const [j, stroke] of routes[name].entries()) {
         journal = await playStroke(page, stroke, true, { reload: i === 0 && j === 0, keyboard: i === 1 && j === 0 });
+        if (name === 'dune' && j === 0) {
+          await page.reload();
+          assert.match(await page.locator('#last-shot').textContent(), /sand.*3 yd rolled.*turf/i);
+          assert.match(await page.locator('#brief').textContent(), /Cup open.*putt to the flag/);
+        }
         if (i === 2 && j === 0) {
           assert.equal(journal.lie.level,1);
           assert(journal.lie.marked);
@@ -186,13 +213,41 @@ async function run() {
       assert.equal(tee.holeId, id);
       assert.equal(tee.lie.level, i < 2 ? 0 : 1);
       fs.writeFileSync(path.join(out, 'tee-' + id + '.json'), JSON.stringify(tee));
+      if (id === 7) await aimStroke(page, ['chip',157,59], true);
       for (const [width,height] of sizes) {
         await page.setViewportSize({ width,height });
         await page.evaluate(() => window.scrollTo(0,0));
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await page.screenshot({ path: path.join(out, 'orchard-' + id + '-' + width + 'x' + height + '.png') });
+        if (id === 7) {
+          assert.match(await page.locator('#ground-read').textContent(), /3 yd roll into the spillway/);
+          assert.match(await page.locator('#carry-key').textContent(), /yd to turf.*3 yd roll into the spillway/);
+          await page.locator('#backspin').tap();
+          assert.match(await page.locator('#ground-read').textContent(), /<1 yd roll.*holds the catch green/);
+          await page.locator('.play-layout').screenshot({path:path.join(out, 'catch-green-' + width + 'x' + height + '.png')});
+          await page.locator('#backspin').tap();
+        }
       }
       await page.setViewportSize({width:390, height:844});
+      if (id === 7) {
+        const missed = await playStroke(page, ['chip',157,59], true);
+        assert.deepEqual([missed.lastStroke.contact.kind, missed.lie.strokes], ['splash',2]);
+        await page.reload();
+        assert.match(await page.locator('#last-shot').textContent(), /3 yd rolled.*Penalty drop/);
+        await aimStroke(page, ['chip',155,40], true);
+        assert.match(await page.locator('#ground-read').textContent(), /Lands in the spillway/);
+        await playStroke(page, ['chip',157,57], true);
+        assert.match(await page.locator('#notice').textContent(), /either bank.*backspin/);
+        await page.reload();
+        assert.match(await page.locator('#brief').textContent(), /either bank.*backspin/);
+        await playStroke(page, ['chip',0,6,'back'], true);
+        await playStroke(page, ['chip',145,48,'back'], true);
+        assert.match(await page.locator('#brief').textContent(), /From this bank/);
+        const recovered = await playStroke(page, ['chip',335,47,'back'], true);
+        assert(recovered.lie.qualified, 'A checked return from the west bank opens the cup');
+        await page.evaluate(original => localStorage.setItem('turntide-links-tour-v1', JSON.stringify(original)), tee);
+        await page.reload();
+      }
       for (const [j, stroke] of routes[name].entries()) {
         journal = await playStroke(page, stroke, true);
         if (!journal.lie.holed) {

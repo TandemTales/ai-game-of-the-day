@@ -79,6 +79,55 @@ describe('shot distances and contacts', () => {
       expect(shot.state).toMatchObject({x:tee.x, y:tee.y, strokes:2});
     }
   });
+  test('the dune chip reads the actual run across sand and grass, including the earned check', () => {
+    const hole = holes[1], lie = {...Links.start(hole), backspinUnlocked:true};
+    const stroke = {club:'chip', angle:-7, power:60};
+    const plain = Links.shoot(hole, lie, stroke);
+    const checked = Links.shoot(hole, lie, {...stroke, spin:'back'});
+    expect(plain.touchdown).toEqual(checked.touchdown);
+    for (const shot of [plain, checked]) {
+      expect(shot.rollout.points[0]).toEqual(shot.touchdown);
+      expect(shot.rollout.points.at(-1)).toEqual({x:shot.state.x, y:shot.state.y});
+      expect(shot.rollout.downhill).toBe(true);
+    }
+    expect(plain.rollout.endKind).toBe('turf');
+    expect(checked.rollout.endKind).toBe('sand');
+    expect(plain.rollout.distance).toBeGreaterThan(checked.rollout.distance);
+  });
+  test('the chute trace ends at the splash while a checked chip holds the green', () => {
+    const hole = holes[6], tee = Links.start(hole);
+    const stroke = {club:'chip', angle:157, power:59};
+    const miss = Links.shoot(hole, tee, stroke);
+    const held = Links.shoot(hole, tee, {...stroke, spin:'back'});
+    expect(miss.touchdown).toEqual(held.touchdown);
+    expect(miss.state).toMatchObject({...hole.tee, strokes:2});
+    expect(miss.impacts.at(-1)).toMatchObject({...miss.rollout.points.at(-1), kind:'splash'});
+    expect(miss.rollout).toMatchObject({endKind:'splash', downhill:false});
+    expect(held.state).toMatchObject({qualified:true, strokes:1});
+    expect(held.rollout.distance).toBeLessThan(5);
+    expect(held.rollout.endKind).toBe('turf');
+    const direct = Links.shoot(hole, tee, {club:'chip', angle:155, power:40});
+    expect(direct.events).toContain('chute');
+    expect(direct.rollout).toBeUndefined();
+  });
+  test('a chip that brushes the lip in flight starts its trace at ground contact', () => {
+    const hole = holes[1], tee = Links.start(hole);
+    const shot = Links.shoot(hole, tee, {club:'chip', angle:0, power:36});
+    expect(shot.impacts.map(contact => contact.kind)).toEqual(['rail','turf']);
+    expect(shot.impacts[1]).toMatchObject(shot.rollout.points[0]);
+    expect(shot.rollout.points[0]).toEqual(shot.touchdown);
+    expect(shot.rollout.downhill).toBe(false);
+  });
+  test('a ground bank counts the change of direction and a holed chip ends at the cup', () => {
+    const hole = holes[1], tee = Links.start(hole);
+    const bank = Links.shoot(hole, tee, {club:'chip', angle:0, power:32});
+    expect(bank.impacts.map(contact => contact.kind)).toEqual(['turf','rail']);
+    expect(bank.rollout.distance).toBeGreaterThan(Math.hypot(bank.state.x - bank.touchdown.x, bank.state.y - bank.touchdown.y));
+    const holed = Links.shoot(hole, tee, {club:'chip', angle:0, power:90});
+    expect(holed.rollout.endKind).toBe('cup');
+    expect(holed.rollout.points.at(-1)).toEqual(hole.cup);
+    expect(Links.shoot(hole, tee, {club:'putt', angle:0, power:32}).rollout).toBeUndefined();
+  });
   test('the last stroke survives a settled reload and clears when taking a new tee', () => {
     const journal = Journal.restore(null);
     const tee = journal.lie;

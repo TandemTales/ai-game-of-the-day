@@ -151,3 +151,5 @@ The Cloudflare dev preview matched gameplay commit `0a3cea7` for the game, catal
 ### December 3 Pacific · reading the ground before a chip
 
 Make the Dune Lip’s downhill run and the catch between the Twin Spillways legible while aiming. Compare the predicted ground travel with plain and checked chips, including on a 320-pixel phone. Play the full tour and review the chart and shot guidance against shipped golf references.
+
+The shot solver now records a chip’s ground path on these two holes. A plain 59% chip at 157° on Twin Spillways rolls nearly three yards into the far chute. Backspin lands at the same point and stops in less than one yard. The trace ends at the splash before the penalty drop. All 83 focused checks pass, including airborne and grounded lip collisions and a holed chip.

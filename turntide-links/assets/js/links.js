@@ -97,6 +97,14 @@
     return face.sign > 0 ? point.y > box.y + box.h : point.y < box.y;
   }
 
+  function traceRoll(rollout, point) {
+    const last = rollout.points[rollout.points.length - 1];
+    const step = Math.hypot(point.x - last.x, point.y - last.y);
+    if (!step) return;
+    rollout.distance += step;
+    rollout.points.push({ x: point.x, y: point.y });
+  }
+
   function shoot(hole, lie, shot) {
     const state = { ...lie };
     const frames = [];
@@ -150,6 +158,7 @@
     let vy = speed * Math.sin(angle);
     let flying = chip || skip;
     let touchdown = null;
+    let rollout;
     let roll = 0;
     let flightStart = 0;
     let airTime = (skip ? 0.36 : 0.78) * Math.sqrt(power);
@@ -220,6 +229,7 @@
       // A putt can bank, then ride a deck or be picked up for a penalty.
       // Count the distance the ball actually rolls under the stroke.
       if (putt) roll += Math.hypot(state.x - last.x, state.y - last.y);
+      if (rollout) traceRoll(rollout, state);
       if (putt && hole.splitLocks && state.splitStage < hole.splitLocks.length &&
           near(state, hole.splitLocks[state.splitStage], 13)) {
         state.splitStage++;
@@ -272,7 +282,13 @@
           vy *= 0.8;
           continue;
         }
-        if (!['water', 'current', 'race'].includes(ground)) impact(ground);
+        if (!['water', 'current', 'race'].includes(ground)) {
+          impact(ground);
+          // The two terrain lessons trace only ground travel, starting after flight.
+          if (chip && (hole.slope || hole.spinGreen)) {
+            rollout = { points: [touchdown], distance: 0, downhill: false };
+          }
+        }
         flying = false;
         const retainedSpeed = backspin ? 0.17 : skip ? 0.45 : 0.55;
         vx *= retainedSpeed;
@@ -422,6 +438,7 @@
       }
       if (!flying && near(state, cup, 10) && state.qualified && homePutt && Math.hypot(vx, vy) <= 200) {
         if (putt) roll += Math.hypot(cup.x - state.x, cup.y - state.y);
+        if (rollout) traceRoll(rollout, cup);
         state.x = cup.x;
         state.y = cup.y;
         state.holed = true;
@@ -433,6 +450,7 @@
       if (flying) continue;
 
       if (hole.slope && inside(state, hole.slope)) {
+        if (rollout) rollout.downhill = true;
         const length = Math.hypot(hole.slope.dx, hole.slope.dy) || 1;
         vx += 105 * DT * hole.slope.dx / length;
         vy += 105 * DT * hole.slope.dy / length;
@@ -447,6 +465,7 @@
 
     // The sluice finishes transferring water after the ball comes to rest.
     // Even a failed stroke can shift the pontoon under the previous lie.
+    if (rollout) rollout.endKind = lost ? 'splash' : state.holed ? 'cup' : surface(hole, state, state.level);
     if (lost) {
       state.x = lie.x;
       state.y = lie.y;
@@ -589,7 +608,7 @@
       }
     }
     frame(state.x, state.y, 0, state.level);
-    return { state, frames, events, touchdown, impacts, flatPuttRange, roll };
+    return { state, frames, events, touchdown, impacts, flatPuttRange, roll, rollout };
   }
 
   TL.Links = { start, shoot, points, cupAt, canSkip, onDeck, onBellBerth, surface };

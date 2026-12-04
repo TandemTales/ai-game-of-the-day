@@ -147,3 +147,7 @@ The arcade suite passed 745/745 across 32 suites, including 79 Turntide checks. 
 Next prioritize how the terrain communicates slopes and elevation while aiming. Use The Dune Lip and Twin Spillways to test whether the player can anticipate the rollout from the lie, including at 320 px. Physical-device play, listening, performance and overall AAA review remain open. The campaign is active on dev. December 12 is the first Saturday meeting the nine-day age threshold.
 
 The Cloudflare dev preview matched gameplay commit `0a3cea7` for the game, catalog, stylesheet and all six scripts. In a fresh 320-pixel Edge session on that preview, a 65% skip touched shallow water at 12 yd, splashed and restored its penalty report after reload. A 91% skip then touched water at 17 yd and finished on turf. Resizing the same session to 4K produced the 2256-pixel-wide chart.
+
+### December 3 Pacific · reading the ground before a chip
+
+Make the Dune Lip’s downhill run and the catch between the Twin Spillways legible while aiming. Compare the predicted ground travel with plain and checked chips, including on a 320-pixel phone. Play the full tour and review the chart and shot guidance against shipped golf references.

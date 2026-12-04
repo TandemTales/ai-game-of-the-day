@@ -1755,8 +1755,16 @@
     ctx.restore();
   }
 
+  function wetForecast(ctx,point,scale) {
+    ctx.save();ctx.translate(point.x,point.y);ctx.scale(scale,scale);
+    const splash=[-6,-4,-2.5,-1,0,-6,2.5,-1,6,-4];
+    line(ctx,'#fff1c9',splash,4.5);line(ctx,'#923d29',splash,2);
+    oval(ctx,0,0,2.2,1.6,'#923d29','#fff1c9',1);
+    ctx.restore();
+  }
+
   function groundForecast(ctx,rollout,scale) {
-    const samples=rollout.points, start=samples[0], end=samples[samples.length-1];
+    const samples=rollout.points, end=samples[samples.length-1];
     const wet=rollout.endKind==='splash';
     const color=wet?'#923d29':'#204e4a';
     if(samples.length>1) {
@@ -1765,18 +1773,17 @@
       line(ctx,'#fff1c9',track,4.5*scale);
       line(ctx,color,track,2.3*scale);
     }
-    ctx.save();ctx.translate(end.x,end.y);ctx.scale(scale,scale);
     if(wet) {
-      // The centre of the little splash is where the ball enters the water.
-      const splash=[-6,-4,-2.5,-1,0,-6,2.5,-1,6,-4];
-      line(ctx,'#fff1c9',splash,4.5);line(ctx,color,splash,2);
-      oval(ctx,0,0,2.2,1.6,color,'#fff1c9',1);
-    } else if(rollout.distance<8*scale) {
+      wetForecast(ctx,end,scale);
+      return;
+    }
+    ctx.save();ctx.translate(end.x,end.y);ctx.scale(scale,scale);
+    if(rollout.distance<8*scale) {
       // A checked chip can run less than one device pixel. Keep its stop
       // inside the landing ring, without inventing a visible travel distance.
       oval(ctx,0,0,3.15,3.15,color,'#fff1c9',1.55);
     } else {
-      const previous=samples[samples.length-2] || start;
+      const previous=samples[samples.length-2];
       ctx.rotate(Math.atan2(end.y-previous.y,end.x-previous.x));
       const arrow=[-5,-3.6,0,0,-5,3.6];
       line(ctx,'#fff1c9',arrow,4.2);line(ctx,color,arrow,2.4);
@@ -1810,7 +1817,10 @@
     if(view.lastContact && !view.moving) contactCross(ctx,view.lastContact,[state,cup,hole.stamp,view.touchdown],markScale);
     if(hole.stamp)stamp(ctx,hole.stamp,state.marked);
     pin(ctx,cup,hole.id,(state.qualified && (!hole.hoist || level===1)) || state.holed);
-    if(view.rollout && !view.moving && !state.holed) groundForecast(ctx,view.rollout,markScale);
+    if(!view.moving && !state.holed && view.club==='chip' && (hole.slope || hole.spinGreen)) {
+      if(view.rollout) groundForecast(ctx,view.rollout,markScale);
+      else if(view.touchdown?.kind==='splash') wetForecast(ctx,view.touchdown,markScale);
+    }
     if(!view.moving&&!state.holed)aim(ctx,state,view);
     const ball = view.ball || state;
     const splash = view.moving && view.impact?.kind === 'splash' &&

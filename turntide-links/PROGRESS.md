@@ -173,3 +173,5 @@ Next work on the moving deck beneath the Tinwhistle beam and the tipping deck at
 Show where the deck and ball will settle at the Tinwhistle beam and Careening Yard. Check the forecast against actual strokes, including misses and resumed lies, then review both holes at phone and desktop sizes and replay the tour.
 
 The shot solver now returns the exact endpoints of a deck ride or tip. An empty lighter travels between berth centers, while an occupied one carries the ball at its own position on deck. The repair deck rolls to the striped toe from either incoming tide. The beam records the ball's height at collision. All 86 focused checks passed.
+
+The illustrator redrew the headstock and the striped toe. A ball riding under a timber briefly passes behind it. The chart can now show a ball at the end of its ride, an empty destination berth, or an overhead strike above the splash. The author played and inspected all three outcomes and the tipping deck at 320 and 1440 pixels.

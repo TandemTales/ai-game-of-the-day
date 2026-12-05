@@ -979,17 +979,29 @@
   }
 
   function headstock(ctx,hole) {
-    const b=hole.beam, {x,y,w,h}=b;
-    // The posts carry an overhead lintel. Open green water below is the raft passage.
-    for(const xx of [x+1,x+w-2]) {
-      oval(ctx,xx+2,y+h*.72,7,3.7,'#233f3f77');
-      polygon(ctx,'#7d6756',[xx-3,y+h-2,xx-3,y+2,xx+2,y+1,xx+4,y+h-3],ink,1.7);
-      line(ctx,'#d1aa77',[xx-1,y+h-5,xx-1,y+5],1.7);
+    const {x,y,w,h,height}=hole.beam;
+    // Open timberwork lets the deck and its tow line show through the span.
+    ctx.fillStyle='#203e4157';ctx.fillRect(x,y,w,h);
+    for(const foot of [y,y+h]) {
+      for(const xx of [x+1,x+w-1]) {
+        oval(ctx,xx+2,foot+1,6,2.8,'#233f3f77');
+        line(ctx,ink,[xx,foot,xx,foot-height],6.3);
+        line(ctx,'#d3a26d',[xx-1,foot-2,xx-1,foot-height],2.6);
+      }
     }
-    polygon(ctx,'#443e3d',[x-5,y+1,x+w+4,y+1,x+w+6,y+9,x-4,y+9],ink,1.6);
-    polygon(ctx,'#b17a4d',[x-6,y,x+w+5,y,x+w+4,y+5,x-5,y+5],ink,1.3);
-    for(let xx=x;xx<x+w;xx+=13) line(ctx,'#ffdc93',[xx,y+7,xx+5,y+2],2.6);
-    for(const xx of [x+1,x+w-2]) oval(ctx,xx,y+2.7,1.8,1.8,'#ded7aa',ink,.7);
+    overheadTimbers(ctx,hole.beam);
+  }
+  function overheadTimbers(ctx,{x,y,w,h,height}) {
+    const back=y-height, front=y+h-height;
+    for(const xx of [x+1,x+w-1]) {
+      line(ctx,'#443e37',[xx,back,xx,front],5.6);
+      line(ctx,'#ce9d68',[xx-1,back,xx-1,front],2.3);
+    }
+    for(const yy of [back,front]) {
+      polygon(ctx,'#885934',[x-5,yy-4,x+w+5,yy-4,x+w+5,yy+3,x-5,yy+3],ink,1.7);
+      line(ctx,'#efc58b',[x-5,yy-4,x+w+5,yy-4],2.1);
+      for(let xx=x+4;xx<x+w;xx+=13) line(ctx,'#ffe5a8',[xx,yy+1,xx+4,yy-2],2.6);
+    }
   }
 
   function hoistWorks(ctx,hole,level) {
@@ -1418,7 +1430,11 @@
       ctx.rotate(slope);
       line(ctx,'#785844',[-4,-4,1,0,-4,4],4.8);line(ctx,'#fce6ac',[-4,-4,1,0,-4,4],2.4);ctx.restore();
     }
-    for(let i=-1;i<2;i++) line(ctx,'#f6e4ab',[toe.x+i*5-2,toe.y-4,toe.x+i*5+2,toe.y+4],3);
+    // Flush striped toe plate at the exact runout. Its outside iron shoe stays
+    // visible even while the ball occupies the centre on a small screen.
+    polygon(ctx,'#694f3c',[toe.x-13,toe.y-7,toe.x+12,toe.y-7,toe.x+15,toe.y+7,toe.x-10,toe.y+7],ink,1.5);
+    for(let i=-1;i<2;i++) line(ctx,'#f5e2a4',[toe.x+i*7-3,toe.y-5,toe.x+i*7+2,toe.y+5],3.8);
+    line(ctx,'#3d4845',[toe.x-9,toe.y+9,toe.x+16,toe.y+9,toe.x+16,toe.y-6],3.8);
     // A capstan and a slackened mooring outside the west edge.
     const postX=x-13,postY=y+h+6;
     oval(ctx,postX,postY,5.5,3,'#584f50','#373f46',1);
@@ -1527,7 +1543,35 @@
       homewardStair(ctx,hole,state,ball?.ferryStep??(state.holed?4:state.stairStage||0));
     }
   }
-  function lockworks(ctx,hole,level) {
+  function deckForecast(ctx,hole,motion,scale) {
+    const {from,to,aboard}=motion;
+    const color=aboard?'#175553':'#68543c', paper='#fff1c9';
+    if(motion.kind==='lift') {
+      const d=hole.deck, x=d.x+d.dx*motion.toLevel, y=d.y+d.dy*motion.toLevel;
+      const outline=[x,y,x+d.w,y,x+d.w,y+d.h,x,y+d.h,x,y];
+      line(ctx,color,outline,3*scale,[7*scale,4*scale]);
+      line(ctx,paper,outline,1.2*scale,[7*scale,4*scale]);
+    }
+    const route=[from.x,from.y,to.x,to.y];
+    line(ctx,paper,route,4*scale);
+    line(ctx,color,route,2.1*scale,aboard?[]:[5*scale,3*scale]);
+    if(Math.hypot(to.x-from.x,to.y-from.y)>12*scale) {
+      ctx.save();ctx.translate(from.x+(to.x-from.x)*.69,from.y+(to.y-from.y)*.69);
+      ctx.rotate(Math.atan2(to.y-from.y,to.x-from.x));ctx.scale(scale,scale);
+      const arrow=[-5,-4,1,0,-5,4];
+      line(ctx,paper,arrow,4.6);line(ctx,color,arrow,2.7);ctx.restore();
+    }
+    if(aboard) {
+      ctx.save();ctx.translate(to.x,to.y);ctx.scale(scale,scale);
+      oval(ctx,0,0,3.1,3.1,'#fff4cd',color,1.8);
+      for(const side of [-1,1]) {
+        const bracket=[side*4,-6,side*8,-6,side*8,5,side*4,5];
+        line(ctx,paper,bracket,4.5);line(ctx,color,bracket,2.5);
+      }
+      ctx.restore();
+    }
+  }
+  function lockworks(ctx,hole,level,motion,scale) {
     if(hole.causeway) soundingStones(ctx,hole.causeway.lanes,level);
     if(hole.crossCurrent) bellCurrent(ctx,hole,level);
     if(hole.race) millrace(ctx,hole.race,level);
@@ -1570,6 +1614,7 @@
       ctx.restore();
       for(const xx of [x+3,x+d.w-3]) for(const yy of [y+3,y+d.h-3]) oval(ctx,xx,yy,2.5,2,cream,'#594a38');
     }
+    if(motion) deckForecast(ctx,hole,motion,scale);
     if(hole.beam) headstock(ctx,hole);
     if (hole.paddle) {
       const {x,y}=hole.paddle;
@@ -1669,7 +1714,7 @@
     if (life < 0 || life >= 1) return;
     const {kind} = impact;
     ctx.save();
-    ctx.translate(impact.x,impact.y);
+    ctx.translate(impact.x,impact.y-(impact.z||0));
     ctx.scale(scale,scale);
     ctx.globalAlpha = Math.min(1,(1-life)*1.8);
     const radius = 5 + Math.sqrt(life)*15;
@@ -1763,6 +1808,15 @@
     ctx.restore();
   }
 
+  function beamForecast(ctx,point,height,scale) {
+    const top=point.y-(point.z??height);
+    line(ctx,'#492f29',[point.x,point.y,point.x,top],3.3*scale);
+    line(ctx,'#ffe1a6',[point.x,point.y,point.x,top],1.5*scale,[3.5*scale,2.5*scale]);
+    ctx.save();ctx.translate(point.x,top);ctx.scale(scale,scale);
+    polygon(ctx,'#ad4a32',[-6,-4,-2,-2,0,-7,2,-2,6,-4,4,0,7,3,2,3,0,6,-2,3,-7,3,-4,0],'#fff1c9',1.8);
+    ctx.restore();
+  }
+
   function groundForecast(ctx,rollout,scale) {
     const samples=rollout.points, end=samples[samples.length-1];
     const wet=rollout.endKind==='splash';
@@ -1809,17 +1863,23 @@
     ctx.lineJoin='round';ctx.lineCap='round';
     ctx.drawImage(cache.layer,0,0,W,H);
     const level=Number.isFinite(view.level)?view.level:state.level;
-    if(hole.island==='Homecoming Narrows') narrowsWorks(ctx,hole,state,view.ball);
-    lockworks(ctx,hole,level);
     const markScale=Math.max(1,Math.min(2.4,.78*W/Math.max(1,box.width)));
+    if(hole.island==='Homecoming Narrows') narrowsWorks(ctx,hole,state,view.ball);
+    lockworks(ctx,hole,level,!view.moving && !state.holed && view.deckMotion,markScale);
     const cup=TL.Links.cupAt ? TL.Links.cupAt(hole,level) : hole.cup;
-    if(view.touchdown && !view.moving && !state.holed) touchdownMark(ctx,view.touchdown,Math.max(1,box.width));
+    if(view.touchdown && !view.moving && !state.holed) {
+      if(view.touchdown.kind==='beam') beamForecast(ctx,view.touchdown,hole.beam.height,markScale);
+      else touchdownMark(ctx,view.touchdown,Math.max(1,box.width));
+    }
     if(view.lastContact && !view.moving) contactCross(ctx,view.lastContact,[state,cup,hole.stamp,view.touchdown],markScale);
     if(hole.stamp)stamp(ctx,hole.stamp,state.marked);
     pin(ctx,cup,hole.id,(state.qualified && (!hole.hoist || level===1)) || state.holed);
     if(!view.moving && !state.holed && view.club==='chip' && (hole.slope || hole.spinGreen)) {
       if(view.rollout) groundForecast(ctx,view.rollout,markScale);
       else if(view.landingSplash) wetForecast(ctx,view.landingSplash,markScale);
+    }
+    if((hole.beam || hole.tipDeck) && view.landingSplash && !view.moving && !state.holed) {
+      wetForecast(ctx,view.landingSplash,markScale);
     }
     if(!view.moving&&!state.holed)aim(ctx,state,view);
     const ball = view.ball || state;
@@ -1838,6 +1898,16 @@
         ctx.restore();
       }
       impactMark(ctx,splash,markScale);
-    } else if(!state.holed || view.moving) golfBall(ctx,ball,markScale);
+    } else if(!state.holed || view.moving) {
+      golfBall(ctx,ball,markScale);
+      const b=hole.beam;
+      if(b && view.moving && ball.level>0 && ball.level<1 && ball.x>=b.x-6*markScale &&
+          ball.x<=b.x+b.w+6*markScale && ball.y<=b.y+b.h && ball.y>=b.y-b.height-6*markScale) {
+        // During the ride the upper spars briefly pass in front of the ball.
+        // A translucent overprint preserves its silhouette at phone scale.
+        ctx.save();ctx.beginPath();ctx.arc(ball.x,ball.y,6.5*markScale,0,TAU);ctx.clip();
+        ctx.globalAlpha=.78;overheadTimbers(ctx,b);ctx.restore();
+      }
+    }
   };
 })();

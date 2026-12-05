@@ -980,7 +980,8 @@
 
   function headstock(ctx,hole) {
     const {x,y,w,h,height}=hole.beam;
-    // Open timberwork lets the deck and its tow line show through the span.
+    // Four wet piers support the overhead transmission housing. The lower
+    // sill is the clearance height for the ball and its deck.
     ctx.fillStyle='#203e4157';ctx.fillRect(x,y,w,h);
     for(const foot of [y,y+h]) {
       for(const xx of [x+1,x+w-1]) {
@@ -997,7 +998,27 @@
       line(ctx,'#443e37',[xx,back,xx,front],5.6);
       line(ctx,'#ce9d68',[xx-1,back,xx-1,front],2.3);
     }
-    for(const yy of [back,front]) {
+    const roof=y-54, brow=y+h-54;
+    // A boarded housing encloses the mill shaft above the low sill. Its top
+    // and front cover the projected height of even a full chip at the span.
+    const boards=ctx.createLinearGradient(0,brow,0,front);
+    boards.addColorStop(0,'#b08858');boards.addColorStop(.28,'#a1764b');boards.addColorStop(1,'#705239');
+    polygon(ctx,boards,[x,brow,x+w,brow,x+w,front,x,front],ink,1.8);
+    for(let yy=brow+8;yy<front;yy+=8) {
+      line(ctx,'#6c4f3c',[x+1,yy,x+w-1,yy],1.7);
+      line(ctx,'#c09a68',[x+1,yy+1.5,x+w-1,yy+1.5],1);
+    }
+    // The low pitch catches light against the shadowed tongue-and-groove face.
+    polygon(ctx,'#75827b',[x-3,roof,x+w+3,roof,x+w+4,brow,x-4,brow],ink,1.9);
+    for(let xx=x+6;xx<x+w;xx+=12) {
+      line(ctx,'#acafa0',[xx,roof+1,xx,brow-1],2);
+      line(ctx,'#586865',[xx+2,roof+2,xx+2,brow-1],1);
+    }
+    line(ctx,'#dfbe87',[x-3,roof-1,x+w+3,roof-1],2);
+    for(const ends of [[x+3,front-3,x+w*.5,brow+5],[x+w*.5,brow+5,x+w-3,front-3]]) {
+      line(ctx,'#4b463e',ends,5.2);line(ctx,'#d1a678',ends,2.8);
+    }
+    for(const yy of [brow,front]) {
       polygon(ctx,'#885934',[x-5,yy-4,x+w+5,yy-4,x+w+5,yy+3,x-5,yy+3],ink,1.7);
       line(ctx,'#efc58b',[x-5,yy-4,x+w+5,yy-4],2.1);
       for(let xx=x+4;xx<x+w;xx+=13) line(ctx,'#ffe5a8',[xx,yy+1,xx+4,yy-2],2.6);
@@ -1546,6 +1567,18 @@
   function deckForecast(ctx,hole,motion,scale) {
     const {from,to,aboard}=motion;
     const color=aboard?'#175553':'#68543c', paper='#fff1c9';
+    const upper=motion.kind==='lift' && motion.toLevel===1;
+    const deck=hole.tipDeck || hole.deck, offset=motion.kind==='lift'?deck.dy*motion.toLevel:0;
+    const edgeY=deck.y+offset+(upper?0:deck.h), direction=upper?-1:1;
+    const label=motion.kind==='tip'?'Striped toe':(upper?'Upper berth':'Lower berth')+(aboard?'':' · empty');
+    const labelY=edgeY+direction*20*scale;
+    line(ctx,paper,[to.x,to.y+direction*6*scale,to.x,labelY],3.3*scale);
+    line(ctx,color,[to.x,to.y+direction*6*scale,to.x,labelY],1.6*scale);
+    ctx.save();ctx.translate(to.x,labelY);ctx.scale(scale,scale);
+    ctx.font='bold 12px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    const plaque=ctx.measureText(label).width/2+6;
+    polygon(ctx,'#fff0c9',[-plaque,-9,plaque,-9,plaque,9,-plaque,9],color,1.6);
+    ctx.fillStyle=color;ctx.fillText(label,0,.7);ctx.restore();
     if(motion.kind==='lift') {
       const d=hole.deck, x=d.x+d.dx*motion.toLevel, y=d.y+d.dy*motion.toLevel;
       const outline=[x,y,x+d.w,y,x+d.w,y+d.h,x,y+d.h,x,y];
@@ -1903,10 +1936,14 @@
       const b=hole.beam;
       if(b && view.moving && ball.level>0 && ball.level<1 && ball.x>=b.x-6*markScale &&
           ball.x<=b.x+b.w+6*markScale && ball.y<=b.y+b.h && ball.y>=b.y-b.height-6*markScale) {
-        // During the ride the upper spars briefly pass in front of the ball.
-        // A translucent overprint preserves its silhouette at phone scale.
+        // Let the housing pass in front of the ball. The short dashed rim
+        // keeps its position legible while the keeper follows it underneath.
         ctx.save();ctx.beginPath();ctx.arc(ball.x,ball.y,6.5*markScale,0,TAU);ctx.clip();
-        ctx.globalAlpha=.78;overheadTimbers(ctx,b);ctx.restore();
+        ctx.globalAlpha=.52;overheadTimbers(ctx,b);ctx.restore();
+        ctx.save();ctx.setLineDash([3.5*markScale,3.5*markScale]);
+        oval(ctx,ball.x,ball.y,5.6*markScale,5.6*markScale,null,'#314e45',2.7*markScale);
+        oval(ctx,ball.x,ball.y,5.6*markScale,5.6*markScale,null,'#fff3c9',1.3*markScale);
+        ctx.restore();
       }
     }
   };

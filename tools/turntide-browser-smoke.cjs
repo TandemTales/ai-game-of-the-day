@@ -310,10 +310,26 @@ async function run() {
       }
       await page.setViewportSize({width:390,height:844});
       for (const [j, stroke] of routes[name].entries()) {
+        let deckForecast;
+        if (id === 11 && j < 2) {
+          await aimStroke(page, stroke, true);
+          deckForecast = await page.locator('#deck-key').textContent();
+          assert.match(deckForecast, j === 0 ? /empty deck to lower berth/i : /under beam to upper berth.*18 yd/i);
+          if (j === 1) {
+            for (const [width,height] of sizes) {
+              await page.setViewportSize({width,height});
+              await page.locator('#chart').scrollIntoViewIfNeeded();
+              assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+              await page.screenshot({path:path.join(out, 'headstock-ride-' + width + 'x' + height + '.png')});
+            }
+            await page.setViewportSize({width:390,height:844});
+          }
+        }
         journal = await playStroke(page, stroke, true);
         await page.locator('.chart-panel').screenshot({path: path.join(out, 'mill-action-' + id + '-' + j + '.png')});
         await page.reload();
         assert.deepEqual((await saved(page)).lie, journal.lie);
+        if (deckForecast) assert((await page.locator('#last-shot').textContent()).includes(deckForecast));
       }
       assert(journal.lie.holed && journal.lie.marked, name + ' ' + JSON.stringify(journal.lie));
       assert.equal(journal.cards[id].leastStrokes, routes[name].length);
@@ -421,6 +437,14 @@ async function run() {
       }
       await page.setViewportSize({width:390,height:844});
       for (const [j, stroke] of routes[route].entries()) {
+        let tipForecast;
+        if (id === 18 && j === 1) {
+          await aimStroke(page, ['putt',12,75], true);
+          assert.match(await page.locator('#deck-key').textContent(), /deck stays level.*water penalty/i);
+          await aimStroke(page, stroke, true);
+          tipForecast = await page.locator('#deck-key').textContent();
+          assert.match(tipForecast, /striped toe.*yd down deck/i);
+        }
         const soundCheck = id === 20 && !suffix && j === routes[route].length - 1;
         if (soundCheck) {
           await page.locator('#sound').tap();
@@ -435,6 +459,7 @@ async function run() {
         await page.locator('.chart-panel').screenshot({path:path.join(out, 'narrows-action-' + id + (suffix || '') + '-' + j + '.png')});
         await page.reload();
         assert.deepEqual((await saved(page)).lie, journal.lie);
+        if (tipForecast) assert((await page.locator('#last-shot').textContent()).includes(tipForecast));
       }
       assert(journal.lie.holed && journal.lie.marked, route + ' ' + JSON.stringify(journal.lie));
       assert.equal(journal.lie.strokes, routes[route].length);

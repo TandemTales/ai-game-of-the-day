@@ -14,7 +14,7 @@
   try { raw = JSON.parse(localStorage.getItem(saveKey)); } catch { /* Use a fresh journal. */ }
   const journal = Journal.restore(raw);
   let hole = holes.find(item => item.id === journal.holeId);
-  let angle, power, club, guide, touchdown, rollout, landingSplash;
+  let angle, power, club, guide, touchdown, rollout, landingSplash, deckMotion;
   let backspin = false;
   let anim = null;
   let posting = false;
@@ -47,8 +47,46 @@
     const ball = anim?.ball;
     window.TL.draw(chart, hole, state, { ...stroke(), guide, touchdown: !anim && touchdown,
       rollout: !anim && rollout, landingSplash: !anim && landingSplash,
+      deckMotion: !anim && deckMotion,
       lastContact: !anim && journal.lastStroke?.contact, ball, trail: anim?.trail, impact: anim?.impact,
       moving: !!anim, level: ball?.level ?? state.level });
+  }
+  function deckAction(start, result) {
+    if (!(hole.beam || hole.tipDeck)) return;
+    const { state, events, deckMotion: motion } = result;
+    if (motion?.kind === 'tip') return 'tip';
+    if (motion) {
+      if (!motion.aboard) return motion.toLevel ? 'emptyUpper' : 'emptyLower';
+      if (!motion.toLevel) return 'rideLower';
+      return events.includes('beamRide') ? 'underBeam' : 'rideUpper';
+    }
+    if (events.includes('beamHit')) return 'strikeBeam';
+    if (state.qualified && !start.qualified) return 'green';
+    if (state.holed || start.qualified) return;
+    if (events.includes('splash')) {
+      if (hole.tipDeck && !start.tipped && Links.onDeck(hole, start)) return 'level';
+      return 'water';
+    }
+    if (Links.onDeck(hole, state)) {
+      if (!Links.onDeck(hole, start)) return 'board';
+      if (hole.tipDeck && !state.tipped) return 'level';
+    }
+  }
+  function deckRead(action, travel, penalty) {
+    const labels = {
+      tip:'Tips to the striped toe', emptyLower:'Empty deck to lower berth', emptyUpper:'Empty deck to upper berth',
+      underBeam:'Under beam to upper berth', rideUpper:'Ball rides to upper berth', rideLower:'Ball rides to lower berth',
+      strikeBeam:'Chip hits overhead beam', green:'Flag green · Cup opens', board:'Ball stays aboard',
+      level:'Deck stays level', water:'Into water'
+    };
+    if (!action) return '';
+    const parts = [];
+    if (penalty && Number.isFinite(travel)) parts.push('Penalty drop');
+    parts.push(labels[action]);
+    if (Number.isFinite(travel)) parts.push(yards(travel) + (action === 'tip' ? ' down deck' : ' by deck'));
+    else if (penalty && action !== 'water') parts.push('Water penalty');
+    else if (action === 'water') parts.push('One penalty stroke');
+    return parts.join(' · ');
   }
   function groundRead(preview) {
     if (!preview || club !== 'chip' || !(hole.slope || hole.spinGreen)) return '';
@@ -85,6 +123,7 @@
     guide = preview ? preview.frames.slice(0, 13) : [];
     touchdown = club !== 'putt' && preview?.impacts[0];
     rollout = preview?.rollout;
+    deckMotion = preview?.deckMotion;
     const lastImpact = preview?.impacts[preview.impacts.length - 1];
     landingSplash = !rollout && lastImpact?.kind === 'splash' ? lastImpact : null;
     let range = '';
@@ -93,14 +132,26 @@
     $('strength').value = range ? power + '% · ' + range : power + '%';
     $('carry-key').hidden = !touchdown;
     const ground = groundRead(preview);
+    const deck = preview && deckRead(deckAction(journal.lie, preview),
+      deckMotion?.aboard ? distance(deckMotion.from, deckMotion.to) : undefined, preview.events.includes('splash'));
+    $('deck-key').textContent = deck || '';
+    $('deck-key').hidden = !deck;
     $('carry-key').textContent = ground && touchdown ? '◎ ' + range + ' · ' + ground : '◎ First contact';
-    $('ground-read').value = ground;
-    $('ground-read').hidden = !ground;
+    $('ground-read').value = ground || deck || '';
+    $('ground-read').hidden = !(ground || deck);
     redraw();
   }
   function nextTarget() {
     const lie = journal.lie;
     if (lie.qualified) return cupPosition();
+    if (hole.beam) {
+      if (lie.rodeBeam && lie.level) {
+        if (Links.onDeck(hole, lie)) return cupPosition();
+        const low = center(hole.deck);
+        return {x:low.x + hole.deck.dx, y:low.y + hole.deck.dy};
+      }
+      return hole.paddle;
+    }
     if (hole.spinGreen) return onCatchGreen(lie) ? cupPosition() : center(hole.spinGreen);
     if (hole.splitLocks) {
       if (lie.splitStage < 2) return hole.splitLocks[lie.splitStage];
@@ -142,6 +193,7 @@
     angle = Math.atan2(target.y - journal.lie.y, target.x - journal.lie.x) * 180 / Math.PI;
     power = 54;
     club = hole.shallow && !journal.lie.strokes ? 'skip' :
+      (hole.beam && !journal.lie.qualified && journal.lie.level && (journal.lie.rodeBeam || Links.onDeck(hole, journal.lie))) ||
       hole.spinGreen || hole.reedRaft || (hole.tipDeck && !journal.lie.qualified && (!Links.onDeck(hole, journal.lie) || journal.lie.tipped)) || (hole.staircase && !journal.lie.qualified) ||
       (hole.crossCurrent && journal.lie.rangBuoy && !journal.lie.qualified) ? 'chip' : 'putt';
     backspin = false;
@@ -194,6 +246,7 @@
     const flag = Links.cupAt(hole, lie.level);
     $('flag-range').textContent = lie.holed ? '⚑ Holed' : '⚑ ' + yards(distance(lie, flag)) + ' to cup';
     $('carry-key').hidden = !!anim || !touchdown;
+    $('deck-key').hidden = !!anim || !$('deck-key').textContent;
     $('ground-read').hidden = !!anim || !$('ground-read').value;
     const record = !anim && journal.lastStroke;
     $('last-contact-key').hidden = !record?.contact;
@@ -202,6 +255,7 @@
       const parts = ['Last ' + record.club];
       if (record.firstKind) parts.push(surfaceName[record.firstKind] + ' at ' + yards(record.carry));
       if (Number.isFinite(record.roll)) parts.push(yards(record.roll) + ' rolled');
+      if (record.deckAction) parts.push(deckRead(record.deckAction, record.deckTravel, record.penalty));
       const surface = surfaceName[Links.surface(hole, lie, lie.level)];
       parts.push(lie.holed ? 'In the cup' : (record.penalty ? 'Penalty drop on ' : 'At rest on ') + surface);
       $('last-shot').textContent = parts.join(' · ');
@@ -238,7 +292,16 @@
         const returnToPaddle = lie.x >= hole.race.x + hole.race.w ? 'Chip back to the striped paddle on the west bank.' : 'Hit the striped paddle on the west bank.';
         $('brief').textContent = 'The tide already runs inland. ' + returnToPaddle + ' Drain the pond, then refill it to reverse the race yourself.';
       }
-      if (hole.beam && lie.rodeBeam && lie.level) $('brief').textContent = 'The raised deck has cleared the beam. Chip from its far berth and land on the green.';
+      if (hole.beam) {
+        const aboard = Links.onDeck(hole, lie);
+        if (lie.rodeBeam && lie.level) {
+          $('brief').textContent = aboard ? 'You rode under the beam. Chip from this raised deck onto the mill green.' :
+            'Chip back aboard the raised deck, then chip from it onto the mill green.';
+        } else if (lie.level) {
+          $('brief').textContent = aboard ? 'The approach is still sealed. Chip back to the west quay. Lower the deck with the paddle, then ride under the beam on a clean stroke.' :
+            'The lighter is at the upper berth. Strike the west paddle to bring it down, then ride beneath the beam.';
+        }
+      }
       if (hole.hoist && lie.level) $('brief').textContent = 'The cup arrived alongside on the last tide. Drain the pond with the paddle, then strike it again to power the hoist yourself.';
     }
     if (hole.reedRaft && lie.rodeRaft && !lie.qualified) {
@@ -364,6 +427,12 @@
     if (events.includes('raceReversed')) notes.push('The millrace now feeds the fairway.');
     if (events.includes('beamRide')) notes.push('Rode under the beam. Chip off the raised deck.');
     if (events.includes('beamHit')) notes.push('The low beam caught the chip.');
+    if (hole.beam && !journal.lie.qualified && journal.lie.level && journal.lie.rodeBeam && !Links.onDeck(hole, journal.lie)) {
+      notes.push('Chip back aboard the upper deck to play the approach.');
+    }
+    if (hole.beam && !journal.lie.qualified && journal.lie.level && journal.lie.rodeBeam && Links.onDeck(hole, journal.lie) && !events.includes('beamRide')) {
+      notes.push('From this deck, chip onto the mill green.');
+    }
     if (events.includes('deckLaunch') && journal.lie.qualified) notes.push('Landed from the raised deck. Cup open.');
     if (events.includes('hoistUp')) notes.push('The hoist brought the cup alongside.');
     if (events.includes('hoistDown')) notes.push('The cup has swung away from the quay.');
@@ -434,6 +503,9 @@
     const result = Links.shoot(hole, start, stroke());
     const contact = result.impacts[result.impacts.length - 1];
     const record = { club, penalty: result.state.strokes > start.strokes + 1 };
+    const action = deckAction(start, result);
+    if (action) record.deckAction = action;
+    if (result.deckMotion?.aboard) record.deckTravel = distance(result.deckMotion.from, result.deckMotion.to);
     if (contact) record.contact = { x: contact.x, y: contact.y, kind: contact.kind };
     const first = result.impacts[0];
     if (club === 'putt') record.roll = result.roll;

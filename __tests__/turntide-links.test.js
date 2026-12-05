@@ -351,6 +351,11 @@ test('a high chip catches the headstock and a chip back to the original shore ke
   const hole = mill[2];
   const beam = Links.shoot(hole, Links.start(hole), {club:'chip', angle:-24, power:100});
   expect(beam.events).toEqual(expect.arrayContaining(['beamHit','splash']));
+  const [strike, splash] = beam.impacts;
+  expect(strike.z).toBeGreaterThanOrEqual(hole.beam.height);
+  expect(beam.frames[strike.frameIndex]).toMatchObject({x:strike.x, y:strike.y, z:strike.z});
+  expect(splash).toMatchObject({kind:'splash', x:strike.x, y:strike.y});
+  expect(splash.frameIndex).toBeGreaterThan(strike.frameIndex);
   expect(beam.state).toMatchObject({...hole.tee, strokes:2, qualified:false});
   const back = Links.shoot(hole, {...Links.start(hole, 1), x:420, y:183, rodeBeam:true}, {club:'chip', angle:144, power:68});
   expect(back.events).toContain('land');
@@ -391,6 +396,18 @@ test.each([0, 1])('a successful cleat putt tips to the toe even at incoming leve
   expect(tip.deckMotion).toMatchObject({kind:'tip', fromLevel:level, toLevel:0, aboard:true, to:hole.tipDeck.runout});
   expect(tip.frames).toContainEqual(expect.objectContaining({...tip.deckMotion.from, deckTilt:0}));
   expect(tip.state).toMatchObject({...tip.deckMotion.to, tipped:true});
+});
+
+test('a penalty pickup can ride to the upper berth and keep the approach sealed', () => {
+  const hole = mill[2];
+  const aboard = play(hole, Links.start(hole), [['putt', -17, 20]]).current;
+  const missed = Links.shoot(hole, aboard, {club:'putt', angle:-132, power:16});
+  expect(missed.events).toEqual(expect.arrayContaining(['splash','ride']));
+  expect(missed.events).not.toContain('beamRide');
+  expect(missed.deckMotion).toMatchObject({from:{x:aboard.x, y:aboard.y}, aboard:true, toLevel:1});
+  expect(missed.state).toMatchObject({...missed.deckMotion.to, qualified:false, strokes:3});
+  const back = play(hole, missed.state, [['chip',157,43],['putt',19,7],['putt',96,1]]);
+  expect(back.current).toMatchObject({rodeBeam:true, level:1});
 });
 
 test('an eight-hole journal resumes Mill after each stroke and earns backspin on the original tees', () => {

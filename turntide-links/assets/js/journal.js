@@ -4,9 +4,15 @@
   const levelOf = value => value === 1 ? 1 : 0;
   const isDock = value => value === 'north' || value === 'south';
   const contactKinds = new Set(['turf','sand','quay','stone','deck','current','race','water','beam','bank','rail','splash','skipBounce','nest','cup']);
+  const deckActions = new Set(['tip','emptyLower','emptyUpper','underBeam','rideUpper','rideLower',
+    'strikeBeam','green','board','level','water']);
   function restoreStroke(stroke) {
     if (!stroke || !['putt', 'chip', 'skip'].includes(stroke.club)) return;
     const record = { club: stroke.club, penalty: stroke.penalty === true };
+    if (deckActions.has(stroke.deckAction)) {
+      record.deckAction = stroke.deckAction;
+      if (Number.isFinite(stroke.deckTravel) && stroke.deckTravel >= 0) record.deckTravel = stroke.deckTravel;
+    }
     if ((stroke.club === 'putt' || stroke.club === 'chip') && Number.isFinite(stroke.roll) && stroke.roll >= 0) record.roll = stroke.roll;
     const point = stroke.contact;
     if (point && contactKinds.has(point.kind) && Number.isFinite(point.x) && Number.isFinite(point.y)) {

@@ -266,6 +266,11 @@
         // A lofted ball strikes the overhead timber and drops. A putt fits below it.
         note('beamHit');
         impact('beam', z);
+        // Show the overhead strike and fall before a water impact at the same map point.
+        for (let i = 0; i < 14; i++) {
+          const fall = Math.max(0, (i - 4) / 9);
+          frame(state.x, state.y, z * (1 - fall * fall), state.level);
+        }
         flying = false;
         z = 0;
         touchdown = { x: state.x, y: state.y };

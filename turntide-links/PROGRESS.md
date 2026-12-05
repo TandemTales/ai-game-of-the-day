@@ -167,3 +167,7 @@ All 749 arcade tests passed in 32 suites, including 83 Turntide checks. Edge com
 Cloudflare’s dev preview matched gameplay commit `65e9801` across the two HTML pages, stylesheet and six scripts. Twelve hosted shots at 320 and 1440 pixels verified the Dune’s plain and checked finishes, the chute penalty, the checked catch, direct water and a holed chip. Their stroke receipts survived reload.
 
 Next work on the moving deck beneath the Tinwhistle beam and the tipping deck at Careening Yard. Make the ball’s clearance and the deck’s destination readable before committing a stroke. Human play, physical-device controls, listening, performance and overall AAA review remain open. The game stays active on dev. December 12 is the first Saturday meeting the nine-day release threshold.
+
+### December 4 Pacific · reading the moving decks
+
+Show where the deck and ball will settle at the Tinwhistle beam and Careening Yard. Check the forecast against actual strokes, including misses and resumed lies, then review both holes at phone and desktop sizes and replay the tour.

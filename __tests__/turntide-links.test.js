@@ -365,6 +365,34 @@ test('the hoist moves the actual cup and an inherited docked cup still needs pow
   expect(inherited.state).toMatchObject({qualified:false,holed:false});
 });
 
+test('the empty lighter follows the berth centers while a rider retains its position on deck', () => {
+  const hole = mill[2];
+  const tee = Links.start(hole, 1);
+  const empty = Links.shoot(hole, tee, {club:'putt', angle:-31, power:26});
+  expect(empty.deckMotion).toEqual({kind:'lift', fromLevel:1, toLevel:0, aboard:false,
+    from:{x:394, y:163}, to:{x:251, y:269}});
+  expect(empty.state).not.toMatchObject(empty.deckMotion.to);
+  const ride = Links.shoot(hole, empty.state, {club:'putt', angle:124, power:6});
+  expect(ride.events).toContain('beamRide');
+  expect(ride.deckMotion).toMatchObject({kind:'lift', fromLevel:0, toLevel:1, aboard:true});
+  expect(ride.state).toMatchObject(ride.deckMotion.to);
+  expect(ride.deckMotion.from.x + hole.deck.dx).toBeCloseTo(ride.state.x);
+  expect(ride.deckMotion.from.y + hole.deck.dy).toBeCloseTo(ride.state.y);
+  expect(ride.frames).toContainEqual(expect.objectContaining({...ride.deckMotion.from, z:0, level:0}));
+});
+
+test.each([0, 1])('a successful cleat putt tips to the toe even at incoming level %i', level => {
+  const hole = narrows[1];
+  const aboard = play(hole, Links.start(hole, level), routes.careen.slice(0, 1)).current;
+  const overshoot = Links.shoot(hole, aboard, {club:'putt', angle:12, power:75});
+  expect(overshoot.events).toContain('splash');
+  expect(overshoot.deckMotion).toBeUndefined();
+  const tip = Links.shoot(hole, aboard, {club:'putt', angle:12, power:7});
+  expect(tip.deckMotion).toMatchObject({kind:'tip', fromLevel:level, toLevel:0, aboard:true, to:hole.tipDeck.runout});
+  expect(tip.frames).toContainEqual(expect.objectContaining({...tip.deckMotion.from, deckTilt:0}));
+  expect(tip.state).toMatchObject({...tip.deckMotion.to, tipped:true});
+});
+
 test('an eight-hole journal resumes Mill after each stroke and earns backspin on the original tees', () => {
   // These cards and the last lie have the shape written by the eight-hole build.
   const cards = Object.fromEntries(holes.slice(0, 8).map(hole =>

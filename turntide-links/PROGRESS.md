@@ -171,3 +171,5 @@ Next work on the moving deck beneath the Tinwhistle beam and the tipping deck at
 ### December 4 Pacific · reading the moving decks
 
 Show where the deck and ball will settle at the Tinwhistle beam and Careening Yard. Check the forecast against actual strokes, including misses and resumed lies, then review both holes at phone and desktop sizes and replay the tour.
+
+The shot solver now returns the exact endpoints of a deck ride or tip. An empty lighter travels between berth centers, while an occupied one carries the ball at its own position on deck. The repair deck rolls to the striped toe from either incoming tide. The beam records the ball's height at collision. All 86 focused checks passed.

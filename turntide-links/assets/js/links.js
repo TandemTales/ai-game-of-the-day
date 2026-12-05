@@ -111,7 +111,11 @@
     const events = [];
     const impacts = [];
     // Keep the physical point even when the next displayed frame is a drop or a moving deck.
-    const impact = kind => impacts.push({ frameIndex: frames.length, x: state.x, y: state.y, kind });
+    const impact = (kind, z) => {
+      const point = { frameIndex: frames.length, x: state.x, y: state.y, kind };
+      if (z !== undefined) point.z = z;
+      impacts.push(point);
+    };
     let pendingCues = [];
     const note = cue => {
       if (!events.includes(cue)) events.push(cue);
@@ -159,6 +163,7 @@
     let flying = chip || skip;
     let touchdown = null;
     let rollout;
+    let deckMotion;
     let roll = 0;
     let flightStart = 0;
     let airTime = (skip ? 0.36 : 0.78) * Math.sqrt(power);
@@ -260,10 +265,10 @@
       if (flying && hole.beam && inside(state, hole.beam) && z >= hole.beam.height) {
         // A lofted ball strikes the overhead timber and drops. A putt fits below it.
         note('beamHit');
+        impact('beam', z);
         flying = false;
         z = 0;
         touchdown = { x: state.x, y: state.y };
-        impact('beam');
         vx *= 0.12;
         vy *= 0.12;
       } else if (flying && phase === 1) {
@@ -512,6 +517,10 @@
     }
     if (dryingCleat && !lost && onDeck(hole, state)) {
       const toe = hole.tipDeck.runout;
+      deckMotion = {
+        kind: 'tip', fromLevel: state.level, toLevel: 0, aboard: true,
+        from: { x: state.x, y: state.y }, to: { x: toe.x, y: toe.y }
+      };
       note('deckTip');
       for (let i = 0; i <= 36; i++) {
         const t = i / 36;
@@ -565,6 +574,14 @@
       if (aboard) note('ride');
       const dx = aboard ? (newLevel - oldLevel) * deck.dx : 0;
       const dy = aboard ? (newLevel - oldLevel) * deck.dy : 0;
+      if (hole.beam && deck) {
+        // A recovered ball can ride after a splash. An empty deck travels between its berth centers.
+        const from = aboard ? { x: state.x, y: state.y } : { x: deck.x + deck.w / 2, y: deck.y + deck.h / 2 };
+        deckMotion = {
+          kind: 'lift', fromLevel: oldLevel, toLevel: newLevel, aboard, from,
+          to: { x: from.x + (newLevel - oldLevel) * deck.dx, y: from.y + (newLevel - oldLevel) * deck.dy }
+        };
+      }
       for (let i = 0; i <= 30; i++) {
         const t = i / 30;
         const moving = { x: state.x + dx * t, y: state.y + dy * t };
@@ -608,7 +625,7 @@
       }
     }
     frame(state.x, state.y, 0, state.level);
-    return { state, frames, events, touchdown, impacts, flatPuttRange, roll, rollout };
+    return { state, frames, events, touchdown, impacts, flatPuttRange, roll, rollout, deckMotion };
   }
 
   TL.Links = { start, shoot, points, cupAt, canSkip, onDeck, onBellBerth, surface };

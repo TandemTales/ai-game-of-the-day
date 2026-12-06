@@ -187,3 +187,7 @@ The final Edge tour filed all twenty stamps, reached both ferry endings and subm
 All 753 arcade tests passed across 32 suites, including 87 Turntide checks. The Edge tour reported no console warnings, errors or horizontal overflow.
 
 Next review how players read water depth on The Sounding Stones and Ternhook Cut. Check whether the submerged stone lane, skippable shallows and deep water can be distinguished while aiming at 320 pixels. Human play, physical devices, listening, performance and overall AAA review remain open. December 12 is the first Saturday that qualifies for the scheduled release.
+
+### December 5 Pacific · reading the water at Glassbird Flats
+
+Trace the playable stone lane on The Sounding Stones and the first and second water contacts at Ternhook Cut. Improve the chart and stroke guidance where the player cannot anticipate a crossing or a splash. Check both tides, phone and desktop shots, saved lies and the full tour on dev.

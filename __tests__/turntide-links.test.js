@@ -128,6 +128,22 @@ describe('shot distances and contacts', () => {
     expect(holed.rollout.points.at(-1)).toEqual(hole.cup);
     expect(Links.shoot(hole, tee, {club:'putt', angle:0, power:32}).rollout).toBeUndefined();
   });
+  test('a skip can touch the far green before its penalty and keep that second touch on reload', () => {
+    const hole = holes[13], tee = Links.start(hole);
+    const result = Links.shoot(hole, tee, {club:'skip', angle:-10, power:77});
+    expect(result.impacts.map(point => point.kind)).toEqual(['skipBounce','turf','splash']);
+    expect(result.state).toMatchObject({...hole.tee, qualified:false, strokes:2});
+    const [first, landing, splash] = result.impacts;
+    const journal = Journal.restore(null);
+    for (const earlier of holes.slice(0, 13)) journal.cards[earlier.id] = {points:1250, leastStrokes:earlier.par, stamp:true};
+    Journal.enter(journal, 14);
+    const record = {club:'skip', penalty:true, firstKind:first.kind, carry:Math.hypot(first.x-tee.x,first.y-tee.y),
+      secondTouch:{x:landing.x,y:landing.y,kind:landing.kind}, contact:{x:splash.x,y:splash.y,kind:splash.kind}};
+    Journal.settle(journal, hole, result.state, record);
+    expect(Journal.restore(JSON.parse(JSON.stringify(journal))).lastStroke).toEqual(record);
+    delete journal.lastStroke.secondTouch;
+    expect(Journal.restore(journal).lastStroke).toEqual(journal.lastStroke);
+  });
   test('the last stroke survives a settled reload and clears when taking a new tee', () => {
     const journal = Journal.restore(null);
     const tee = journal.lie;

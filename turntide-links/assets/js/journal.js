@@ -6,6 +6,12 @@
   const contactKinds = new Set(['turf','sand','quay','stone','deck','current','race','water','beam','bank','rail','splash','skipBounce','nest','cup']);
   const deckActions = new Set(['tip','emptyLower','emptyUpper','underBeam','rideUpper','rideLower',
     'strikeBeam','green','board','level','water']);
+  const flatsRoutes = new Set(['paddle','causewayCross','skipAcross','dogleg']);
+  function savedContact(point) {
+    if (point && contactKinds.has(point.kind) && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+      return { x:point.x, y:point.y, kind:point.kind };
+    }
+  }
   function restoreStroke(stroke) {
     if (!stroke || !['putt', 'chip', 'skip'].includes(stroke.club)) return;
     const record = { club: stroke.club, penalty: stroke.penalty === true };
@@ -14,14 +20,17 @@
       if (Number.isFinite(stroke.deckTravel) && stroke.deckTravel >= 0) record.deckTravel = stroke.deckTravel;
     }
     if ((stroke.club === 'putt' || stroke.club === 'chip') && Number.isFinite(stroke.roll) && stroke.roll >= 0) record.roll = stroke.roll;
-    const point = stroke.contact;
-    if (point && contactKinds.has(point.kind) && Number.isFinite(point.x) && Number.isFinite(point.y)) {
-      record.contact = { x: point.x, y: point.y, kind: point.kind };
-    }
+    const point = savedContact(stroke.contact);
+    if (point) record.contact = point;
     if (contactKinds.has(stroke.firstKind) && Number.isFinite(stroke.carry) && stroke.carry >= 0) {
       record.firstKind = stroke.firstKind;
       record.carry = stroke.carry;
+      if (stroke.firstKind === 'skipBounce') {
+        const second = savedContact(stroke.secondTouch);
+        if (second) record.secondTouch = second;
+      }
     }
+    if (flatsRoutes.has(stroke.flatsRoute)) record.flatsRoute = stroke.flatsRoute;
     return record;
   }
   const newJournal = () => ({

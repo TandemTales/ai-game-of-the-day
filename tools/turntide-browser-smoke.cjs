@@ -77,6 +77,21 @@ async function playStroke(page, route, touch, options = {}) {
   await page.waitForFunction(() => !document.getElementById('strike').disabled || !document.getElementById('result-panel').hidden);
   return saved(page);
 }
+async function checkFlatsForecast(page, tee, route, expected, outcome) {
+  await page.evaluate(data => localStorage.setItem('turntide-links-tour-v1', JSON.stringify(data)), tee);
+  await page.reload();
+  await aimStroke(page, route, true);
+  const forecast = await page.locator('#ground-read').textContent();
+  assert.match(forecast, expected);
+  const journal = await playStroke(page, route, true);
+  assert.equal(journal.lastStroke.penalty, outcome.penalty);
+  assert.equal(journal.lie.qualified, outcome.open);
+  const receipt = await page.locator('#last-shot').textContent();
+  assert(receipt.includes(forecast), receipt);
+  await page.reload();
+  assert.equal(await page.locator('#last-shot').textContent(), receipt);
+  return journal;
+}
 async function run() {
   fs.mkdirSync(out, { recursive: true });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -381,6 +396,25 @@ async function run() {
       assert.equal(tee.holeId, id);
       assert.equal(await page.locator('#skip').isVisible(), id >= 14);
       fs.writeFileSync(path.join(out, 'tee-' + id + '.json'), JSON.stringify(tee));
+      if (id === 13 || id === 14) {
+        const clean = {penalty:false, open:false}, wet = {penalty:true, open:false};
+        if (id === 13) {
+          const aligned = await checkFlatsForecast(page, tee, route[0], /West bank/, clean);
+          const partial = await checkFlatsForecast(page, aligned, ['putt',0,30], /Partway across/, clean);
+          await checkFlatsForecast(page, partial, ['putt',0,54], /Stone crossing/, {penalty:false, open:true});
+          await checkFlatsForecast(page, tee, ['chip',0,94], /West entry needed/, clean);
+          assert.match(await page.locator('#brief').textContent(), /west bank with a chip/);
+          assert.equal(await page.locator('#chip').getAttribute('aria-pressed'), 'true');
+        } else {
+          await checkFlatsForecast(page, tee, ['skip',0,65], /Second touch sinks in the shallows/, wet);
+          assert.equal(await page.locator('#skip').getAttribute('aria-pressed'), 'true');
+          await checkFlatsForecast(page, tee, ['skip',-10,77], /far green · Rolls into deep water/, wet);
+          await checkFlatsForecast(page, tee, ['skip',11,87], /Second touch on turf · Cup sealed/, clean);
+          await checkFlatsForecast(page, tee, route[0], /Second touch on far green · Skip across/, {penalty:false, open:true});
+        }
+        await page.evaluate(data => localStorage.setItem('turntide-links-tour-v1', JSON.stringify(data)), tee);
+        await page.reload();
+      }
       for (const [width,height] of sizes) {
         await page.setViewportSize({width,height});
         await page.evaluate(() => window.scrollTo(0,0));

@@ -191,3 +191,5 @@ Next review how players read water depth on The Sounding Stones and Ternhook Cut
 ### December 5 Pacific · reading the water at Glassbird Flats
 
 Trace the playable stone lane on The Sounding Stones and the first and second water contacts at Ternhook Cut. Improve the chart and stroke guidance where the player cannot anticipate a crossing or a splash. Check both tides, phone and desktop shots, saved lies and the full tour on dev.
+
+On The Sounding Stones, a putt entering from the west can finish the crossing in a second stroke. A chip landing on the same stones still needs a west entry. The forecast, receipt and next aim now distinguish these lies at either tide. A keeper on the far bank with a sealed cup gets a return chip. Ternhook now reports where a skip bounces, where it lands next and whether it subsequently rolls off the green. The second touch survives a saved-game reload. A miss back on the tee restores the skip iron. A ball on the eastern bend gets a putt to the corner before the turn west through the dry passage.

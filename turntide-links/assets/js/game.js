@@ -14,7 +14,7 @@
   try { raw = JSON.parse(localStorage.getItem(saveKey)); } catch { /* Use a fresh journal. */ }
   const journal = Journal.restore(raw);
   let hole = holes.find(item => item.id === journal.holeId);
-  let angle, power, club, guide, touchdown, rollout, landingSplash, deckMotion;
+  let angle, power, club, guide, touchdown, rollout, landingSplash, waterLanding, deckMotion;
   let backspin = false;
   let anim = null;
   let posting = false;
@@ -32,6 +32,20 @@
   function cupPosition() { return hole.hoist ? Links.cupAt(hole, journal.lie.level) : hole.cup; }
   const berthName = dock => dock === 'south' ? 'Fishmarket Steps' : 'Lantern Dock';
   const center = box => ({x:box.x + box.w / 2, y:box.y + box.h / 2});
+  const within = (p, box) => p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h;
+  function onFarStoneBank(lie) {
+    const lane = hole.causeway?.lanes[lie.level];
+    return lane && lie.x > lane.x + lane.w;
+  }
+  function atSkipApproach(lie) {
+    return hole.shallow && lie.x < hole.shallow.x && lie.y >= hole.shallow.y && lie.y <= hole.shallow.y + hole.shallow.h;
+  }
+  function needsDryTurn(lie) {
+    return hole.doglegElbow && within(lie, hole.doglegElbow) && lie.y < hole.doglegGate.y && !within(lie, hole.farGreen);
+  }
+  function returnFromTernGreen(lie) {
+    return hole.doglegGate && lie.x >= hole.farGreen.x && lie.y < hole.doglegGate.y && !needsDryTurn(lie);
+  }
   function onCatchGreen(point) {
     const green = hole.spinGreen;
     return green && point.x >= green.x && point.x <= green.x + green.w && point.y >= green.y && point.y <= green.y + green.h;
@@ -46,7 +60,7 @@
     const state = anim ? anim.start : journal.lie;
     const ball = anim?.ball;
     window.TL.draw(chart, hole, state, { ...stroke(), guide, touchdown: !anim && touchdown,
-      rollout: !anim && rollout, landingSplash: !anim && landingSplash,
+      rollout: !anim && rollout, landingSplash: !anim && landingSplash, waterLanding: !anim && waterLanding,
       deckMotion: !anim && deckMotion,
       lastContact: !anim && journal.lastStroke?.contact, ball, trail: anim?.trail, impact: anim?.impact,
       moving: !!anim, level: ball?.level ?? state.level });
@@ -106,6 +120,53 @@
     }
     return travel + ' to ' + surfaceName[run.endKind] + (run.downhill ? ' · slope falls right' : '');
   }
+  function flatsRead(lie, record) {
+    if (!hole.causeway && !hole.shallow) return '';
+    const parts = [];
+    const splash = record.contact?.kind === 'splash' && record.contact;
+    if (record.flatsRoute === 'paddle') parts.push(lie.level ? 'North lane opens' : 'South lane opens');
+    if (record.firstKind === 'skipBounce' && !record.secondTouch) return ''; // Earlier journals kept only first and final contact.
+    if (hole.shallow && record.secondTouch) {
+      const landing = record.secondTouch;
+      if (landing.kind === 'splash') {
+        const depth = within(landing, hole.shallow) ? 'the shallows' : 'deep water';
+        parts.push('Second touch sinks in ' + depth);
+      } else {
+        parts.push(within(landing, hole.farGreen) ? 'Second touch on far green' : 'Second touch on ' + surfaceName[landing.kind]);
+      }
+    }
+    if (splash && record.secondTouch?.kind !== 'splash') {
+      const depth = hole.shallow && within(splash, hole.shallow) ? 'shallow water' : 'deep water';
+      const rolled = record.club === 'putt' || (record.firstKind && record.firstKind !== 'splash');
+      parts.push((rolled ? 'Rolls into ' : 'Lands in ') + depth);
+    }
+    if (splash) return parts.join(' · ');
+    if (lie.qualified) {
+      if (record.flatsRoute === 'causewayCross') parts.push('Stone crossing · Cup open');
+      if (record.flatsRoute === 'skipAcross') parts.push('Skip across · Cup open');
+      if (record.flatsRoute === 'dogleg') parts.push('Dry gate crossed · Cup open');
+    } else if (hole.causeway) {
+      const lane = hole.causeway.lanes[lie.level];
+      if (lie.onCauseway && within(lie, lane)) parts.push('Partway across · Putt east');
+      else if (within(lie, lane) || lie.x >= lane.x + lane.w) parts.push('Cup sealed · West entry needed');
+      else if (!parts.length) parts.push('West bank · Line up with the ' + (lie.level ? 'north' : 'south') + ' lane');
+    } else if (record.secondTouch || lie.x >= hole.doglegGate.x + hole.doglegGate.w) {
+      parts.push('Cup sealed · Dry gate needs a putt from the west');
+    }
+    return parts.join(' · ');
+  }
+  function flatsRecord(result) {
+    if (!(hole.causeway || hole.shallow)) return {};
+    const record = {};
+    const route = result.events.find(event => ['paddle','causewayCross','skipAcross','dogleg'].includes(event));
+    if (route) record.flatsRoute = route;
+    const [first, second] = result.impacts;
+    if (hole.shallow && first?.kind === 'skipBounce' && second) {
+      const {x, y, kind} = second;
+      record.secondTouch = {x, y, kind};
+    }
+    return record;
+  }
   function updateAim() {
     angle = (angle % 360 + 360) % 360;
     $('bearing').value = Math.round(angle) + '°';
@@ -126,19 +187,24 @@
     deckMotion = preview?.deckMotion;
     const lastImpact = preview?.impacts[preview.impacts.length - 1];
     landingSplash = !rollout && lastImpact?.kind === 'splash' ? lastImpact : null;
+    const flats = preview && flatsRecord(preview);
+    waterLanding = flats?.secondTouch;
     let range = '';
     if (preview && club === 'putt') range = yards(preview.flatPuttRange) + ' on flat turf';
     else if (touchdown) range = yards(distance(journal.lie, touchdown)) + ' to ' + surfaceName[touchdown.kind];
     $('strength').value = range ? power + '% · ' + range : power + '%';
     $('carry-key').hidden = !touchdown;
+    const water = preview && flatsRead(preview.state, {
+      ...flats, contact:lastImpact, firstKind:touchdown?.kind, club
+    });
     const ground = groundRead(preview);
     const deck = preview && deckRead(deckAction(journal.lie, preview),
       deckMotion?.aboard ? distance(deckMotion.from, deckMotion.to) : undefined, preview.events.includes('splash'));
-    $('deck-key').textContent = deck || '';
-    $('deck-key').hidden = !deck;
-    $('carry-key').textContent = ground && touchdown ? '◎ ' + range + ' · ' + ground : '◎ First contact';
-    $('ground-read').value = ground || deck || '';
-    $('ground-read').hidden = !(ground || deck);
+    $('deck-key').textContent = deck || (!touchdown && water) || '';
+    $('deck-key').hidden = !$('deck-key').textContent;
+    $('carry-key').textContent = touchdown && (ground || water) ? '◎ ' + range + ' · ' + (ground || water) : '◎ First contact';
+    $('ground-read').value = ground || deck || water || '';
+    $('ground-read').hidden = !$('ground-read').value;
     redraw();
   }
   function nextTarget() {
@@ -173,10 +239,16 @@
     if (hole.causeway) {
       const lane = hole.causeway.lanes[lie.level];
       const y = lane.y + lane.h / 2;
-      return { x: Math.abs(lie.y - y) > lane.h / 2 ? lane.x - 52 : lane.x + lane.w + 18, y };
+      const needsEntry = lie.x >= lane.x && !lie.onCauseway;
+      return { x: needsEntry || Math.abs(lie.y - y) > lane.h / 2 ? lane.x - 52 : lane.x + lane.w + 18, y };
     }
-    if (hole.shallow && lie.x < hole.shallow.x && lie.y <= hole.shallow.y + hole.shallow.h) {
+    if (atSkipApproach(lie)) {
       return {x:hole.shallow.x + hole.shallow.w / 2, y:hole.tee.y};
+    }
+    if (hole.doglegGate) {
+      const gate = hole.doglegGate;
+      if (needsDryTurn(lie)) return {x:center(hole.doglegElbow).x, y:center(gate).y};
+      return {x:gate.x + (lie.x >= gate.x ? -24 : gate.w + 24), y:gate.y + gate.h / 2};
     }
     if (hole.reedRaft && !(lie.rodeRaft && Links.onDeck(hole, lie))) {
       const d = hole.deck;
@@ -187,15 +259,20 @@
     }
     return cupPosition();
   }
+  function flatsClub(lie) {
+    if (lie.qualified) return;
+    if (atSkipApproach(lie)) return 'skip';
+    if (onFarStoneBank(lie) || returnFromTernGreen(lie)) return 'chip';
+    if (hole.causeway || hole.doglegGate) return 'putt';
+  }
   function prepare() {
     const target = hole.id === 1 && !journal.lie.qualified ? {x:298, y:106} :
       hole.id === 3 && !journal.lie.qualified ? hole.paddle : nextTarget();
     angle = Math.atan2(target.y - journal.lie.y, target.x - journal.lie.x) * 180 / Math.PI;
     power = 54;
-    club = hole.shallow && !journal.lie.strokes ? 'skip' :
-      (hole.beam && !journal.lie.qualified && journal.lie.level && (journal.lie.rodeBeam || Links.onDeck(hole, journal.lie))) ||
+    club = flatsClub(journal.lie) || ((hole.beam && !journal.lie.qualified && journal.lie.level && (journal.lie.rodeBeam || Links.onDeck(hole, journal.lie))) ||
       hole.spinGreen || hole.reedRaft || (hole.tipDeck && !journal.lie.qualified && (!Links.onDeck(hole, journal.lie) || journal.lie.tipped)) || (hole.staircase && !journal.lie.qualified) ||
-      (hole.crossCurrent && journal.lie.rangBuoy && !journal.lie.qualified) ? 'chip' : 'putt';
+      (hole.crossCurrent && journal.lie.rangBuoy && !journal.lie.qualified) ? 'chip' : 'putt');
     backspin = false;
     readout = !journal.lie.qualified && onCatchGreen(journal.lie) ? catchRecovery : 'Tap or drag on the chart to aim.';
     updateAim();
@@ -256,6 +333,8 @@
       if (record.firstKind) parts.push(surfaceName[record.firstKind] + ' at ' + yards(record.carry));
       if (Number.isFinite(record.roll)) parts.push(yards(record.roll) + ' rolled');
       if (record.deckAction) parts.push(deckRead(record.deckAction, record.deckTravel, record.penalty));
+      const water = flatsRead(lie, record);
+      if (water) parts.push(water);
       const surface = surfaceName[Links.surface(hole, lie, lie.level)];
       parts.push(lie.holed ? 'In the cup' : (record.penalty ? 'Penalty drop on ' : 'At rest on ') + surface);
       $('last-shot').textContent = parts.join(' · ');
@@ -307,6 +386,21 @@
     if (hole.reedRaft && lie.rodeRaft && !lie.qualified) {
       $('brief').textContent = Links.onDeck(hole, lie) ? 'From the reed raft, chip onto the flag green. Keep the flight clear of the nesting ropes.' :
         'The raft has drifted away. Chip back onto the lashed reeds, then play from the raft to the flag green.';
+    }
+    if (hole.causeway && !lie.qualified) {
+      const lane = hole.causeway.lanes[lie.level];
+      const side = lie.level ? 'north' : 'south';
+      if (lie.onCauseway && within(lie, lane)) $('brief').textContent = 'Your crossing counts from here. Putt east along the ' + side + ' stones onto the far bank to open the cup.';
+      else if (onFarStoneBank(lie)) $('brief').textContent = 'Return to the west bank with a chip across the water. Then putt east along the ' + side + ' stones to open the cup.';
+      else if (within(lie, lane)) $('brief').textContent = 'Putt west along these stones to the bank. Then enter the ' + side + ' lane with a putt from the west and roll across to open the cup.';
+      else $('brief').textContent = 'Line up west of the ' + side + ' stones and putt east along them. You can stop on the lane and finish with a second putt. The west paddle swaps the two lanes.';
+    }
+    if (hole.doglegGate && !lie.qualified && lie.y >= hole.doglegGate.y && lie.x < hole.doglegGate.x) {
+      $('brief').textContent = 'Putt east through the striped gate on this dry bend to open the cup.';
+    } else if (hole.doglegGate && !lie.qualified && lie.x >= hole.doglegGate.x) {
+      $('brief').textContent = needsDryTurn(lie) ? 'Putt down to the corner of the dry bend. From the corner, play west past the striped gate and then putt east through it.' :
+        returnFromTernGreen(lie) ? 'Cup sealed. Chip to the west side of the striped gate on the southern bend, then putt east through it.' :
+        'Cup sealed. Follow the southern bend to the west side of the striped gate, then putt east through it.';
     }
     if (hole.crossCurrent && lie.rangBuoy && !lie.qualified) {
       $('brief').textContent = Links.onBellBerth(hole, lie) ? 'The bell has rung. Chip from its stone berth to the lee green around the southwest flag.' :
@@ -446,9 +540,9 @@
     if (events.includes('splash') && !events.includes('nest')) {
       let miss = events.includes('chute') ? 'Into the spillway.' : 'Water.';
       if (events.includes('skipBounce') && hole.shallow) {
-        const splash = animation.result.frames.find(frame => frame.cues?.includes('splash'));
-        miss = splash && splash.x >= hole.shallow.x && splash.x < hole.farGreen.x &&
-          splash.y >= hole.shallow.y && splash.y <= hole.shallow.y + hole.shallow.h
+        const second = journal.lastStroke?.secondTouch;
+        miss = second && second.kind !== 'splash' ? 'The skip landed on shore and rolled back into water. Leave room for the roll.' :
+          second && within(second, hole.shallow)
           ? 'The second contact fell short of shore. Add power or take the dry bend.'
           : 'The skip missed the far green. Aim across the pale pool or take the dry bend.';
       }
@@ -465,6 +559,7 @@
     readout = notes.join(' ') || (journal.lie.qualified ? 'Cup open. Play to the flag.' :
       'Cup sealed. ' + hole.requirement + (hole.island === 'Homecoming Narrows' ? '.' : ' needed.'));
     const target = nextTarget();
+    club = flatsClub(journal.lie) || club;
     if (!journal.lie.holed) angle = Math.atan2(target.y - journal.lie.y, target.x - journal.lie.x) * 180 / Math.PI;
     updateAim();
     refresh();
@@ -502,7 +597,7 @@
     const start = journal.lie;
     const result = Links.shoot(hole, start, stroke());
     const contact = result.impacts[result.impacts.length - 1];
-    const record = { club, penalty: result.state.strokes > start.strokes + 1 };
+    const record = { club, penalty: result.state.strokes > start.strokes + 1, ...flatsRecord(result) };
     const action = deckAction(start, result);
     if (action) record.deckAction = action;
     if (result.deckMotion?.aboard) record.deckTravel = distance(result.deckMotion.from, result.deckMotion.to);

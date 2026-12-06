@@ -5,6 +5,7 @@
   const ground = (x, y, w, h, kind = 'turf') => ({ x, y, w, h, kind });
   const rail = (x, y, w, h, kind, height) => ({ x, y, w, h, kind, height });
   const ternGreen = ground(384, 180, 213, 104);
+  const ternElbow = ground(385, 249, 70, 94);
   const wardenGreen = ground(471, 148, 158, 84);
   const leeGreen = ground(144, 297, 170, 65);
   const bellBerth = ground(446, 111, 67, 68, 'quay');
@@ -152,9 +153,9 @@
       requirement: 'Skip the pool or putt around the dogleg',
       hint: 'Try the boatman’s skip iron. Bounce a low shot on the pale shallows and land on the far green. For a dry passage, putt through the striped gate on the long southern bend.',
       land: [ground(62, 185, 190, 99), ground(132, 263, 92, 89), ground(188, 309, 239, 49),
-        ground(385, 249, 70, 94), ternGreen, ground(541, 175, 87, 63), ground(508, 267, 63, 32, 'sand')],
+        ternElbow, ternGreen, ground(541, 175, 87, 63), ground(508, 267, 63, 32, 'sand')],
       rails: [], shallow: ground(252, 191, 132, 95), farGreen: ternGreen,
-      doglegGate: ground(303, 309, 27, 49)
+      doglegGate: ground(303, 309, 27, 49), doglegElbow: ternElbow
     },
     {
       id: 15, island: 'Glassbird Flats', name: 'Warden’s Raft', par: 5,

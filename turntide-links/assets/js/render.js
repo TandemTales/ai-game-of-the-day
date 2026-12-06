@@ -1291,12 +1291,12 @@
         if(raised) {
           const toward=y<r.y+r.h/2?1:-1;
           for(const x of [r.x+r.w*.32,r.x+r.w*.67]) {
-            line(ctx,'#566f68',[x-6,y+toward,x+2,y+toward*4,x-6,y+toward*7],2.6);
+            line(ctx,'#566f68',[x-5,y+toward*4,x+5,y+toward*4],2.6);
           }
         }
       }
       const sign=index===0?1:-1, edge=index===0?r.y+r.h:r.y;
-      soundingPlate(ctx,r.x+r.w/2,edge,sign,raised?'Putt east':'Deep',scale,!raised,contacts);
+      soundingPlate(ctx,r.x+r.w/2,edge,sign,raised?'Open lane':'Deep',scale,!raised,contacts);
     }
   }
 

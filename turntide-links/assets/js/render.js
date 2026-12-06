@@ -1239,46 +1239,93 @@
     if(raised) polygon(ctx,'#d36748',[x-4,y-height,x,y-height-5,x+4,y-height],'#654a40');
   }
 
-  function soundingStones(ctx,lanes,level) {
+  function soundingPlate(ctx,anchorX,anchorY,side,label,scale,deep,contacts) {
+    ctx.save();ctx.font='bold 12px Georgia, serif';
+    const w=ctx.measureText(label).width/2+7;
+    const y=anchorY+side*(6+10*scale);
+    // The plaque sits outside the playing surface. Slide it along its edge
+    // when a direct splash, the ball or a carried landing would cover the type.
+    const positions=[anchorX,anchorX+(w+13)*scale,anchorX-(w+13)*scale];
+    const x=positions.find(cx=>contacts.every(p=>!p || Math.abs(p.y-y)>20*scale ||
+      Math.abs(p.x-cx)>(w+10)*scale));
+    if(x===undefined) {ctx.restore();return;}
+    line(ctx,'#dae3cd',[anchorX,anchorY,x,y],3*scale);
+    line(ctx,'#375b5d',[anchorX,anchorY,x,y],1.2*scale);
+    ctx.translate(x,y);ctx.scale(scale,scale);ctx.textAlign='center';ctx.textBaseline='middle';
+    const face=deep?'#294e59':'#fff1c9', edge=deep?'#d7e2d3':'#365951';
+    polygon(ctx,face,[-w+3,-9,w-3,-9,w,-6,w,6,w-3,9,-w+3,9,-w,6,-w,-6],edge,1.3);
+    ctx.fillStyle=edge;ctx.fillText(label,0,.8);ctx.restore();
+  }
+
+  function soundingStones(ctx,lanes,level,scale,contacts) {
     for (const [index,r] of lanes.entries()) {
       const exposure=index===0?1-level:level;
       const raised=exposure>=.5;
       ctx.save();ctx.clip(rects([r]));
-      ctx.fillStyle='#537b84';ctx.fillRect(r.x,r.y,r.w,r.h);
-      ctx.globalAlpha=.13+.77*exposure;
-      ctx.fillStyle='#87968c';ctx.fillRect(r.x,r.y,r.w,r.h);
-      for(let j=0;j<3;j++) {
-        const y=r.y+j*r.h/3;
-        for(let x=r.x-(j%2)*12;x<r.x+r.w;x+=26) {
-          polygon(ctx,'#bfc6af',[x+1,y+2,x+22,y+1,x+25,y+6,x+23,y+12,x+2,y+11],'#6c807a');
-          line(ctx,'#dedfc2',[x+3,y+3,x+20,y+2],1.2);
+      const depth=ctx.createLinearGradient(0,r.y,0,r.y+r.h);
+      depth.addColorStop(0,'#547b84');depth.addColorStop(.55,'#3a6372');depth.addColorStop(1,'#587e88');
+      wash(ctx,rects([r]),depth);
+      ctx.save();ctx.globalAlpha=.08+.92*exposure;
+      for(let j=0;j<2;j++) {
+        const y=r.y+j*20;
+        for(let x=r.x-(j%2)*18;x<r.x+r.w;x+=39) {
+          const v=Math.floor((x-r.x+90)/39)%3;
+          polygon(ctx,'#647775',[x+1,y+5,x+36,y+3,x+37,y+16,x+32,y+20,x+4,y+19]);
+          polygon(ctx,['#d3ccaa','#c8c8a9','#e0d5ad'][v],
+            [x+2,y+4,x+9,y+1,x+33,y+2,x+37,y+6,x+34,y+15,x+5,y+16,x+1,y+12],'#788c7e',1);
+          line(ctx,'#f2e8c2',[x+3,y+5,x+10,y+2,x+30,y+3],1.8);
+          if(v===1) line(ctx,'#9da78e',[x+28,y+3,x+23,y+6,x+21,y+7],1);
         }
       }
       ctx.restore();
-      for (const y of [r.y+1,r.y+r.h-1]) {
-        line(ctx,raised?'#d6e2ca':'#96b6b866',[r.x,y,r.x+r.w,y],raised?1.7:1,[9,5]);
-        for(const x of [r.x+8,r.x+r.w*.52,r.x+r.w-8]) depthPole(ctx,x,y,raised);
+      // Water glints cross the drowned masonry uninterrupted. Only the short
+      // broken glints between stones remain as the lane comes into reach.
+      ctx.globalAlpha=1-exposure*.76;
+      for(let i=0;i<14;i++) {
+        const x=r.x+(i*59)%Math.floor(r.w), y=r.y+4+(i*23)%31;
+        line(ctx,'#a7c4c4',[x-5,y+1,x+2,y-1,x+8,y,x+13,y],1.5);
       }
+      ctx.restore();
+      for (const y of [r.y+1,r.y+r.h-1]) {
+        for(const x of [r.x+8,r.x+r.w-8]) depthPole(ctx,x,y,raised);
+        if(raised) {
+          const toward=y<r.y+r.h/2?1:-1;
+          for(const x of [r.x+r.w*.32,r.x+r.w*.67]) {
+            line(ctx,'#566f68',[x-6,y+toward,x+2,y+toward*4,x-6,y+toward*7],2.6);
+          }
+        }
+      }
+      const sign=index===0?1:-1, edge=index===0?r.y+r.h:r.y;
+      soundingPlate(ctx,r.x+r.w/2,edge,sign,raised?'Putt east':'Deep',scale,!raised,contacts);
     }
   }
 
   function ternhookCut(ctx,hole) {
     const s=hole.shallow;
     const glow=ctx.createLinearGradient(s.x,s.y,s.x+s.w,s.y+s.h);
-    glow.addColorStop(0,'#8fb5b4');glow.addColorStop(.48,'#add0c2');glow.addColorStop(1,'#81ada9');
+    glow.addColorStop(0,'#a6c4af');glow.addColorStop(.52,'#dfd7ac');glow.addColorStop(1,'#92bdb0');
     wash(ctx,rects([s]),glow);
     ctx.save();ctx.clip(rects([s]));
-    for(let j=0;j<13;j++) {
-      const pts=[];
-      for(let i=-2;i<=s.w+3;i+=4) pts.push(s.x+i,s.y+j*9+2.6*Math.sin(i*.1+j*.7));
-      line(ctx,j%3?'#d8e2c788':'#698e8b88',pts,j%3?1:1.3);
+    for(let j=-1;j<9;j++) {
+      const crest=[],shadow=[];
+      for(let i=-5;i<=s.w+6;i+=5) {
+        const x=s.x+i,y=s.y+j*15+6*Math.sin(i*.047+j*.63)-i*.081;
+        crest.push(x,y);shadow.push(x,y+2.4);
+      }
+      line(ctx,'#829e8b99',shadow,2.8);line(ctx,'#f8edc9c2',crest,1.8);
+    }
+    for(let i=0;i<62;i++) {
+      const x=s.x+(i*47)%s.w,y=s.y+(i*23)%s.h;
+      oval(ctx,x,y,1.1+(i%3)*.5,.75,i%4?'#718d836b':'#fff4c9');
     }
     ctx.restore();
     // A low buoy line follows the deep outer edge of the playable shallows.
     for(const y of [s.y+1,s.y+s.h-1]) {
-      line(ctx,'#3d6a70',[s.x+2,y,s.x+s.w-2,y],1.6,[7,4]);
+      line(ctx,'#315a60',[s.x+2,y,s.x+s.w-2,y],2.4,[7,4]);
       for(const x of [s.x+4,s.x+s.w/2,s.x+s.w-4]) {
-        oval(ctx,x,y,3.5,2.5,'#f8e8c0','#45666c',1.2);
+        oval(ctx,x,y+2,5.7,1.8,'#395e6773');
+        polygon(ctx,'#d1864f',[x-4,y,x-2,y-5,x+1,y-7,x+4,y-2,x+4,y+1,x,y+3], '#365860',1.2);
+        line(ctx,'#fff1ca',[x-2,y-2,x+2,y-2],1.9);
       }
     }
     const gate=hole.doglegGate, x=gate.x+gate.w/2, middle=gate.y+gate.h/2;
@@ -1604,8 +1651,12 @@
       ctx.restore();
     }
   }
-  function lockworks(ctx,hole,level,motion,scale) {
-    if(hole.causeway) soundingStones(ctx,hole.causeway.lanes,level);
+  function lockworks(ctx,hole,level,motion,scale,contacts) {
+    if(hole.causeway) soundingStones(ctx,hole.causeway.lanes,level,scale,contacts);
+    if(hole.shallow) {
+      const s=hole.shallow;
+      soundingPlate(ctx,s.x+s.w/2,s.y-5,-1,'One skip',scale,false,contacts);
+    }
     if(hole.crossCurrent) bellCurrent(ctx,hole,level);
     if(hole.race) millrace(ctx,hole.race,level);
     if(hole.hoist) hoistWorks(ctx,hole,level);
@@ -1841,6 +1892,32 @@
     ctx.restore();
   }
 
+  function skipForecast(ctx,bounce,landing,scale,stamp,cup) {
+    // The dotted line is the second flight's plan view. A carried shot can
+    // still roll off the bank, so keep its landing separate from a later splash.
+    const dx=landing.x-bounce.x,dy=landing.y-bounce.y,length=Math.hypot(dx,dy);
+    const gap=9*scale,wet=landing.kind==='splash';
+    if(length>gap*2) {
+      const route=[bounce.x+dx*gap/length,bounce.y+dy*gap/length,
+        landing.x-dx*gap/length,landing.y-dy*gap/length];
+      line(ctx,'#fff3cd',route,3.7*scale);
+      line(ctx,'#27565a',route,2*scale,[3*scale,3*scale]);
+    }
+    if(wet) {
+      wetForecast(ctx,landing,scale);
+    } else {
+      ctx.save();ctx.translate(landing.x,landing.y);ctx.scale(scale,scale);
+      // A full-power skip can touch down on the stamp itself. Keep the
+      // diamond outside the brass seal while both remain centred on the lie.
+      const onSymbol=[stamp,cup].some(p=>p && Math.hypot(p.x-landing.x,p.y-landing.y)<15);
+      const radius=onSymbol ? Math.max(8,18/scale) : 6;
+      const diamond=[0,-radius,radius+1,0,0,radius,-radius-1,0,0,-radius];
+      line(ctx,'#fff3cd',diamond,4.4);line(ctx,'#24564e',diamond,2.2);
+      if(!onSymbol) oval(ctx,0,0,1.7,1.7,'#24564e','#fff3cd',.9);
+      ctx.restore();
+    }
+  }
+
   function beamForecast(ctx,point,height,scale) {
     const top=point.y-(point.z??height);
     line(ctx,'#492f29',[point.x,point.y,point.x,top],3.3*scale);
@@ -1898,11 +1975,15 @@
     const level=Number.isFinite(view.level)?view.level:state.level;
     const markScale=Math.max(1,Math.min(2.4,.78*W/Math.max(1,box.width)));
     if(hole.island==='Homecoming Narrows') narrowsWorks(ctx,hole,state,view.ball);
-    lockworks(ctx,hole,level,!view.moving && !state.holed && view.deckMotion,markScale);
+    lockworks(ctx,hole,level,!view.moving && !state.holed && view.deckMotion,markScale,
+      [view.touchdown,view.waterLanding,view.landingSplash,view.lastContact,state]);
     const cup=TL.Links.cupAt ? TL.Links.cupAt(hole,level) : hole.cup;
     if(view.touchdown && !view.moving && !state.holed) {
       if(view.touchdown.kind==='beam') beamForecast(ctx,view.touchdown,hole.beam.height,markScale);
       else touchdownMark(ctx,view.touchdown,Math.max(1,box.width));
+      if(view.touchdown.kind==='skipBounce' && view.waterLanding) {
+        skipForecast(ctx,view.touchdown,view.waterLanding,markScale,hole.stamp,cup);
+      }
     }
     if(view.lastContact && !view.moving) contactCross(ctx,view.lastContact,[state,cup,hole.stamp,view.touchdown],markScale);
     if(hole.stamp)stamp(ctx,hole.stamp,state.marked);
@@ -1912,6 +1993,9 @@
       else if(view.landingSplash) wetForecast(ctx,view.landingSplash,markScale);
     }
     if((hole.beam || hole.tipDeck) && view.landingSplash && !view.moving && !state.holed) {
+      wetForecast(ctx,view.landingSplash,markScale);
+    }
+    if((hole.causeway || hole.shallow) && view.landingSplash && view.waterLanding?.kind!=='splash' && !view.moving && !state.holed) {
       wetForecast(ctx,view.landingSplash,markScale);
     }
     if(!view.moving&&!state.holed)aim(ctx,state,view);

@@ -15,11 +15,13 @@
   const journal = Journal.restore(raw);
   let hole = holes.find(item => item.id === journal.holeId);
   let angle, power, club, guide, touchdown, rollout, landingSplash, waterLanding, deckMotion;
+  let carryLabel = '';
   let backspin = false;
   let anim = null;
   let posting = false;
   let readout = '';
   const chart = $('chart');
+  const chartView = $('chart-view');
   const fileMode = location.protocol === 'file:';
   Audio.setEnabled(journal.sound);
 
@@ -28,6 +30,10 @@
     catch { $('save-note').textContent = 'Storage unavailable. This scorecard lasts for this visit.'; }
   }
   function stroke() { return { angle, power, club, spin: club === 'chip' && backspin ? 'back' : 'none' }; }
+  function frameChart(fallback) {
+    const target = chartView.getBoundingClientRect().height <= window.innerHeight ? chartView : fallback;
+    target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
   function islandName(item) { return item.island || 'Gull Post'; }
   function cupPosition() { return hole.hoist ? Links.cupAt(hole, journal.lie.level) : hole.cup; }
   const berthName = dock => dock === 'south' ? 'Fishmarket Steps' : 'Lantern Dock';
@@ -59,7 +65,7 @@
   function redraw() {
     const state = anim ? anim.start : journal.lie;
     const ball = anim?.ball;
-    window.TL.draw(chart, hole, state, { ...stroke(), guide, touchdown: !anim && touchdown,
+    window.TL.draw(chart, hole, state, { ...stroke(), guide, touchdown: !anim && touchdown, carryLabel: anim ? '' : carryLabel,
       rollout: !anim && rollout, landingSplash: !anim && landingSplash, waterLanding: !anim && waterLanding,
       deckMotion: !anim && deckMotion,
       lastContact: !anim && journal.lastStroke?.contact, ball, trail: anim?.trail, impact: anim?.impact,
@@ -189,9 +195,10 @@
     landingSplash = !rollout && lastImpact?.kind === 'splash' ? lastImpact : null;
     const flats = preview && flatsRecord(preview);
     waterLanding = flats?.secondTouch;
+    carryLabel = touchdown ? yards(distance(journal.lie, touchdown)) : '';
     let range = '';
     if (preview && club === 'putt') range = yards(preview.flatPuttRange) + ' on flat turf';
-    else if (touchdown) range = yards(distance(journal.lie, touchdown)) + ' to ' + surfaceName[touchdown.kind];
+    else if (touchdown) range = carryLabel + ' to ' + surfaceName[touchdown.kind];
     $('strength').value = range ? power + '% · ' + range : power + '%';
     $('carry-key').hidden = !touchdown;
     const water = preview && flatsRead(preview.state, {
@@ -483,7 +490,7 @@
     prepare();
     refresh();
     chart.focus({ preventScroll: true });
-    $('hole-name').scrollIntoView({ block: 'nearest' });
+    frameChart($('hole-number'));
   }
   function finish(animation) {
     anim = null;
@@ -618,8 +625,7 @@
     anim = { start, result, ball: result.frames[0], time: performance.now(), nextCue: 0, nextImpact: 0, hold };
     readout = 'Ball in play…';
     refresh();
-    const bounds = chart.getBoundingClientRect();
-    if (bounds.top < 0 || bounds.bottom > window.innerHeight) chart.scrollIntoView({ block: 'center', behavior: 'instant' });
+    frameChart(chart);
     requestAnimationFrame(step);
   }
   function aimAt(event) {

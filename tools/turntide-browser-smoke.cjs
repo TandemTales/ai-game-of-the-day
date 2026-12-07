@@ -120,10 +120,10 @@ async function run() {
       assert.equal(bank.lastStroke.contact.kind, 'bank');
       assert.match(await page.locator('#last-shot').textContent(), /Last putt · 21 yd rolled/);
       assert(await page.locator('#last-contact-key').isVisible());
-      assert(await page.locator('#chart').evaluate(canvas => {
-        const rect = canvas.getBoundingClientRect();
+      assert(await page.locator('#chart-view').evaluate(view => {
+        const rect = view.getBoundingClientRect();
         return rect.top >= -1 && rect.bottom <= innerHeight + 1;
-      }), 'Full chart visible after stroke at ' + width);
+      }), 'Heading and chart visible after stroke at ' + width);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.screenshot({path:path.join(out, 'shot-read-' + width + 'x' + height + '.png')});
       await page.reload();
@@ -144,9 +144,17 @@ async function run() {
       if (name === 'dune') {
         await page.evaluate(() => {
           const draw = TL.draw;
+          const ctx = document.getElementById('chart').getContext('2d');
+          const fillText = ctx.fillText;
+          let yardage;
+          ctx.fillText = function(text, ...args) {
+            if (/\byd\b/.test(text)) yardage = text;
+            return fillText.call(this, text, ...args);
+          };
           TL.draw = (canvas, hole, state, view) => {
-            window.duneAim = {first:view.touchdown, splash:view.landingSplash, rollout:view.rollout};
+            yardage = '';
             draw(canvas, hole, state, view);
+            window.duneAim = {first:view.touchdown, splash:view.landingSplash, rollout:view.rollout, yardage};
           };
         });
         await aimStroke(page, ['chip',29,50], true);
@@ -154,9 +162,13 @@ async function run() {
         assert.equal(glance.first.kind, 'rail');
         assert.equal(glance.splash.kind, 'splash');
         assert(glance.splash.y > glance.first.y && !glance.rollout);
+        await aimStroke(page, ['chip',180,100], true);
+        assert.match(await page.evaluate(() => window.duneAim.yardage), /35 yd.*off chart/i);
         await aimStroke(page, routes.dune[0], true);
+        assert.match(await page.evaluate(() => window.duneAim.yardage), /21 yd/);
         assert.match(await page.locator('#ground-read').textContent(), /3 yd roll to turf.*slope/i);
         await page.locator('#putt').tap();
+        assert.equal(await page.evaluate(() => window.duneAim.yardage), '');
         assert(await page.locator('#ground-read').isHidden());
       }
       if (i === 2) {

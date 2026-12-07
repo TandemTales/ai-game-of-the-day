@@ -600,6 +600,7 @@
     ctx.restore();
   }
 
+  const duneArrows=[[-.20,-.28],[.13,.24]];
   function duneFace(ctx,slope) {
     const {x,y,w,h,dx,dy} = slope;
     ctx.save(); ctx.clip(rects([slope]));
@@ -625,7 +626,8 @@
     }
     // Paired feathered arrows are the chart's downhill symbol. Leave the
     // middle unobstructed for the physical first contact and its runout.
-    for (const [u,v] of [[-w*.20,-h*.28],[w*.13,h*.24]]) {
+    for (const [sx,sy] of duneArrows) {
+      const u=w*sx,v=h*sy;
       const shaft=[u-10,v,u+10,v], barb=[u+3,v-5.3,u+11,v,u+3,v+5.3];
       for(const stroke of [shaft,barb]) {
         line(ctx,'#f6e8b0',stroke,4.9);
@@ -1239,7 +1241,7 @@
     if(raised) polygon(ctx,'#d36748',[x-4,y-height,x,y-height-5,x+4,y-height],'#654a40');
   }
 
-  function soundingPlate(ctx,anchorX,anchorY,side,label,scale,deep,contacts) {
+  function soundingPlate(ctx,anchorX,anchorY,side,label,scale,deep,contacts,labels) {
     ctx.save();ctx.font='bold 12px Georgia, serif';
     const w=ctx.measureText(label).width/2+7;
     const y=anchorY+side*(6+10*scale);
@@ -1249,6 +1251,7 @@
     const x=positions.find(cx=>contacts.every(p=>!p || Math.abs(p.y-y)>20*scale ||
       Math.abs(p.x-cx)>(w+10)*scale));
     if(x===undefined) {ctx.restore();return;}
+    labels.push({x:x-w*scale,y:y-10*scale,w:2*w*scale,h:20*scale});
     line(ctx,'#dae3cd',[anchorX,anchorY,x,y],3*scale);
     line(ctx,'#375b5d',[anchorX,anchorY,x,y],1.2*scale);
     ctx.translate(x,y);ctx.scale(scale,scale);ctx.textAlign='center';ctx.textBaseline='middle';
@@ -1257,7 +1260,7 @@
     ctx.fillStyle=edge;ctx.fillText(label,0,.8);ctx.restore();
   }
 
-  function soundingStones(ctx,lanes,level,scale,contacts) {
+  function soundingStones(ctx,lanes,level,scale,contacts,labels) {
     for (const [index,r] of lanes.entries()) {
       const exposure=index===0?1-level:level;
       const raised=exposure>=.5;
@@ -1296,7 +1299,7 @@
         }
       }
       const sign=index===0?1:-1, edge=index===0?r.y+r.h:r.y;
-      soundingPlate(ctx,r.x+r.w/2,edge,sign,raised?'Open lane':'Deep',scale,!raised,contacts);
+      soundingPlate(ctx,r.x+r.w/2,edge,sign,raised?'Open lane':'Deep',scale,!raised,contacts,labels);
     }
   }
 
@@ -1611,7 +1614,7 @@
       homewardStair(ctx,hole,state,ball?.ferryStep??(state.holed?4:state.stairStage||0));
     }
   }
-  function deckForecast(ctx,hole,motion,scale) {
+  function deckForecast(ctx,hole,motion,scale,labels) {
     const {from,to,aboard}=motion;
     const color=aboard?'#175553':'#68543c', paper='#fff1c9';
     const upper=motion.kind==='lift' && motion.toLevel===1;
@@ -1624,6 +1627,7 @@
     ctx.save();ctx.translate(to.x,labelY);ctx.scale(scale,scale);
     ctx.font='bold 12px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
     const plaque=ctx.measureText(label).width/2+6;
+    labels.push({x:to.x-plaque*scale,y:labelY-10*scale,w:2*plaque*scale,h:20*scale});
     polygon(ctx,'#fff0c9',[-plaque,-9,plaque,-9,plaque,9,-plaque,9],color,1.6);
     ctx.fillStyle=color;ctx.fillText(label,0,.7);ctx.restore();
     if(motion.kind==='lift') {
@@ -1651,11 +1655,11 @@
       ctx.restore();
     }
   }
-  function lockworks(ctx,hole,level,motion,scale,contacts) {
-    if(hole.causeway) soundingStones(ctx,hole.causeway.lanes,level,scale,contacts);
+  function lockworks(ctx,hole,level,motion,scale,contacts,labels) {
+    if(hole.causeway) soundingStones(ctx,hole.causeway.lanes,level,scale,contacts,labels);
     if(hole.shallow) {
       const s=hole.shallow;
-      soundingPlate(ctx,s.x+s.w/2,s.y-5,-1,'One skip',scale,false,contacts);
+      soundingPlate(ctx,s.x+s.w/2,s.y-5,-1,'One skip',scale,false,contacts,labels);
     }
     if(hole.crossCurrent) bellCurrent(ctx,hole,level);
     if(hole.race) millrace(ctx,hole.race,level);
@@ -1698,7 +1702,7 @@
       ctx.restore();
       for(const xx of [x+3,x+d.w-3]) for(const yy of [y+3,y+d.h-3]) oval(ctx,xx,yy,2.5,2,cream,'#594a38');
     }
-    if(motion) deckForecast(ctx,hole,motion,scale);
+    if(motion) deckForecast(ctx,hole,motion,scale,labels);
     if(hole.beam) headstock(ctx,hole);
     if (hole.paddle) {
       const {x,y}=hole.paddle;
@@ -1884,6 +1888,73 @@
     ctx.restore();
   }
 
+  function carryYardage(ctx,view,state,hole,cup,scale,labels) {
+    const hit=view.touchdown;
+    let x=hit.x, y=hit.kind==='beam' ? hit.y-(hit.z??hole.beam.height) : hit.y;
+    const offChart=x<0 || x>W || y<0 || y>H;
+    let outX=0,outY=0;
+    if(offChart) {
+      // Point to the edge the shot crosses, even when it leaves at a corner.
+      const dx=x-state.x, dy=y-state.y;
+      const tx=dx>0?(W-state.x)/dx:dx<0?-state.x/dx:Infinity;
+      const ty=dy>0?(H-state.y)/dy:dy<0?-state.y/dy:Infinity;
+      const t=Math.min(tx,ty);
+      x=state.x+t*dx; y=state.y+t*dy;
+      const distance=Math.hypot(dx,dy);
+      outX=dx/distance;outY=dy/distance;
+    }
+    ctx.save();
+    ctx.font='bold '+14*scale+'px Georgia, serif';
+    const text=offChart ? view.carryLabel+' · off chart' : 'Carry '+view.carryLabel;
+    const w=ctx.measureText(text).width+12*scale, h=20*scale, margin=3*scale;
+    const clearance=19*scale;
+    const obstacles=labels.concat(hole.rails, {x:cup.x-8,y:cup.y-34,w:28,h:42});
+    for(const point of [state,hole.stamp,hole.paddle,view.lastContact,view.waterLanding,view.landingSplash,
+      view.deckMotion?.to, ...(view.rollout?.points || [])]) {
+      if(point) obstacles.push({x:point.x-11*scale,y:point.y-11*scale,w:22*scale,h:22*scale});
+    }
+    if(hole.slope) {
+      const s=hole.slope, a=Math.atan2(s.dy,s.dx);
+      for(const [sx,sy] of duneArrows) {
+        const cx=s.x+s.w/2+sx*s.w*Math.cos(a)-sy*s.h*Math.sin(a);
+        const cy=s.y+s.h/2+sx*s.w*Math.sin(a)+sy*s.h*Math.cos(a);
+        obstacles.push({x:cx-12,y:cy-7,w:24,h:14});
+      }
+    }
+    const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+    let best, cost=Infinity;
+    // Prefer a short leader perpendicular to the usual east-west shot line.
+    // Keep the printed range clear of marks that describe what follows contact.
+    for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]]) {
+      const box={x:clamp(x+dx*(clearance+w/2)-w/2,margin,W-w-margin),
+        y:clamp(y+dy*(clearance+h/2)-h/2,margin,H-h-margin),w,h};
+      const endX=clamp(x,box.x,box.x+w), endY=clamp(y,box.y,box.y+h);
+      const length=Math.hypot(endX-x,endY-y);
+      const overlaps=obstacles.filter(r=>overlap(box,r)).length;
+      const alignment=offChart ? (outX*(endX-x)+outY*(endY-y))/(length||1) : 0;
+      const score=overlaps*1000+(length<clearance-.1?300:0)+alignment*clearance+
+        (hole.slope && overlap(box,hole.slope)?8:0)+length;
+      if(score<cost) {best={box,endX,endY,length};cost=score;}
+    }
+    const {box,endX,endY,length}=best;
+    const ux=(endX-x)/(length||1), uy=(endY-y)/(length||1);
+    const ring=Math.min(length,hit.kind==='beam'?8*scale:Math.max(13,9*scale));
+    let leader=[x+ux*ring,y+uy*ring,endX,endY];
+    if(offChart) {
+      const tipX=clamp(x,margin,W-margin),tipY=clamp(y,margin,H-margin);
+      const bx=tipX-8*scale*outX,by=tipY-8*scale*outY;
+      polygon(ctx,'#224d49',[tipX,tipY,bx-4*scale*outY,by+4*scale*outX,
+        bx+4*scale*outY,by-4*scale*outX],'#fff4ce',1.5*scale);
+      leader=[bx,by,endX,endY];
+    }
+    line(ctx,'#fff4ce',leader,3.8*scale);line(ctx,'#224d49',leader,1.8*scale);
+    ctx.fillStyle='#204943';ctx.fillRect(box.x,box.y,w,h);
+    ctx.strokeStyle='#ffedbc';ctx.lineWidth=1.3*scale;ctx.strokeRect(box.x,box.y,w,h);
+    ctx.fillStyle='#fff5d9';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(text,box.x+w/2,box.y+h/2+.7*scale);
+    ctx.restore();
+  }
+
   function wetForecast(ctx,point,scale) {
     ctx.save();ctx.translate(point.x,point.y);ctx.scale(scale,scale);
     const splash=[-6,-4,-2.5,-1,0,-6,2.5,-1,6,-4];
@@ -1975,10 +2046,12 @@
     const level=Number.isFinite(view.level)?view.level:state.level;
     const markScale=Math.max(1,Math.min(2.4,.78*W/Math.max(1,box.width)));
     if(hole.island==='Homecoming Narrows') narrowsWorks(ctx,hole,state,view.ball);
+    const labels=[];
     lockworks(ctx,hole,level,!view.moving && !state.holed && view.deckMotion,markScale,
-      [view.touchdown,view.waterLanding,view.landingSplash,view.lastContact,state]);
+      [view.touchdown,view.waterLanding,view.landingSplash,view.lastContact,state],labels);
     const cup=TL.Links.cupAt ? TL.Links.cupAt(hole,level) : hole.cup;
     if(view.touchdown && !view.moving && !state.holed) {
+      if(view.carryLabel) carryYardage(ctx,view,state,hole,cup,markScale,labels);
       if(view.touchdown.kind==='beam') beamForecast(ctx,view.touchdown,hole.beam.height,markScale);
       else touchdownMark(ctx,view.touchdown,Math.max(1,box.width));
       if(view.touchdown.kind==='skipBounce' && view.waterLanding) {

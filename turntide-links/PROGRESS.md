@@ -207,3 +207,5 @@ Next put the carry yardage at the projected landing on the chart, starting with 
 ### December 6 Pacific · carry yardage and tour position
 
 Put carry yardage beside the predicted first landing, including skips. Check its placement against the stamp, terrain and landing marks on The Dune Lip and Ternhook Cut at phone and desktop sizes. Clarify where the current hole sits in the twenty-hole tour and verify island transitions, resumed play and the full campaign.
+
+The chart heading now counts against all twenty tour holes on every island. The narrow layout gives the counter its own line and puts par beside the title. The interface designer checked six holes spanning the five islands at all six sizes in Edge. On a 320 px phone layout, four headings shrank from 89 px to 56 px, leaving 33 px more room for the chart. The campaign browser harness now checks the heading on every hole.

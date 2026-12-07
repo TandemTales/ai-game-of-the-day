@@ -376,7 +376,14 @@ button, label, output, summary { overflow-wrap: break-word; }
   .title-block { padding: 10px 1px 12px; }
   .title-block h1 { font-size: clamp(2.4rem, 10.5vw, 3.4rem); }
   .title-block p { font-size: .86rem; }
-  .chart-heading { padding: 7px 10px; }
+  .chart-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 6px;
+    padding: 7px 10px;
+  }
+  .chart-heading > div { display: contents; }
+  .chart-heading .eyebrow { grid-column: 1 / -1; margin: 0; }
   .chart-heading h2 { font-size: 1.45rem; }
   .chart-key { padding: 5px 10px; gap: 3px 10px; }
   .hint { padding: 7px 10px; font-size: .95rem; }

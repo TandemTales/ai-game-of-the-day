@@ -32,6 +32,10 @@ function observe(page) {
   page.on('request', req => { if (!/^(http:\/\/127\.0\.0\.1|file:|data:)/.test(req.url())) errors.push(req.url()); });
 }
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('turntide-links-tour-v1')));
+async function checkTourPosition(page, island, id) {
+  assert.equal(await page.locator('#hole-number').textContent(),
+    island + ' · Hole ' + String(id).padStart(2, '0') + ' of 20');
+}
 async function aimStroke(page, route, touch, options = {}) {
   const [club, angle, power, spin] = route;
   const aim = await page.evaluate(({ angle }) => {
@@ -136,7 +140,7 @@ async function run() {
     const order = ['bell','dune','raftLow','highQuay'];
     let journal;
     for (const [i, name] of order.entries()) {
-      assert.equal(await page.locator('#hole-number').textContent(), 'Gull Post · Hole 0' + (i+1) + ' / 04');
+      await checkTourPosition(page, 'Gull Post', i + 1);
       if (name === 'dune') {
         await page.evaluate(() => {
           const draw = TL.draw;
@@ -224,6 +228,7 @@ async function run() {
     const orchard = ['windfall', 'bargeLow', 'spillways', 'sluiceHigh'];
     for (const [i, name] of orchard.entries()) {
       const id = i + 5;
+      await checkTourPosition(page, 'Orchard Steps', id);
       const tee = await saved(page);
       assert.equal(tee.holeId, id);
       assert.equal(tee.lie.level, i < 2 ? 0 : 1);
@@ -313,6 +318,7 @@ async function run() {
     const mill = ['wheel', 'raceLow', 'beamHigh', 'hoistHigh'];
     for (const [i, name] of mill.entries()) {
       const id = i + 9;
+      await checkTourPosition(page, 'Tinwhistle Mill', id);
       const tee = await saved(page);
       assert.equal(tee.holeId, id);
       assert.equal(tee.lie.level, i < 2 ? 0 : 1);
@@ -391,6 +397,7 @@ async function run() {
     const flatsRoutes = [['poleLow', 'poleHigh'], ['glassSkip', 'glassSkip'], ['reedLow', 'reedHigh'], ['buoyLow', 'buoyHigh']];
     for (const [i, byTide] of flatsRoutes.entries()) {
       const id = i + 13;
+      await checkTourPosition(page, 'Glassbird Flats', id);
       const tee = await saved(page);
       const route = routes[byTide[tee.lie.level]];
       assert.equal(tee.holeId, id);
@@ -458,6 +465,7 @@ async function run() {
     await page.reload();
     await page.locator('#advance').tap();
     async function playNarrows(id, route, suffix) {
+      await checkTourPosition(page, 'Homecoming Narrows', id);
       const tee = await saved(page);
       assert.equal(tee.holeId, id);
       if (!suffix) {

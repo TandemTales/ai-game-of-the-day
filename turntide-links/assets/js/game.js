@@ -339,7 +339,7 @@
       parts.push(lie.holed ? 'In the cup' : (record.penalty ? 'Penalty drop on ' : 'At rest on ') + surface);
       $('last-shot').textContent = parts.join(' · ');
     }
-    $('hole-number').textContent = islandName(hole) + ' · Hole ' + number(hole.id) + ' / ' + number(Math.ceil(hole.id / 4) * 4);
+    $('hole-number').textContent = islandName(hole) + ' · Hole ' + number(hole.id) + ' of ' + holes.length;
     $('hole-name').textContent = hole.name;
     $('par').textContent = 'Par ' + hole.par;
     $('brief').textContent = hole.hint;

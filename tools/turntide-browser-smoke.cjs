@@ -139,6 +139,7 @@ async function run() {
       assert.match(await page.locator('#last-shot').textContent(), /21 yd rolled/);
       for (const stroke of routes.bell.slice(1)) await playStroke(page, stroke, width < 1000);
       await checkScore(page, 3, 'Birdie');
+      assert(await page.locator('#result-best').isHidden());
       await page.locator('#book summary').click();
       await page.locator('#replay').click();
       await checkScore(page, 0);
@@ -152,7 +153,12 @@ async function run() {
       for (const stroke of routes.bell.slice(1)) await playStroke(page, stroke, width < 1000);
       await checkScore(page, 5, 'Bogey');
       assert.match(await page.locator('#result-copy').innerText(), /Bogey · 5 strokes/);
+      assert.match(await page.locator('#result-best').innerText(), /Fewest strokes · 3 \(Birdie\).*Highest score · 1,350 points/);
       assert.match(await page.locator('#cards li').first().textContent(), /best 3 strokes \(Birdie\)/);
+      await page.reload();
+      assert.equal(await page.locator('#chart').getAttribute('aria-disabled'), 'true');
+      assert.match(await page.locator('#chart').getAttribute('aria-label'), /Bogey, 5 strokes.*Next tee · The Dune Lip/);
+      assert.equal(await page.locator('#notice').textContent(), 'Completed scorecard restored.');
       await page.close();
     }
     const page = await browser.newPage({ viewport: { width:390, height:844 }, hasTouch: true });

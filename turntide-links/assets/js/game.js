@@ -282,7 +282,8 @@
       hole.spinGreen || hole.reedRaft || (hole.tipDeck && !journal.lie.qualified && (!Links.onDeck(hole, journal.lie) || journal.lie.tipped)) || (hole.staircase && !journal.lie.qualified) ||
       (hole.crossCurrent && journal.lie.rangBuoy && !journal.lie.qualified) ? 'chip' : 'putt');
     backspin = false;
-    readout = !journal.lie.qualified && onCatchGreen(journal.lie) ? catchRecovery : 'Tap or drag on the chart to aim.';
+    readout = journal.lie.holed ? 'Completed scorecard restored.' :
+      !journal.lie.qualified && onCatchGreen(journal.lie) ? catchRecovery : 'Tap or drag on the chart to aim.';
     updateAim();
   }
   function renderBook() {
@@ -365,8 +366,7 @@
     $('brief').textContent = hole.hint;
     if (hole.slope && lie.qualified) {
       const lip = hole.rails.find(rail => rail.kind === 'lip');
-      $('brief').textContent = lie.holed ? 'Hole complete. Your best card is in the pilot book.' :
-        lip && lie.x <= lip.x + lip.w ? 'Cup open. Chip past the lip to get back to the flag side.' :
+      $('brief').textContent = lip && lie.x <= lip.x + lip.w ? 'Cup open. Chip past the lip to get back to the flag side.' :
           'Cup open. Read the slope and putt to the flag.';
     }
     if (hole.spinGreen && lie.strokes && !lie.qualified) {
@@ -427,8 +427,7 @@
         'Catch the cross-current again to return to the bell berth, then chip southwest to the lee green.';
     }
     if (hole.island && lie.qualified) {
-      $('brief').textContent = lie.holed ? 'Hole complete. Your best card is in the pilot book.' :
-        onCatchGreen(lie) ? 'Cup open. Carry the far spillway to reach the flag.' : 'Cup open. Play to the flag.';
+      $('brief').textContent = onCatchGreen(lie) ? 'Cup open. Carry the far spillway to reach the flag.' : 'Cup open. Play to the flag.';
     }
     if (hole.island === 'Homecoming Narrows') {
       if (hole.splitLocks) {
@@ -448,8 +447,7 @@
         if (beyondMarketGate(lie)) $('brief').textContent = marketRecovery;
       } else if (hole.staircase) {
         $('water-readout').textContent = berthName(lie.dock) + ' · ' + lie.stairStage + '/3 locks';
-        $('brief').textContent = lie.holed ? 'The ferry is tied up at the home quay. All five island landings are open.' :
-          lie.stairStage === 3 ? 'The last lock is open. Putt to the flag on the home quay to bring the ferry alongside.' :
+        $('brief').textContent = lie.stairStage === 3 ? 'The last lock is open. Putt to the flag on the home quay to bring the ferry alongside.' :
           'Stop on landing ' + (lie.stairStage + 1) + ' to lift the ferry. A shot over the landing leaves the boat waiting.';
       }
     } else if (hole.island === 'Orchard Steps') {
@@ -472,7 +470,13 @@
     }
     $('stamp').textContent = lie.marked ? 'Inked' : 'Open';
     $('cup-state').textContent = lie.holed ? 'Filed' : lie.qualified ? 'Open' : 'Sealed';
-    chart.setAttribute('aria-label', hole.name + '. ' + $('brief').textContent + ' Tap to aim, or use arrows and Space.');
+    if (lie.holed) {
+      $('brief').textContent = hole.staircase ? 'The ferry is tied up at the home quay. All five island landings are open.' :
+        'Hole complete. Next tee · ' + holes[hole.id].name + '.';
+    }
+    chart.setAttribute('aria-disabled', String(lie.holed));
+    chart.setAttribute('aria-label', hole.name + '. ' + (lie.holed ? resultName + ', ' + strokeCount(counted) + '. ' + $('brief').textContent :
+      $('brief').textContent + ' Tap to aim, or use arrows and Space.'));
     $('notice').textContent = readout;
     for (const id of ['putt','chip','skip','power','left','right','strike']) $(id).disabled = !!anim || lie.holed;
     $('backspin').disabled = !!anim || lie.holed || club !== 'chip';
@@ -483,8 +487,14 @@
       $('result-title').textContent = hole.staircase ? 'The ferry is home' : hole.id % 4 === 0 ? islandName(hole) + ' landing open' : 'Hole entered in the pilot book';
       const passages = { quay: 'high quay', sandbar: 'sandbar', skim: 'flooded sandbar' };
       const arrival = hole.staircase ? 'From ' + berthName(lie.dock) + ', through three locks to the home quay. ' : '';
+      const points = Links.points(hole, lie);
+      const best = journal.cards[hole.id];
+      const otherBest = best.points > points || best.leastStrokes < lie.strokes;
       $('result-copy').textContent = arrival + (lie.passage ? 'Via the ' + passages[lie.passage] + '. ' : '') +
-        resultName + ' · ' + strokeCount(lie.strokes) + ' · ' + Links.points(hole, lie).toLocaleString() + ' points' + (lie.marked ? ' · pilot stamp' : '');
+        resultName + ' · ' + strokeCount(lie.strokes) + ' · ' + points.toLocaleString() + ' points' + (lie.marked ? ' · pilot stamp' : '');
+      $('result-best').hidden = !otherBest;
+      $('result-best').textContent = otherBest ? 'Fewest strokes · ' + best.leastStrokes + ' (' + Links.holeResult(hole, best.leastStrokes) +
+        '). Highest score · ' + best.points.toLocaleString() + ' points.' : '';
       $('advance').textContent = hole.id === holes.length ? 'Open tour scorecard' : 'Next · ' + holes[hole.id].name;
     }
     renderBook();
@@ -649,7 +659,7 @@
     updateAim();
   }
   chart.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (journal.lie.holed || !event.isPrimary || event.button !== 0) return;
     chart.setPointerCapture(event.pointerId);
     aimAt(event);
   });

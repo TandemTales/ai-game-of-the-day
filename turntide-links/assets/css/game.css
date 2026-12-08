@@ -151,6 +151,14 @@ button, label, output, summary { overflow-wrap: break-word; }
 }
 #chart-strokes { font-weight: 750; }
 #score-note { color: var(--red); font: 650 .75rem/1.3 var(--sans); }
+@media (min-width: 741px) {
+  .chart-heading {
+    grid-template-columns: minmax(0, max-content) auto;
+    justify-content: start;
+    column-gap: 1.3rem;
+  }
+  .hole-score { justify-items: start; }
+}
 #chart {
   display: block;
   width: 100%;
@@ -161,6 +169,7 @@ button, label, output, summary { overflow-wrap: break-word; }
   touch-action: none;
   user-select: none;
 }
+#chart[aria-disabled="true"] { cursor: default; touch-action: pan-y; }
 .chart-key {
   display: flex;
   align-items: center;
@@ -424,6 +433,10 @@ button, label, output, summary { overflow-wrap: break-word; }
     flex-wrap: wrap;
     gap: .1rem .8rem;
   }
+}
+@media (min-width: 376px) and (max-width: 740px) {
+  /* Keep the chart still when a penalty or cup result fills the second line. */
+  .hole-score { min-height: 2.25rem; min-width: 7.25rem; align-content: center; }
 }
 @media (max-width: 350px) {
   .title-block h1 { font-size: 2.2rem; }

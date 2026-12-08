@@ -221,3 +221,7 @@ At gameplay commit `29a91c4`, Edge completed all twenty stamped holes and both f
 All 754 arcade tests passed in 32 suites, including all 88 Turntide rules and campaign checks.
 
 Next check whether a keeper can read the current stroke count alongside par while aiming on a phone, including after a water penalty and after replaying a scored hole. The game stays active on dev. December 12 is the first Saturday that meets the release age requirement.
+
+### December 7 Pacific · strokes beside par
+
+Put the current hole's stroke count beside par while lining up a shot. Check how an ordinary stroke, a water penalty, a holed putt, a reload and a replay read on the chart at phone and desktop sizes. Verify the twenty-hole tour and review the score display against a shipped golf game.

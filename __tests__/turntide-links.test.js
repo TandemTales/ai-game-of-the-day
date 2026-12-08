@@ -8,6 +8,13 @@ for (const moduleName of ['course', 'links', 'journal']) {
 }
 const { holes, Links, Journal } = context.window.TL;
 const narrows = holes.slice(16);
+test('a completed hole gives an ace precedence and names the gross score against par', () => {
+  const parSix = { par: 6 };
+  expect(Links.holeResult(parSix, 1)).toBe('Hole in one');
+  expect(Array.from({ length: 9 }, (_, i) => Links.holeResult(parSix, i + 2))).toEqual([
+    '4 under par', 'Albatross', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double bogey', 'Triple bogey', '4 over par'
+  ]);
+});
 function play(hole, start, route) {
   let current = start;
   const events = [];

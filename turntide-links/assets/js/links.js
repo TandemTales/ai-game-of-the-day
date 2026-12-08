@@ -80,6 +80,17 @@
     return Math.max(100, 1000 + (hole.par - state.strokes) * 100) + (state.marked ? 250 : 0);
   }
 
+  const resultsByDifference = {
+    '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par',
+    1: 'Bogey', 2: 'Double bogey', 3: 'Triple bogey'
+  };
+  function holeResult(hole, strokes) {
+    if (strokes === 1) return 'Hole in one';
+    const difference = strokes - hole.par;
+    return resultsByDifference[difference] ||
+      Math.abs(difference) + (difference < 0 ? ' under par' : ' over par');
+  }
+
   // Find the first face crossed, including diagonal approaches at a corner.
   function entryFace(last, next, box) {
     const dx = next.x - last.x;
@@ -633,5 +644,5 @@
     return { state, frames, events, touchdown, impacts, flatPuttRange, roll, rollout, deckMotion };
   }
 
-  TL.Links = { start, shoot, points, cupAt, canSkip, onDeck, onBellBerth, surface };
+  TL.Links = { start, shoot, points, holeResult, cupAt, canSkip, onDeck, onBellBerth, surface };
 })();

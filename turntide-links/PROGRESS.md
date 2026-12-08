@@ -225,3 +225,5 @@ Next check whether a keeper can read the current stroke count alongside par whil
 ### December 7 Pacific · strokes beside par
 
 Put the current hole's stroke count beside par while lining up a shot. Check how an ordinary stroke, a water penalty, a holed putt, a reload and a replay read on the chart at phone and desktop sizes. Verify the twenty-hole tour and review the score display against a shipped golf game.
+
+Completed holes now have a golf result derived from the player's gross strokes against the authored par. The rules author played twenty stamped finishes and four slower Bellhouse Bank replays. The original three-stroke Birdie survived a replay that finished seven over par. All 89 focused checks passed, including hole-in-one precedence and scores four or more strokes either side of par.

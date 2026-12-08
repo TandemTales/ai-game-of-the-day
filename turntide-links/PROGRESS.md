@@ -227,3 +227,7 @@ Next check whether a keeper can read the current stroke count alongside par whil
 Put the current hole's stroke count beside par while lining up a shot. Check how an ordinary stroke, a water penalty, a holed putt, a reload and a replay read on the chart at phone and desktop sizes. Verify the twenty-hole tour and review the score display against a shipped golf game.
 
 Completed holes now have a golf result derived from the player's gross strokes against the authored par. The rules author played twenty stamped finishes and four slower Bellhouse Bank replays. The original three-stroke Birdie survived a replay that finished seven over par. All 89 focused checks passed, including hole-in-one precedence and scores four or more strokes either side of par.
+
+The chart now puts counted strokes beside par. The count advances at the swing, then adds the penalty when the ball settles. Reloading restores the settled count. A completed hole names the current result at the chart and stroke desk. The pilot book names the result for the fewest strokes saved on each hole. Its displayed card waits for the shot animation to finish.
+
+The interface designer checked 67 states at six sizes, including ten strokes after five Ternhook penalties at 320 px. On that phone the former desk count began 565 pixels down a 568-pixel viewport. Two strokes and the last-shot penalty now fit together above the fairway. All 89 focused checks passed, and Edge verified the local catalog entry and leaderboard links.

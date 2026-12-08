@@ -3,6 +3,7 @@
   const { holes, Links, Journal, Audio } = window.TL;
   const $ = id => document.getElementById(id);
   const number = value => String(value).padStart(2, '0');
+  const strokeCount = count => count + (count === 1 ? ' stroke' : ' strokes');
   // The harbor chart uses ten world coordinates per yard at every screen size.
   const yards = distance => distance > 0 && distance < 5 ? '<1 yd' : Math.round(distance / 10) + ' yd';
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -285,6 +286,13 @@
     updateAim();
   }
   function renderBook() {
+    $('sound').textContent = journal.sound ? 'Sound on' : 'Sound off';
+    $('sound').setAttribute('aria-pressed', String(journal.sound));
+    // The journal already holds the settled shot in case of reload. Reveal its card at the cup.
+    if (anim) {
+      $('post').disabled = true;
+      return;
+    }
     const count = Object.keys(journal.cards).length;
     $('book-count').textContent = count + ' / 20 holes';
     $('total').textContent = Journal.total(journal).toLocaleString();
@@ -301,7 +309,8 @@
       }
       const card = journal.cards[item.id];
       const row = document.createElement('li');
-      row.textContent = item.name + (card ? ' · ' + card.points.toLocaleString() + ' pts · best ' + card.leastStrokes + (card.stamp ? ' · stamped' : '') : ' · unscored');
+      row.textContent = item.name + (card ? ' · ' + card.points.toLocaleString() + ' pts · best ' + strokeCount(card.leastStrokes) +
+        ' (' + Links.holeResult(item, card.leastStrokes) + ')' + (card.stamp ? ' · stamped' : '') : ' · unscored');
       list.append(row);
       const option = new Option(number(item.id) + ' · ' + item.name, item.id);
       option.disabled = item.id > Journal.unlocked(journal);
@@ -322,8 +331,6 @@
       $('board-message').textContent = fileMode ? 'Local scorecard. Online posting requires the hosted arcade.' :
         !score ? 'Hole out to enter a score.' : score <= journal.posted ? 'Your current best is on the board.' : '';
     }
-    $('sound').textContent = journal.sound ? 'Sound on' : 'Sound off';
-    $('sound').setAttribute('aria-pressed', String(journal.sound));
   }
   function refresh() {
     const lie = anim ? anim.start : journal.lie;
@@ -349,6 +356,12 @@
     $('hole-number').textContent = islandName(hole) + ' · Hole ' + number(hole.id) + ' of ' + holes.length;
     $('hole-name').textContent = hole.name;
     $('par').textContent = 'Par ' + hole.par;
+    const counted = anim ? lie.strokes + 1 : lie.strokes;
+    $('chart-strokes').textContent = strokeCount(counted);
+    $('strokes').textContent = counted;
+    const resultName = lie.holed ? Links.holeResult(hole, lie.strokes) : '';
+    $('score-note').textContent = resultName || (record?.penalty ? 'Last shot +1 penalty' : '');
+    $('score-note').hidden = !$('score-note').textContent;
     $('brief').textContent = hole.hint;
     if (hole.slope && lie.qualified) {
       const lip = hole.rails.find(rail => rail.kind === 'lip');
@@ -457,7 +470,6 @@
       $('water-readout').textContent = lie.level ? 'Inner high · Outer low' : 'Inner low · Outer high';
       if (hole.paddle) $('water-readout').textContent += lie.level ? ' → Paddle lowers inner' : ' → Paddle raises inner';
     }
-    $('strokes').textContent = lie.strokes;
     $('stamp').textContent = lie.marked ? 'Inked' : 'Open';
     $('cup-state').textContent = lie.holed ? 'Filed' : lie.qualified ? 'Open' : 'Sealed';
     chart.setAttribute('aria-label', hole.name + '. ' + $('brief').textContent + ' Tap to aim, or use arrows and Space.');
@@ -472,7 +484,7 @@
       const passages = { quay: 'high quay', sandbar: 'sandbar', skim: 'flooded sandbar' };
       const arrival = hole.staircase ? 'From ' + berthName(lie.dock) + ', through three locks to the home quay. ' : '';
       $('result-copy').textContent = arrival + (lie.passage ? 'Via the ' + passages[lie.passage] + '. ' : '') +
-        lie.strokes + (lie.strokes === 1 ? ' stroke' : ' strokes') + ' · ' + Links.points(hole, lie).toLocaleString() + ' points' + (lie.marked ? ' · pilot stamp' : '');
+        resultName + ' · ' + strokeCount(lie.strokes) + ' · ' + Links.points(hole, lie).toLocaleString() + ' points' + (lie.marked ? ' · pilot stamp' : '');
       $('advance').textContent = hole.id === holes.length ? 'Open tour scorecard' : 'Next · ' + holes[hole.id].name;
     }
     renderBook();
@@ -676,7 +688,7 @@
     event.preventDefault();
     const name = $('keeper').value.trim().replace(/[^\w '.!\-]/g, '').slice(0, 20);
     const score = Journal.total(journal);
-    if (posting || fileMode || !score || score <= journal.posted) return;
+    if (anim || posting || fileMode || !score || score <= journal.posted) return;
     if (!name) { $('board-message').textContent = 'Enter a keeper name using letters or numbers.'; return; }
     posting = true;
     $('post').disabled = true;

@@ -36,6 +36,12 @@ async function checkTourPosition(page, island, id) {
   assert.equal(await page.locator('#hole-number').textContent(),
     island + ' · Hole ' + String(id).padStart(2, '0') + ' of 20');
 }
+async function checkScore(page, strokes, note = '') {
+  assert.equal(await page.locator('#chart-strokes').innerText(), strokes + (strokes === 1 ? ' stroke' : ' strokes'));
+  assert.equal(await page.locator('#strokes').textContent(), String(strokes));
+  assert.equal(await page.locator('#score-note').isVisible(), Boolean(note));
+  if (note) assert.equal(await page.locator('#score-note').innerText(), note);
+}
 async function aimStroke(page, route, touch, options = {}) {
   const [club, angle, power, spin] = route;
   const aim = await page.evaluate(({ angle }) => {
@@ -109,6 +115,7 @@ async function run() {
       const page = await browser.newPage({ viewport: { width,height }, hasTouch: width < 1000 });
       observe(page);
       await page.goto(url);
+      await checkScore(page, 0);
       await page.screenshot({ path: path.join(out, width + 'x' + height + '.png') });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.locator('#book summary').click();
@@ -117,6 +124,7 @@ async function run() {
       assert.match(await page.locator('#flag-range').textContent(), /41 yd to cup/);
       assert.match(await page.locator('#strength').textContent(), /22 yd on flat turf/);
       const bank = await playStroke(page, routes.bell[0], width < 1000);
+      await checkScore(page, 1);
       assert.equal(bank.lastStroke.contact.kind, 'bank');
       assert.match(await page.locator('#last-shot').textContent(), /Last putt · 21 yd rolled/);
       assert(await page.locator('#last-contact-key').isVisible());
@@ -127,7 +135,24 @@ async function run() {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.screenshot({path:path.join(out, 'shot-read-' + width + 'x' + height + '.png')});
       await page.reload();
+      await checkScore(page, 1);
       assert.match(await page.locator('#last-shot').textContent(), /21 yd rolled/);
+      for (const stroke of routes.bell.slice(1)) await playStroke(page, stroke, width < 1000);
+      await checkScore(page, 3, 'Birdie');
+      await page.locator('#book summary').click();
+      await page.locator('#replay').click();
+      await checkScore(page, 0);
+      await playStroke(page, ['putt', 180, 95], width < 1000);
+      await checkScore(page, 2, 'Last shot +1 penalty');
+      await page.screenshot({path:path.join(out, 'score-penalty-' + width + 'x' + height + '.png')});
+      await page.reload();
+      await checkScore(page, 2, 'Last shot +1 penalty');
+      await playStroke(page, routes.bell[0], width < 1000);
+      await checkScore(page, 3);
+      for (const stroke of routes.bell.slice(1)) await playStroke(page, stroke, width < 1000);
+      await checkScore(page, 5, 'Bogey');
+      assert.match(await page.locator('#result-copy').innerText(), /Bogey · 5 strokes/);
+      assert.match(await page.locator('#cards li').first().textContent(), /best 3 strokes \(Birdie\)/);
       await page.close();
     }
     const page = await browser.newPage({ viewport: { width:390, height:844 }, hasTouch: true });

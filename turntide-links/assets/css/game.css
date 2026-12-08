@@ -66,7 +66,7 @@ button, label, output, summary { overflow-wrap: break-word; }
   text-decoration: none;
 }
 .mast a:hover { text-decoration: underline; }
-.edition, .eyebrow, .par, .chart-key, .readouts small, .club-switch legend {
+.edition, .eyebrow, .chart-key, .readouts small, .club-switch legend {
   font-family: var(--mono);
   font-size: .7rem;
   font-weight: 700;
@@ -116,16 +116,14 @@ button, label, output, summary { overflow-wrap: break-word; }
   box-shadow: 0 2px 0 #737a5d26;
 }
 .chart-heading {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  flex-wrap: wrap;
   gap: 3px 15px;
   padding: 12px clamp(12px, 1.5vw, 22px);
 }
 .chart-heading > div { min-width: 0; }
 .eyebrow { margin: 0 0 3px; color: var(--red); }
-.chart-heading > .eyebrow { flex-basis: 100%; }
 .chart-heading h2, .controls h2, .logbook h2, .logbook h3 {
   font-family: var(--serif);
   font-weight: 700;
@@ -133,14 +131,26 @@ button, label, output, summary { overflow-wrap: break-word; }
   letter-spacing: -.04em;
 }
 .chart-heading h2 { margin: 0; font-size: clamp(1.5rem, 2.4vw, 2.3rem); }
-.par {
-  flex: none;
-  margin-left: auto;
-  padding: 4px 8px;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
+.hole-score {
+  display: grid;
+  justify-items: end;
+  gap: .15rem;
+}
+.score-line {
+  display: flex;
+  align-items: baseline;
+  white-space: nowrap;
+  font: 600 .9rem/1.25 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.score-line #par {
+  margin-right: .55em;
+  padding-right: .55em;
+  border-right: 1px solid var(--rule);
   color: var(--ink-muted);
 }
+#chart-strokes { font-weight: 750; }
+#score-note { color: var(--red); font: 650 .75rem/1.3 var(--sans); }
 #chart {
   display: block;
   width: 100%;
@@ -377,12 +387,10 @@ button, label, output, summary { overflow-wrap: break-word; }
   .title-block h1 { font-size: clamp(2.4rem, 10.5vw, 3.4rem); }
   .title-block p { font-size: .86rem; }
   .chart-heading {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
     gap: 3px 6px;
     padding: 7px 10px;
   }
-  .chart-heading > div { display: contents; }
+  .chart-heading > div:first-child { display: contents; }
   .chart-heading .eyebrow { grid-column: 1 / -1; margin: 0; }
   .chart-heading h2 { font-size: 1.45rem; }
   .chart-key { padding: 5px 10px; gap: 3px 10px; }
@@ -407,6 +415,15 @@ button, label, output, summary { overflow-wrap: break-word; }
   .logbook { margin-top: 10px; }
   .book-content { grid-template-columns: minmax(0, 1fr); }
   #hole-picker { margin-left: 0; }
+}
+@media (max-width: 375px) {
+  .chart-heading { grid-template-columns: minmax(0, 1fr); }
+  .hole-score {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .1rem .8rem;
+  }
 }
 @media (max-width: 350px) {
   .title-block h1 { font-size: 2.2rem; }

@@ -83,6 +83,16 @@ async function playStroke(page, route, touch, options = {}) {
   if (options.keyboard) { await page.locator('#chart').focus(); await page.keyboard.press('Space'); }
   else if (touch) await page.locator('#strike').tap();
   else await page.locator('#strike').click();
+  if (options.rotate) {
+    const originalSize = page.viewportSize();
+    await page.setViewportSize({width:844, height:390});
+    await page.waitForFunction(() => document.querySelector('.controls #power'));
+    assert(await page.locator('#strike').isDisabled(), 'Rotated during the outgoing stroke');
+    assert.match(await page.locator('#strength').textContent(), /21 yd to sand/);
+    assert(await page.locator('#ground-read').isHidden());
+    assert(await page.locator('#carry-key').isHidden());
+    await page.setViewportSize(originalSize);
+  }
   if (options.reload) await page.reload();
   await page.waitForFunction(() => !document.getElementById('strike').disabled || !document.getElementById('result-panel').hidden);
   return saved(page);
@@ -130,7 +140,27 @@ async function checkFlatsForecast(page, tee, route, expected, outcome) {
   await aimStroke(page, route, true);
   const forecast = await page.locator('#ground-read').textContent();
   assert.match(forecast, expected);
+  if (route[0] === 'skip') {
+    await page.evaluate(() => {
+      const draw = TL.draw;
+      window.flightTargets = {};
+      TL.draw = (canvas, hole, state, view) => {
+        if (view.moving) {
+          const phase = view.afterBounce ? 'second' : view.impact ? 'landed' : 'first';
+          const target = view.flightTarget;
+          window.flightTargets[phase] = target ? {x:target.x, y:target.y, kind:target.kind} : null;
+        }
+        draw(canvas, hole, state, view);
+      };
+    });
+  }
   const journal = await playStroke(page, route, true);
+  if (route[0] === 'skip') {
+    const targets = await page.evaluate(() => window.flightTargets);
+    assert.equal(targets.first.kind, journal.lastStroke.firstKind);
+    assert.deepEqual(targets.second, journal.lastStroke.secondTouch);
+    assert.equal(targets.landed, null);
+  }
   assert.equal(journal.lastStroke.penalty, outcome.penalty);
   assert.equal(journal.lie.qualified, outcome.open);
   const receipt = await page.locator('#last-shot').textContent();
@@ -261,7 +291,8 @@ async function run() {
         await page.reload();
       }
       for (const [j, stroke] of routes[name].entries()) {
-        journal = await playStroke(page, stroke, true, { reload: i === 0 && j === 0, keyboard: i === 1 && j === 0 });
+        const openingChip = name === 'dune' && j === 0;
+        journal = await playStroke(page, stroke, true, { reload: i === 0 && j === 0, keyboard: openingChip, rotate: openingChip });
         if (name === 'dune' && j === 0) {
           await page.reload();
           assert.match(await page.locator('#last-shot').textContent(), /sand.*3 yd rolled.*turf/i);

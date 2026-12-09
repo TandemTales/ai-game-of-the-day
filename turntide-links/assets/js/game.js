@@ -87,6 +87,7 @@
   const berthName = dock => dock === 'south' ? 'Fishmarket Steps' : 'Lantern Dock';
   const center = box => ({x:box.x + box.w / 2, y:box.y + box.h / 2});
   const within = (p, box) => p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h;
+  const chartBounds = {x:0, y:0, w:720, h:450};
   function onFarStoneBank(lie) {
     const lane = hole.causeway?.lanes[lie.level];
     return lane && lie.x > lane.x + lane.w;
@@ -113,11 +114,14 @@
   function redraw() {
     const state = anim ? anim.start : journal.lie;
     const ball = anim?.ball;
+    const afterBounce = anim?.nextImpact === 1 && anim.result.impacts[0]?.kind === 'skipBounce';
+    const flightTarget = anim && club !== 'putt' && (anim.nextImpact === 0 || afterBounce)
+      ? anim.result.impacts[anim.nextImpact] : null;
     window.TL.draw(chart, hole, state, { ...stroke(), guide, touchdown: !anim && touchdown, carryLabel: anim ? '' : carryLabel,
       rollout: !anim && rollout, landingSplash: !anim && landingSplash, waterLanding: !anim && waterLanding,
       deckMotion: !anim && deckMotion,
-      lastContact: !anim && journal.lastStroke?.contact, ball, trail: anim?.trail, impact: anim?.impact,
-      moving: !!anim, level: ball?.level ?? state.level });
+      lastContact: !anim && journal.lastStroke?.contact, ball, trail: anim?.trail, impact: anim?.impact, flightTarget, afterBounce,
+      exitFrom: anim?.exitFrom, moving: !!anim, level: ball?.level ?? state.level });
   }
   function deckAction(start, result) {
     if (!(hole.beam || hole.tipDeck)) return;
@@ -691,7 +695,17 @@
     // A lost shot may have opened a sluice. Show the splash before its water-transfer frames.
     const quickCup = contact?.kind === 'cup' && result.frames.length - contact.frameIndex < 18;
     const hold = penaltyContact || quickCup ? contact : null;
-    anim = { start, result, ball: result.frames[0], time: performance.now(), nextCue: 0, nextImpact: 0, hold };
+    let exitFrom;
+    if (contact?.kind === 'splash' && !within(contact, chartBounds)) {
+      // Follow the actual exit segment, including a ball that banked or rolled into water.
+      for (let i = contact.frameIndex; i >= 0; i--) {
+        if (within(result.frames[i], chartBounds)) {
+          exitFrom = result.frames[i];
+          break;
+        }
+      }
+    }
+    anim = { start, result, ball: result.frames[0], time: performance.now(), nextCue: 0, nextImpact: 0, hold, exitFrom };
     readout = 'Ball in play…';
     refresh();
     frameChart(chart);
@@ -793,7 +807,8 @@
   placePowerControl();
   stackedDesk.addEventListener('change', () => {
     placePowerControl();
-    updateAim();
+    // The journal already contains the settled lie while the stroke is in flight.
+    if (!anim) updateAim();
   });
   prepare();
   refresh();

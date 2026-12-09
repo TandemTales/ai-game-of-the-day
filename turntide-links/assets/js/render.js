@@ -3,6 +3,7 @@
   'use strict';
   const TL = window.TL = window.TL || {};
   const W = 720, H = 450, TAU = Math.PI * 2;
+  const impactFrames = 23;
   const ink = '#243f36', cream = '#ffedbc', brass = '#e9b957';
   const charts = new WeakMap();
 
@@ -1247,9 +1248,14 @@
     const y=anchorY+side*(6+10*scale);
     // The plaque sits outside the playing surface. Slide it along its edge
     // when a direct splash, the ball or a carried landing would cover the type.
-    const positions=[anchorX,anchorX+(w+13)*scale,anchorX-(w+13)*scale];
-    const x=positions.find(cx=>contacts.every(p=>!p || Math.abs(p.y-y)>20*scale ||
-      Math.abs(p.x-cx)>(w+10)*scale));
+    // Reserve the full expanding wake at a predicted splash so the plaque
+    // can stay in the same place from aiming until the water settles.
+    const offsets=[0,w+13,-w-13,w+33,-w-33];
+    const x=offsets.map(offset=>anchorX+offset*scale).find(cx=>contacts.every(p=>{
+      if(!p) return true;
+      const splash=p.kind==='splash';
+      return Math.abs(p.y-y)>(splash?38:20)*scale || Math.abs(p.x-cx)>(w+(splash?30:10))*scale;
+    }));
     if(x===undefined) {ctx.restore();return;}
     labels.push({x:x-w*scale,y:y-10*scale,w:2*w*scale,h:20*scale});
     line(ctx,'#dae3cd',[anchorX,anchorY,x,y],3*scale);
@@ -1798,7 +1804,7 @@
   }
 
   function impactMark(ctx, impact, scale) {
-    const life = impact.age / 23;
+    const life = impact.age / impactFrames;
     if (life < 0 || life >= 1) return;
     const {kind} = impact;
     ctx.save();
@@ -1888,24 +1894,33 @@
     ctx.restore();
   }
 
+  function chartExit(start,x,y) {
+    if(x>=0 && x<=W && y>=0 && y<=H) return null;
+    // Point to the edge the shot crosses, even when it leaves at a corner.
+    const dx=x-start.x, dy=y-start.y;
+    const tx=dx>0?(W-start.x)/dx:dx<0?-start.x/dx:Infinity;
+    const ty=dy>0?(H-start.y)/dy:dy<0?-start.y/dy:Infinity;
+    const t=Math.min(tx,ty), distance=Math.hypot(dx,dy);
+    return {x:start.x+t*dx,y:start.y+t*dy,ux:dx/distance,uy:dy/distance};
+  }
+
+  function exitArrow(ctx,exit,scale,fill='#224d49') {
+    const margin=3*scale, {ux,uy}=exit;
+    const x=Math.max(margin,Math.min(W-margin,exit.x)),y=Math.max(margin,Math.min(H-margin,exit.y));
+    const bx=x-8*scale*ux,by=y-8*scale*uy;
+    polygon(ctx,fill,[x,y,bx-4*scale*uy,by+4*scale*ux,
+      bx+4*scale*uy,by-4*scale*ux],'#fff4ce',1.5*scale);
+    return [bx,by];
+  }
+
   function carryYardage(ctx,view,state,hole,cup,scale,labels) {
     const hit=view.touchdown;
-    let x=hit.x, y=hit.kind==='beam' ? hit.y-(hit.z??hole.beam.height) : hit.y;
-    const offChart=x<0 || x>W || y<0 || y>H;
-    let outX=0,outY=0;
-    if(offChart) {
-      // Point to the edge the shot crosses, even when it leaves at a corner.
-      const dx=x-state.x, dy=y-state.y;
-      const tx=dx>0?(W-state.x)/dx:dx<0?-state.x/dx:Infinity;
-      const ty=dy>0?(H-state.y)/dy:dy<0?-state.y/dy:Infinity;
-      const t=Math.min(tx,ty);
-      x=state.x+t*dx; y=state.y+t*dy;
-      const distance=Math.hypot(dx,dy);
-      outX=dx/distance;outY=dy/distance;
-    }
+    const hitY=hit.kind==='beam' ? hit.y-(hit.z??hole.beam.height) : hit.y;
+    const exit=chartExit(state,hit.x,hitY);
+    const x=exit?.x??hit.x, y=exit?.y??hitY;
     ctx.save();
     ctx.font='bold '+14*scale+'px Georgia, serif';
-    const text=offChart ? view.carryLabel+' · off chart' : 'Carry '+view.carryLabel;
+    const text=exit ? view.carryLabel+' · off chart' : 'Carry '+view.carryLabel;
     const w=ctx.measureText(text).width+12*scale, h=20*scale, margin=3*scale;
     const clearance=19*scale;
     const obstacles=labels.concat(hole.rails, {x:cup.x-8,y:cup.y-34,w:28,h:42});
@@ -1931,7 +1946,7 @@
       const endX=clamp(x,box.x,box.x+w), endY=clamp(y,box.y,box.y+h);
       const length=Math.hypot(endX-x,endY-y);
       const overlaps=obstacles.filter(r=>overlap(box,r)).length;
-      const alignment=offChart ? (outX*(endX-x)+outY*(endY-y))/(length||1) : 0;
+      const alignment=exit ? (exit.ux*(endX-x)+exit.uy*(endY-y))/(length||1) : 0;
       const score=overlaps*1000+(length<clearance-.1?300:0)+alignment*clearance+
         (hole.slope && overlap(box,hole.slope)?8:0)+length;
       if(score<cost) {best={box,endX,endY,length};cost=score;}
@@ -1940,13 +1955,7 @@
     const ux=(endX-x)/(length||1), uy=(endY-y)/(length||1);
     const ring=Math.min(length,hit.kind==='beam'?8*scale:Math.max(13,9*scale));
     let leader=[x+ux*ring,y+uy*ring,endX,endY];
-    if(offChart) {
-      const tipX=clamp(x,margin,W-margin),tipY=clamp(y,margin,H-margin);
-      const bx=tipX-8*scale*outX,by=tipY-8*scale*outY;
-      polygon(ctx,'#224d49',[tipX,tipY,bx-4*scale*outY,by+4*scale*outX,
-        bx+4*scale*outY,by-4*scale*outX],'#fff4ce',1.5*scale);
-      leader=[bx,by,endX,endY];
-    }
+    if(exit) leader=[...exitArrow(ctx,exit,scale),endX,endY];
     line(ctx,'#fff4ce',leader,3.8*scale);line(ctx,'#224d49',leader,1.8*scale);
     ctx.fillStyle='#204943';ctx.fillRect(box.x,box.y,w,h);
     ctx.strokeStyle='#ffedbc';ctx.lineWidth=1.3*scale;ctx.strokeRect(box.x,box.y,w,h);
@@ -1967,14 +1976,18 @@
     // The dotted line is the second flight's plan view. A carried shot can
     // still roll off the bank, so keep its landing separate from a later splash.
     const dx=landing.x-bounce.x,dy=landing.y-bounce.y,length=Math.hypot(dx,dy);
-    const gap=9*scale,wet=landing.kind==='splash';
+    const gap=9*scale;
     if(length>gap*2) {
       const route=[bounce.x+dx*gap/length,bounce.y+dy*gap/length,
         landing.x-dx*gap/length,landing.y-dy*gap/length];
       line(ctx,'#fff3cd',route,3.7*scale);
       line(ctx,'#27565a',route,2*scale,[3*scale,3*scale]);
     }
-    if(wet) {
+    skipLanding(ctx,landing,scale,stamp,cup);
+  }
+
+  function skipLanding(ctx,landing,scale,stamp,cup) {
+    if(landing.kind==='splash') {
       wetForecast(ctx,landing,scale);
     } else {
       ctx.save();ctx.translate(landing.x,landing.y);ctx.scale(scale,scale);
@@ -2045,11 +2058,35 @@
     ctx.drawImage(cache.layer,0,0,W,H);
     const level=Number.isFinite(view.level)?view.level:state.level;
     const markScale=Math.max(1,Math.min(2.4,.78*W/Math.max(1,box.width)));
+    const ball = view.ball || state;
+    const splash = view.moving && view.impact?.kind === 'splash' &&
+      Math.hypot(ball.x-view.impact.x,ball.y-view.impact.y) <= 3 ? view.impact : null;
     if(hole.island==='Homecoming Narrows') narrowsWorks(ctx,hole,state,view.ball);
     const labels=[];
+    const visibleImpact=view.impact?.age<impactFrames ? view.impact : null;
     lockworks(ctx,hole,level,!view.moving && !state.holed && view.deckMotion,markScale,
-      [view.touchdown,view.waterLanding,view.landingSplash,view.lastContact,state],labels);
+      [view.touchdown,view.waterLanding,view.landingSplash,view.flightTarget,visibleImpact,view.lastContact,state],labels);
     const cup=TL.Links.cupAt ? TL.Links.cupAt(hole,level) : hole.cup;
+    // Keep the next landing visible until the ball reaches it. The impact
+    // animation takes its place at contact, including the second hop of a skip.
+    if(view.flightTarget) {
+      const target=view.flightTarget;
+      const targetY=target.kind==='beam' ? target.y-(target.z??hole.beam.height) : target.y;
+      const exit=chartExit(view.afterBounce ? view.impact : state,target.x,targetY);
+      ctx.save();
+      ctx.globalAlpha=.85;
+      if(exit) exitArrow(ctx,exit,markScale);
+      else if(view.afterBounce) skipLanding(ctx,target,markScale,hole.stamp,cup);
+      else if(target.kind==='beam') beamForecast(ctx,target,hole.beam.height,markScale);
+      else {
+        touchdownMark(ctx,target,Math.max(1,box.width));
+        if(target.kind==='splash') wetForecast(ctx,target,markScale);
+      }
+      ctx.restore();
+    } else if(splash) {
+      const exit=chartExit(view.exitFrom || state,splash.x,splash.y);
+      if(exit) exitArrow(ctx,exit,markScale,'#923d29');
+    }
     if(view.touchdown && !view.moving && !state.holed) {
       if(view.carryLabel) carryYardage(ctx,view,state,hole,cup,markScale,labels);
       if(view.touchdown.kind==='beam') beamForecast(ctx,view.touchdown,hole.beam.height,markScale);
@@ -2072,9 +2109,6 @@
       wetForecast(ctx,view.landingSplash,markScale);
     }
     if(!view.moving&&!state.holed)aim(ctx,state,view);
-    const ball = view.ball || state;
-    const splash = view.moving && view.impact?.kind === 'splash' &&
-      Math.hypot(ball.x-view.impact.x,ball.y-view.impact.y) <= 3 ? view.impact : null;
     if(view.moving) {
       shotTrail(ctx,view.trail,markScale,splash ? Math.max(0,1-splash.age/8) : 1);
       if(view.impact && !splash) impactMark(ctx,view.impact,markScale);

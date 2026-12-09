@@ -245,3 +245,7 @@ The independent interface reviewer passed the final layout in 194 browser states
 Cloudflare's dev preview matched all nine checked files at gameplay commit `0a864b1`. Forty-two strokes across the six required sizes verified the outgoing count, settled penalty, restored score, faster saved card and next tee. The browser reported no console warnings or errors. Inspected penalty and holed screenshots at every size. The final local Edge tour also passed both ferry endings, all twenty stamps, old saves, file play and the 27,300-point rank/submit sequence.
 
 Next keep the landing marker visible while adjusting power at 320 × 568. On the hosted Dune Lip, tapping the slider at 61% placed the plotted landing 142 px above the viewport. At 390 × 844 the same contact sat 189 px from the top and at 1440 × 900 it sat 351 px from the top. Start with a chip on the Dune and a skip on Ternhook, then check whether the ball stays easy to follow through contact. Human play, physical devices, listening, performance and the overall AAA review remain open. Turntide Links stays active on dev. December 12 is the first eligible release Saturday.
+
+### December 8 Pacific · power and landing on a small phone
+
+Reproduce the lost landing marker while adjusting power on The Dune Lip and Ternhook Cut. Keep the power control and the plotted shot visible together through adjustment and verify the transition into the stroke, touch scrolling, keyboard play and the twenty-hole tour.

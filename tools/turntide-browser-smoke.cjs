@@ -87,6 +87,43 @@ async function playStroke(page, route, touch, options = {}) {
   await page.waitForFunction(() => !document.getElementById('strike').disabled || !document.getElementById('result-panel').hidden);
   return saved(page);
 }
+async function checkPhonePower(page, route, expectedSurface) {
+  const originalSize = page.viewportSize();
+  await page.setViewportSize({ width:320, height:568 });
+  await aimStroke(page, route, true);
+  const slider = page.locator('#power');
+  // Approach from the desk below the chart, with the range close to the top.
+  await slider.evaluate(el => {
+    el.blur();
+    window.scrollBy(0, el.getBoundingClientRect().top - 60);
+  });
+  const box = await slider.boundingBox();
+  const touch = await page.context().newCDPSession(page);
+  const y = Math.round(box.y + box.height / 2);
+  for (const [index, fraction] of [.4, .8, route[2] / 100].entries()) {
+    await touch.send('Input.dispatchTouchEvent', {
+      type:index === 0 ? 'touchStart' : 'touchMove',
+      touchPoints:[{x:Math.round(box.x + box.width * fraction), y}]
+    });
+    const track = await slider.boundingBox();
+    const chart = await page.locator('#chart').boundingBox();
+    assert(Math.abs(track.y - box.y) <= 1, 'Track stays beneath the finger throughout a drag');
+    assert(chart.y >= -1 && chart.y + chart.height <= 569, 'Entire plotted shot visible during drag');
+  }
+  await touch.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+  await touch.detach();
+  assert.match(await page.locator('#strength').textContent(), expectedSurface);
+  const power = Number(await slider.inputValue());
+  assert(Math.abs(power - route[2]) <= 2, 'Native range drag set the requested power');
+  assert(await page.evaluate(() => {
+    const chart = document.getElementById('chart').getBoundingClientRect();
+    const slider = document.getElementById('power').getBoundingClientRect();
+    return chart.top >= -1 && chart.bottom <= innerHeight && slider.top >= 0 && slider.bottom <= innerHeight;
+  }), 'Chart and power range visible together on the small phone');
+  await slider.press('ArrowRight');
+  assert.equal(Number(await slider.inputValue()), power + 1);
+  await page.setViewportSize(originalSize);
+}
 async function checkFlatsForecast(page, tee, route, expected, outcome) {
   await page.evaluate(data => localStorage.setItem('turntide-links-tour-v1', JSON.stringify(data)), tee);
   await page.reload();
@@ -173,6 +210,7 @@ async function run() {
     for (const [i, name] of order.entries()) {
       await checkTourPosition(page, 'Gull Post', i + 1);
       if (name === 'dune') {
+        await checkPhonePower(page, ['chip',-7,60], /yd to sand/);
         await page.evaluate(() => {
           const draw = TL.draw;
           const ctx = document.getElementById('chart').getContext('2d');
@@ -284,7 +322,7 @@ async function run() {
         await page.screenshot({ path: path.join(out, 'orchard-' + id + '-' + width + 'x' + height + '.png') });
         if (id === 7) {
           assert.match(await page.locator('#ground-read').textContent(), /3 yd roll into the spillway/);
-          assert.match(await page.locator('#carry-key').textContent(), /yd to turf.*3 yd roll into the spillway/);
+          assert.match(await page.locator('#carry-key').textContent(), width <= 740 ? /First contact/ : /yd to turf.*3 yd roll into the spillway/);
           await page.locator('#backspin').tap();
           assert.match(await page.locator('#ground-read').textContent(), /<1 yd roll.*holds the catch green/);
           await page.locator('.play-layout').screenshot({path:path.join(out, 'catch-green-' + width + 'x' + height + '.png')});
@@ -456,6 +494,7 @@ async function run() {
           assert.match(await page.locator('#brief').textContent(), /west bank with a chip/);
           assert.equal(await page.locator('#chip').getAttribute('aria-pressed'), 'true');
         } else {
+          await checkPhonePower(page, ['skip',0,65], /yd to shallow water/);
           await checkFlatsForecast(page, tee, ['skip',0,65], /Second touch sinks in the shallows/, wet);
           assert.equal(await page.locator('#skip').getAttribute('aria-pressed'), 'true');
           await checkFlatsForecast(page, tee, ['skip',-10,77], /far green · Rolls into deep water/, wet);

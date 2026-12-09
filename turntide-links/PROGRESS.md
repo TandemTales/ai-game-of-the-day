@@ -249,3 +249,7 @@ Next keep the landing marker visible while adjusting power at 320 × 568. On the
 ### December 8 Pacific · power and landing on a small phone
 
 Reproduce the lost landing marker while adjusting power on The Dune Lip and Ternhook Cut. Keep the power control and the plotted shot visible together through adjustment and verify the transition into the stroke, touch scrolling, keyboard play and the twenty-hole tour.
+
+The small-screen layout now puts the native power slider immediately below the fairway. A 61% chip on The Dune Lip used to put the sand landing 102 pixels above the screen in the touch review. On Ternhook Cut the first and second water contacts also vanished while adjusting a skip. The chart now stays visible while dragging. If the player returns from the desk with the slider near the top of the screen, the same chart moves beside the slider until release. The control stays under the finger. The phone legend names the first-contact symbol and the detailed forecast appears by the range.
+
+The first revision moved the thumb 188 pixels away from a held finger. The revised input passed ten held-touch samples on the two holes. The interface author also checked 420 tee, club and power combinations for track movement on a 320-pixel screen. Both shots remain playable with the keyboard. Final zoom and campaign checks are in progress.

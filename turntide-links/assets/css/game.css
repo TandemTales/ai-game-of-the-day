@@ -404,6 +404,39 @@ button, label, output, summary { overflow-wrap: break-word; }
   .chart-heading > div:first-child { display: contents; }
   .chart-heading .eyebrow { grid-column: 1 / -1; margin: 0; }
   .chart-heading h2 { font-size: 1.45rem; }
+  #chart.power-preview {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+    transform: translateY(var(--power-offset)) scale(var(--power-scale, 1));
+    transform-origin: top center;
+    box-shadow: 0 1px 5px #153d3b66;
+  }
+  .chart-panel > .power-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    padding: 8px 10px 2px;
+    color: #fff4d9;
+    background: #174b47;
+  }
+  .chart-panel > .power-row label {
+    font: 700 .8rem/1.3 var(--sans);
+  }
+  .chart-panel > .power-row #strength {
+    text-align: right;
+    color: var(--brass);
+    font: 650 .86rem/1.3 var(--sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .chart-panel > .power-row input,
+  .chart-panel > .power-row #ground-read { grid-column: 1 / -1; }
+  .chart-panel > .power-row input:focus-visible { outline-color: var(--brass); }
+  .chart-panel > .power-row #ground-read {
+    padding-bottom: 6px;
+    font: 500 .82rem/1.35 var(--sans);
+  }
+  .chart-panel:has(#chart[aria-disabled="true"]) > .power-row { display: none; }
   .chart-key { padding: 5px 10px; gap: 3px 10px; }
   .hint { padding: 7px 10px; font-size: .95rem; }
   .controls {

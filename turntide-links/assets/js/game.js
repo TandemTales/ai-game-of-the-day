@@ -23,6 +23,10 @@
   let readout = '';
   const chart = $('chart');
   const chartView = $('chart-view');
+  const powerInput = $('power');
+  const powerRow = powerInput.closest('.power-row');
+  const stackedDesk = window.matchMedia('(max-width: 740px)');
+  let powerPointer = null;
   const fileMode = location.protocol === 'file:';
   Audio.setEnabled(journal.sound);
 
@@ -34,6 +38,49 @@
   function frameChart(fallback) {
     const target = chartView.getBoundingClientRect().height <= window.innerHeight ? chartView : fallback;
     target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
+  function placePowerControl() {
+    clearPowerPreview();
+    const focused = document.activeElement === powerInput;
+    if (stackedDesk.matches) chartView.after(powerRow);
+    else $('strike').before(powerRow);
+    if (focused) powerInput.focus({ preventScroll: true });
+  }
+  function framePowerControl() {
+    if (!stackedDesk.matches || powerPointer !== null) return;
+    const height = window.visualViewport?.height ?? innerHeight;
+    const viewportTop = window.visualViewport?.offsetTop ?? 0;
+    const row = powerRow.getBoundingClientRect(), input = powerInput.getBoundingClientRect();
+    const heading = chartView.getBoundingClientRect().top, canvas = chart.getBoundingClientRect().top;
+    const top = row.bottom - heading <= height ? heading : canvas;
+    const bottom = row.bottom - top <= height ? row.bottom : input.bottom;
+    // At high zoom, keep the control reachable when the entire chart cannot fit.
+    const first = bottom - top <= height ? top : input.top;
+    const delta = first < viewportTop ? first - viewportTop : Math.max(0, bottom - viewportTop - height);
+    if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
+  }
+  function positionPowerPreview() {
+    // When returning from below the chart, keep the native thumb under the finger.
+    // The canvas retains its place in the page while its image follows the range.
+    const height = chart.offsetHeight;
+    const chartTop = chartView.getBoundingClientRect().bottom - height;
+    const viewportTop = window.visualViewport?.offsetTop ?? 0;
+    if (chartTop >= viewportTop) return;
+    const row = powerRow.getBoundingClientRect();
+    const above = row.top - viewportTop;
+    const below = viewportTop + (window.visualViewport?.height ?? innerHeight) - row.bottom;
+    const scale = Math.min(1, Math.max(above, below) / height);
+    if (scale <= 0) return;
+    const top = below > above ? row.bottom : row.top - height * scale;
+    chart.style.setProperty('--power-offset', (top - chartTop) + 'px');
+    chart.style.setProperty('--power-scale', scale);
+    chart.classList.add('power-preview');
+  }
+  function clearPowerPreview() {
+    powerPointer = null;
+    chart.classList.remove('power-preview');
+    chart.style.removeProperty('--power-offset');
+    chart.style.removeProperty('--power-scale');
   }
   function islandName(item) { return item.island || 'Gull Post'; }
   function cupPosition() { return hole.hoist ? Links.cupAt(hole, journal.lie.level) : hole.cup; }
@@ -210,7 +257,7 @@
       deckMotion?.aboard ? distance(deckMotion.from, deckMotion.to) : undefined, preview.events.includes('splash'));
     $('deck-key').textContent = deck || (!touchdown && water) || '';
     $('deck-key').hidden = !$('deck-key').textContent;
-    $('carry-key').textContent = touchdown && (ground || water) ? '◎ ' + range + ' · ' + (ground || water) : '◎ First contact';
+    $('carry-key').textContent = !stackedDesk.matches && touchdown && (ground || water) ? '◎ ' + range + ' · ' + (ground || water) : '◎ First contact';
     $('ground-read').value = ground || deck || water || '';
     $('ground-read').hidden = !$('ground-read').value;
     redraw();
@@ -671,7 +718,27 @@
   $('chip').onclick = () => { club = 'chip'; updateAim(); };
   $('skip').onclick = () => { club = 'skip'; updateAim(); };
   $('backspin').onclick = () => { backspin = !backspin; updateAim(); };
-  $('power').oninput = () => { power = Number($('power').value); updateAim(); };
+  powerInput.oninput = () => {
+    power = Number(powerInput.value);
+    updateAim();
+    if (powerPointer === null) framePowerControl();
+    else positionPowerPreview();
+  };
+  powerInput.addEventListener('focus', framePowerControl);
+  powerInput.addEventListener('pointerdown', event => {
+    if (!stackedDesk.matches || !event.isPrimary || event.button !== 0) return;
+    powerPointer = event.pointerId;
+    positionPowerPreview();
+  });
+  window.addEventListener('pointerup', event => {
+    if (event.pointerId !== powerPointer) return;
+    clearPowerPreview();
+    framePowerControl();
+    redraw();
+  });
+  window.addEventListener('pointercancel', event => {
+    if (event.pointerId === powerPointer) { clearPowerPreview(); redraw(); }
+  });
   $('strike').onclick = shoot;
   document.addEventListener('keydown', event => {
     if (anim || journal.lie.holed || event.ctrlKey || event.altKey || event.metaKey ||
@@ -723,6 +790,11 @@
     } catch { message = 'Board unavailable. Your local card is saved.'; }
     finally { posting = false; renderBook(); $('board-message').textContent = message; }
   };
+  placePowerControl();
+  stackedDesk.addEventListener('change', () => {
+    placePowerControl();
+    updateAim();
+  });
   prepare();
   refresh();
   if (window.ResizeObserver) new ResizeObserver(redraw).observe(chart);

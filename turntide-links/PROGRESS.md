@@ -271,3 +271,9 @@ Next improve the forecast at Ternhook's shoreline. At 34% power a chip due east 
 ### December 9 Pacific · direct splash and rollout warnings
 
 Reproduce the overlapping forecast marks on Ternhook Cut. Make the shore contact and the subsequent penalty distinguishable before swinging. Check both shots at phone and desktop sizes, then run the full tour.
+
+An eastward chip at 34% lands on turf 12 yd from the tee and rolls into the shallows. Its two contacts are 0.48 CSS pixels apart on a 320-wide chart. At 55% the ball lands directly in water 19 yd from the tee. Both shots add one penalty stroke. The carry cards now say “Rolls into water” and “Direct splash” at the measured landing. The charts still mark both contacts at their simulated positions. The warning clears in flight and the saved receipt gives the difference after the drop.
+
+The independent chart reviewer found the first cards covered the dry dogleg gate. The revised placement keeps the full striped gate, stamp, cup and shoal sign visible. The reviewer passed 20 strokes at 320 and 1440 pixels across both tides, including the short skip and the bounce onto the stamp. Mario Golf: Super Rush won the comparison overall. Its larger rollout marker, unboxed range and terrain contrast convey the shot more clearly at a glance. [Nintendo aiming screenshots](https://www.nintendo.com/en-ca/whatsnew/planning-your-shot-in-mario-golf-super-rush/)
+
+Local Edge checked both chip paths at both tides across six viewport sizes. All 24 cases showed the right warning, cleared it in flight and restored the correct penalty receipt after reload. I inspected both forecasts at all six sizes. All 89 Turntide tests passed. The campaign browser checks now cover the two chip receipts alongside the existing skip and course routes.

@@ -162,6 +162,7 @@ async function checkFlatsForecast(page, tee, route, expected, outcome) {
     assert.equal(targets.landed, null);
   }
   assert.equal(journal.lastStroke.penalty, outcome.penalty);
+  if (outcome.firstKind) assert.equal(journal.lastStroke.firstKind, outcome.firstKind);
   assert.equal(journal.lie.qualified, outcome.open);
   const receipt = await page.locator('#last-shot').textContent();
   assert(receipt.includes(forecast), receipt);
@@ -526,6 +527,8 @@ async function run() {
           assert.equal(await page.locator('#chip').getAttribute('aria-pressed'), 'true');
         } else {
           await checkPhonePower(page, ['skip',0,65], /yd to shallow water/);
+          await checkFlatsForecast(page, tee, ['chip',0,34], /Rolls into shallow water/, {...wet, firstKind:'turf'});
+          await checkFlatsForecast(page, tee, ['chip',0,55], /Lands in shallow water/, {...wet, firstKind:'splash'});
           await checkFlatsForecast(page, tee, ['skip',0,65], /Second touch sinks in the shallows/, wet);
           assert.equal(await page.locator('#skip').getAttribute('aria-pressed'), 'true');
           await checkFlatsForecast(page, tee, ['skip',-10,77], /far green · Rolls into deep water/, wet);

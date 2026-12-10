@@ -1921,9 +1921,19 @@
     ctx.save();
     ctx.font='bold '+14*scale+'px Georgia, serif';
     const text=exit ? view.carryLabel+' · off chart' : 'Carry '+view.carryLabel;
-    const w=ctx.measureText(text).width+12*scale, h=20*scale, margin=3*scale;
+    // On the flats a chip can touch turf and splash within the same marker.
+    // Keep both contacts at their real positions and name the outcome at the landing.
+    const waterNote=view.club==='chip' && (hole.causeway || hole.shallow) && view.landingSplash
+      ? (hit.kind==='splash' ? 'Direct splash' : 'Rolls into water') : '';
+    const w=Math.max(ctx.measureText(text).width,ctx.measureText(waterNote).width)+12*scale;
+    const h=(waterNote?37:20)*scale, margin=3*scale;
     const clearance=19*scale;
     const obstacles=labels.concat(hole.rails, {x:cup.x-8,y:cup.y-34,w:28,h:42});
+    if(waterNote && hole.doglegGate) {
+      const gate=hole.doglegGate;
+      // The painted pole above the gate reaches 27 units beyond its playable bounds.
+      obstacles.push({x:gate.x,y:gate.y-32,w:gate.w,h:gate.h+37});
+    }
     for(const point of [state,hole.stamp,hole.paddle,view.lastContact,view.waterLanding,view.landingSplash,
       view.deckMotion?.to, ...(view.rollout?.points || [])]) {
       if(point) obstacles.push({x:point.x-11*scale,y:point.y-11*scale,w:22*scale,h:22*scale});
@@ -1956,11 +1966,13 @@
     const ring=Math.min(length,hit.kind==='beam'?8*scale:Math.max(13,9*scale));
     let leader=[x+ux*ring,y+uy*ring,endX,endY];
     if(exit) leader=[...exitArrow(ctx,exit,scale),endX,endY];
-    line(ctx,'#fff4ce',leader,3.8*scale);line(ctx,'#224d49',leader,1.8*scale);
-    ctx.fillStyle='#204943';ctx.fillRect(box.x,box.y,w,h);
+    const panel=waterNote?'#723c2d':'#204943';
+    line(ctx,'#fff4ce',leader,3.8*scale);line(ctx,panel,leader,1.8*scale);
+    ctx.fillStyle=panel;ctx.fillRect(box.x,box.y,w,h);
     ctx.strokeStyle='#ffedbc';ctx.lineWidth=1.3*scale;ctx.strokeRect(box.x,box.y,w,h);
     ctx.fillStyle='#fff5d9';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(text,box.x+w/2,box.y+h/2+.7*scale);
+    ctx.fillText(text,box.x+w/2,box.y+10.7*scale);
+    if(waterNote) ctx.fillText(waterNote,box.x+w/2,box.y+27*scale);
     ctx.restore();
   }
 

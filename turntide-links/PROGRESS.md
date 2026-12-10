@@ -277,3 +277,9 @@ An eastward chip at 34% lands on turf 12 yd from the tee and rolls into the shal
 The independent chart reviewer found the first cards covered the dry dogleg gate. The revised placement keeps the full striped gate, stamp, cup and shoal sign visible. The reviewer passed 20 strokes at 320 and 1440 pixels across both tides, including the short skip and the bounce onto the stamp. Mario Golf: Super Rush won the comparison overall. Its larger rollout marker, unboxed range and terrain contrast convey the shot more clearly at a glance. [Nintendo aiming screenshots](https://www.nintendo.com/en-ca/whatsnew/planning-your-shot-in-mario-golf-super-rush/)
 
 Local Edge checked both chip paths at both tides across six viewport sizes. All 24 cases showed the right warning, cleared it in flight and restored the correct penalty receipt after reload. I inspected both forecasts at all six sizes. All 89 Turntide tests passed. The campaign browser checks now cover the two chip receipts alongside the existing skip and course routes.
+
+The final Edge tour earned all twenty stamps and reached both ferry endings. It restored old journals, replayed the unlocked clubs, played from disk and checked local rank before submitting 27,300. The local catalog passed rating and navigation checks. Cloudflare’s dev preview matched both HTML pages, the stylesheet and all six scripts at `55ef899`. I checked 24 more strokes there at both tides and six sizes and inspected both forecasts at every size. Both runs reported no console errors or horizontal overflow.
+
+All 755 arcade tests passed across 32 suites.
+
+On the next review, sweep the Ternhook slider through the wet and dry thresholds at 320 px to see how easy the callout is to track as it moves. Turntide Links is still active on dev. December 12 is its first eligible release Saturday. Human play, physical devices, listening, performance and overall AAA review remain open.

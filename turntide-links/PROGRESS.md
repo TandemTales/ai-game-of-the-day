@@ -267,3 +267,7 @@ Cloudflare served matching copies of the two HTML pages, stylesheet and six game
 All 755 arcade tests passed in 32 suites, including 89 Turntide checks. The final Edge tour at `ab07d37` earned all twenty stamps, brought the ferry home from both docks and filed 27,300 points after checking rank on the local leaderboard. The browser also passed the mid-stroke phone rotation, old journals, earned-club replays and direct-from-disk play. The local catalog entry, launch link, rating and leaderboard navigation passed.
 
 Next improve the forecast at Ternhook's shoreline. At 34% power a chip due east touches turf immediately before it rolls into water. At 55% it goes straight into water. On a 320-pixel screen the two contacts of the 34% shot are less than half a pixel apart, making its pre-shot symbols hard to distinguish from the direct splash. Preserve both physical outcomes. Physical-device testing, human play, listening, performance and overall AAA review remain open. The game stays active on dev. Saturday, December 12 is its first scheduled release date.
+
+### December 9 Pacific · direct splash and rollout warnings
+
+Reproduce the overlapping forecast marks on Ternhook Cut. Make the shore contact and the subsequent penalty distinguishable before swinging. Check both shots at phone and desktop sizes, then run the full tour.

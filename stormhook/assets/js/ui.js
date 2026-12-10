@@ -316,6 +316,11 @@
       var best = SH.store.get('best', 0);
       if (best > 0) card.appendChild(el('p', 'sh-best', 'Best run: ' + SH.fmtNum(best)));
       card.appendChild(btn('Begin the run', function () { SH.Game.startRun(0); }, 'sh-btn--go'));
+      var privacy = el('a', 'sh-note', window.arcadeGameStorage.settingsLabel);
+      privacy.href = '../privacy.html#device';
+      privacy.target = '_blank';
+      privacy.rel = 'noopener noreferrer';
+      card.appendChild(privacy);
       var vignette = el('div', 'sh-title-vignette');
       vignette.setAttribute('aria-hidden', 'true');
       vignette.style.pointerEvents = 'none';

@@ -12,7 +12,7 @@
     beam:'the beam', bank:'the bank rail', rail:'the rail', nest:'the nesting ropes', cup:'the cup' };
   const saveKey = 'turntide-links-tour-v1';
   let raw;
-  try { raw = JSON.parse(localStorage.getItem(saveKey)); } catch { /* Use a fresh journal. */ }
+  try { raw = JSON.parse(arcadeGameStorage.getItem(saveKey)); } catch { /* Use a fresh journal. */ }
   const journal = Journal.restore(raw);
   let hole = holes.find(item => item.id === journal.holeId);
   let angle, power, club, guide, touchdown, rollout, landingSplash, waterLanding, deckMotion;
@@ -29,10 +29,11 @@
   const stackedDesk = window.matchMedia('(max-width: 740px)');
   let powerPointer = null;
   const fileMode = location.protocol === 'file:';
+  if (!arcadeGameStorage.persistent) $('save-note').textContent = 'Device saves are off. This scorecard lasts for this visit.';
   Audio.setEnabled(journal.sound);
 
   function save() {
-    try { localStorage.setItem(saveKey, JSON.stringify(journal)); }
+    try { arcadeGameStorage.setItem(saveKey, JSON.stringify(journal)); }
     catch { $('save-note').textContent = 'Storage unavailable. This scorecard lasts for this visit.'; }
   }
   function stroke() { return { angle, power, club, spin: club === 'chip' && backspin ? 'back' : 'none' }; }

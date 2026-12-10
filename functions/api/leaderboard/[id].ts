@@ -1,3 +1,5 @@
+import { games } from '../../../server/games';
+
 type PagesFunction = any;
 
 async function ensureTable(env: any) {
@@ -23,7 +25,7 @@ export const onRequestGet: PagesFunction = async ({ params, env, request }) => {
     }
 
     const gameId = (params?.id || '').toString();
-    if (!gameId) {
+    if (!games.has(gameId)) {
       return new Response("Game ID required", { status: 400 });
     }
 
@@ -40,7 +42,7 @@ export const onRequestGet: PagesFunction = async ({ params, env, request }) => {
         SELECT id, game_id, score, name, created_at
         FROM leaderboard
         WHERE game_id = ?
-        ORDER BY score DESC, created_at ASC
+        ORDER BY score DESC, created_at ASC, id ASC
         LIMIT ?;
       `)
       .bind(gameId, limit)
@@ -52,12 +54,11 @@ export const onRequestGet: PagesFunction = async ({ params, env, request }) => {
       gameId: r.game_id,
       score: r.score,
       name: r.name,
-      timestamp: r.created_at,
+      timestamp: Math.floor(r.created_at / 86400000) * 86400000,
     }));
 
-    return Response.json({ gameId, count: entries.length, entries });
-  } catch (error) {
-    console.error('Leaderboard fetch endpoint error:', error);
+    return Response.json({ gameId, count: entries.length, entries }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch {
     return new Response("Internal server error", { status: 500 });
   }
 };

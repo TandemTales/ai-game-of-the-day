@@ -109,6 +109,7 @@ directionality: 'ltr',
   };
 
   /* the shim object IS the window the scripts see */
+  sandbox.arcadeGameStorage = sandbox.localStorage;
   Object.assign(win, sandbox);
   sandbox.window = win;
 

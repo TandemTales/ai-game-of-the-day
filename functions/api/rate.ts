@@ -1,57 +1,20 @@
-type PagesFunction = any;
+import { games } from '../../server/games';
+import { ratingStats } from '../../server/ratings';
 
-export const onRequestPost: PagesFunction = async ({ request, env }) => {
+export const onRequestPost = async ({ request, env }) => {
+  const body = await request.json().catch(() => null);
+  const stars = typeof body?.stars === 'string' ? Number(body.stars.trim()) : body?.stars;
+  if (!games.has(body?.gameId) || !Number.isInteger(stars) || stars < 1 || stars > 5) {
+    return new Response('Bad request', { status: 400 });
+  }
   try {
-    if (!env.DB) {
-      return new Response("Database not configured", { status: 500 });
-    }
-
-    // Ensure ratings table exists without IP column
-    await env.DB
-      .prepare(
-        `CREATE TABLE IF NOT EXISTS ratings (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          game_id TEXT NOT NULL,
-          stars INTEGER NOT NULL,
-          created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
-        )`
-      )
-      .run();
-
-    const { gameId, stars } = await request.json() as any;
-    const rating = parseInt(stars, 10);
-
-    if (!gameId || isNaN(rating) || rating < 1 || rating > 5) {
-      return new Response("Bad request", { status: 400 });
-    }
-
-    // Insert the new rating (no IP stored)
-    try {
-      const insertResult = await env.DB
-        .prepare("INSERT INTO ratings (game_id, stars) VALUES (?, ?)")
-        .bind(gameId, rating)
-        .run();
-
-      if (!insertResult.success) {
-        return new Response("Database error", { status: 500 });
-      }
-    } catch (dbError) {
-      console.error('Database operation failed:', dbError);
-      return new Response("Database operation failed", { status: 500 });
-    }
-
-    // Get updated stats
-    const statsResult = await env.DB
-      .prepare("SELECT COUNT(*) as count, AVG(stars) as avg FROM ratings WHERE game_id = ?")
-      .bind(gameId)
-      .first() as { count: number; avg: number } | null;
-
-    return Response.json({ 
-      votes: statsResult?.count || 0, 
-      average: statsResult?.avg ? Number(statsResult.avg).toFixed(2) : "0.00"
-    });
-  } catch (error) {
-    console.error('Rate endpoint error:', error);
-    return new Response("Internal server error", { status: 500 });
+    const totals = await env.DB.prepare(`
+      INSERT INTO rating_totals (game_id, votes, star_sum) VALUES (?, 1, ?)
+      ON CONFLICT (game_id) DO UPDATE SET votes = votes + 1, star_sum = star_sum + excluded.star_sum
+      RETURNING votes, star_sum
+    `).bind(body.gameId, stars).first();
+    return Response.json(ratingStats(totals));
+  } catch {
+    return new Response('Ratings unavailable', { status: 503 });
   }
 };

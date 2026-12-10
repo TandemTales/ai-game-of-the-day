@@ -1,18 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17405200669"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'AW-17405200669');
-</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Neon Brick Breaker - Bot Built Arcade</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="../src/fonts/games.css" rel="stylesheet">
   <link rel="icon" type="image/png" href="../images/botbuiltarcade-icon-face.png">
   <style>
     :root {
@@ -522,7 +514,7 @@
         </div>
         <div class="actions">
           <button class="btn" id="mute-btn" type="button" aria-pressed="false">🔇 Mute</button>
-          <a class="btn" href="../index.html">⟵ Back to Home</a>
+          <a class="btn" href="../index.html">⟵ Back to Home</a> <a href="../privacy.html">Privacy</a>
         </div>
       </header>
 
@@ -3760,7 +3752,7 @@
           const rank = Number(data?.rank);
           const qualifies = Number.isFinite(rank) && rank > 0 && rank <= 20;
           if (qualifies) {
-            let name = prompt(`New High Score! You placed #${rank}. Enter your name (max 20 chars):`, '');
+            let name = prompt(`New High Score! You placed #${rank}. Publish your score, nickname and date? Enter a nickname (20 characters max), or cancel to skip.`, '');
             if (name != null) {
               name = name.trim().replace(/[^\w \-'.!]/g, '').slice(0, 20);
               if (name) {

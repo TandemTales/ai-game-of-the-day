@@ -303,6 +303,11 @@
     var a = h('a', 'zc-link', '← Back to Arcade');
     a.href = '../index.html';
     p.appendChild(a);
+    var privacy = h('a', 'zc-link', window.arcadeGameStorage.settingsLabel);
+    privacy.href = '../privacy.html#device';
+    privacy.target = '_blank';
+    privacy.rel = 'noopener noreferrer';
+    p.appendChild(privacy);
   }
 
   function screenGrid() {

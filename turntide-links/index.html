@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="../src/device-saves.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#173f42">
@@ -10,7 +11,7 @@
 </head>
 <body>
   <main class="shell">
-    <nav class="mast" aria-label="Arcade"><a href="../index.html">← Back to Arcade</a><span class="edition">Five islands · Twenty-hole tour</span></nav>
+    <nav class="mast" aria-label="Arcade"><a href="../index.html">← Back to Arcade</a> <a data-save-link target="_blank" rel="noopener noreferrer" href="../privacy.html#device">Privacy &amp; device saves</a><span class="edition">Five islands · Twenty-hole tour</span></nav>
     <header class="title-block"><h1>Turntide Links</h1><p>Play the old island courses and bring the ferry home.</p></header>
     <div class="play-layout">
       <section class="chart-panel" aria-labelledby="hole-name">
@@ -50,7 +51,7 @@
           </div>
           <div><h2>Island passage</h2><p id="passage"></p><p id="next-islands"></p>
             <h2>Tour score <span id="total">0</span></h2>
-            <form id="score-form"><label for="keeper">Keeper name</label><input id="keeper" name="name" maxlength="20" autocomplete="off" required><button id="post" type="submit">Post score</button></form>
+            <form id="score-form"><p>Posting makes your nickname, score and date public. Use a nickname you are happy to share. <a href="../privacy.html#scores">Leaderboard privacy</a></p><label for="keeper">Keeper name</label><input id="keeper" maxlength="20" autocomplete="off" required><button id="post" type="submit">Post score</button></form>
             <p id="board-message" role="status"></p><a href="../leaderboard.html?gameId=turntide-links">View leaderboard ↗</a>
           </div>
         </div>

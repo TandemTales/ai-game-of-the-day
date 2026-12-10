@@ -1,18 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17405200669"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'AW-17405200669');
-</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Bastion Builder</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="../src/fonts/games.css" rel="stylesheet">
   <link rel="icon" type="image/png" href="../images/botbuiltarcade-icon-face.png">
   <style>
     :root {
@@ -133,7 +125,7 @@
 </head>
 <body>
   <div class="topbar">
-    <a class="back-btn" href="../index.html">⟵ Back to Home</a>
+    <a class="back-btn" href="../index.html">⟵ Back to Home</a> <a href="../privacy.html">Privacy</a>
     <div class="title">
       Bastion Builder
     </div>
@@ -1725,7 +1717,7 @@
         const res = await fetch(`/api/leaderboard/rank?gameId=${encodeURIComponent(GAME_ID)}&score=${encodeURIComponent(score)}`, { headers: { 'Accept': 'application/json' } });
         if(res.ok){ const data = await res.json(); const rank = Number(data?.rank);
           const qualifies = Number.isFinite(rank) && rank>0 && rank<=20;
-          if(qualifies){ const prefix = won ? 'You Won! ' : ''; let name = prompt(`${prefix}New High Score! You placed #${rank}. Enter your name (max 20 chars):`, '');
+          if(qualifies){ const prefix = won ? 'You Won! ' : ''; let name = prompt(`${prefix}New High Score! You placed #${rank}. Publish your score, nickname and date? Enter a nickname (20 characters max), or cancel to skip.`, '');
             if(name!=null){ name = name.trim().replace(/[^\w \-'.!]/g,'').slice(0,20); if(name){ let submitted=false; try{ await fetch('/api/leaderboard/submit',{ method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ gameId: GAME_ID, name, score }) }); submitted=true; }catch{}
               if(submitted){ dest += `&highlightRank=${encodeURIComponent(rank)}`; }
             } }

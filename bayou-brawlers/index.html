@@ -1,18 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17405200669"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'AW-17405200669');
-  </script>
+  <script src="../src/device-saves.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bayou Brawlers: Gearbound</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="../src/fonts/games.css" rel="stylesheet">
   <link rel="icon" type="image/png" href="../images/botbuiltarcade-icon-face.png">
   <style>
     :root {
@@ -931,7 +924,7 @@
       <div class="title-actions">
         <a href="../index.html" class="btn back-home" aria-label="Back to Home">
           <span aria-hidden="true">&#x27F5;</span> Home
-        </a>
+        </a> <a data-save-link target="_blank" rel="noopener noreferrer" href="../privacy.html#device">Privacy &amp; device saves</a>
         <a class="btn" href="../leaderboard.html?gameId=bayou-brawlers">Leaderboard</a>
         <button class="btn" id="muteBtn" type="button" aria-pressed="false">Mute</button>
       </div>
@@ -5016,7 +5009,7 @@
 
     function loadProgress() {
       try {
-        return JSON.parse(localStorage.getItem(SAVE_SLOT_KEY) || '{}');
+        return JSON.parse(arcadeGameStorage.getItem(SAVE_SLOT_KEY) || '{}');
       } catch (err) {
         return {};
       }
@@ -5024,7 +5017,7 @@
 
     function saveProgress(player) {
       if (!player) return;
-      localStorage.setItem(SAVE_SLOT_KEY, JSON.stringify({ level: player.level, xp: player.xp }));
+      arcadeGameStorage.setItem(SAVE_SLOT_KEY, JSON.stringify({ level: player.level, xp: player.xp }));
     }
 
     function getLevelCyclePosition(level) {
@@ -9358,7 +9351,7 @@
           window.location.href = leaderboardUrl;
           return;
         }
-        const name = prompt(`${rankData.message || 'New high score!'} Enter your name (3-12 characters):`);
+        const name = prompt(`${rankData.message || 'New high score!'} Publish your score, nickname and date? Enter a nickname (3–12 characters), or cancel to skip.`);
         if (!name) {
           window.location.href = leaderboardUrl;
           return;
@@ -11195,7 +11188,7 @@
           registerPlayerStunBreakPress(state.player);
         }
         if (normalizedKey === 'b') showCollisionDebug = !showCollisionDebug;
-        if (normalizedKey === 'r') { localStorage.removeItem(SAVE_SLOT_KEY); if (state.player) { state.player.level = 1; state.player.xp = 0; updateProgressHud(state.player); } }
+        if (normalizedKey === 'r') { arcadeGameStorage.removeItem(SAVE_SLOT_KEY); if (state.player) { state.player.level = 1; state.player.xp = 0; updateProgressHud(state.player); } }
       });
       window.addEventListener('keyup', (event) => {
         if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') input.left = false;
@@ -11585,7 +11578,7 @@
         document.getElementById('characterSheetOverlay').classList.remove('show');
         document.getElementById('companionOverlay').classList.remove('show');
         companionSelectionController = null;
-        localStorage.removeItem(SAVE_SLOT_KEY);
+        arcadeGameStorage.removeItem(SAVE_SLOT_KEY);
         updateHpBar();
         updateProgressHud(state.player);
         updatePowerHud(state.player);

@@ -6,9 +6,9 @@ let state=PW.create(), width=1,height=1,dpr=1,last=0,acc=0,paused=false,lastStat
 const resetPads=[], keys=new Set(), input={mx:0,my:0,ax:1,ay:0,reflect:false,slash:false,dash:false,place:false,burst:false,polarity:false};
 let mouse=null,mouseMirror=false,touchMove={x:0,y:0},touchMirror=false;
 let sound=false, savedCampaign=null, saveFailed=false, savedRegion='';
-try { savedCampaign=PW.Save.read(localStorage); } catch {}
-function saveCampaign(){try{saveFailed=!PW.Save.write(state,localStorage);}catch{saveFailed=true;}savedRegion=state.regionId;updateSaveStatus();}
-function updateSaveStatus(){const el=$('saveStatus');el.textContent=saveFailed?'Saving is unavailable in this browser. Keep this tab open to retain progress.':(state.status==='cleared'||state.status==='won')?'Beacon secured on this device.':savedCampaign?'Saved voyage ready. Unfinished regions resume at their starting checkpoint.':'Progress saves at region boundaries on this device.';}
+try { savedCampaign=PW.Save.read(arcadeGameStorage); } catch {}
+function saveCampaign(){try{saveFailed=!PW.Save.write(state,arcadeGameStorage);}catch{saveFailed=true;}savedRegion=state.regionId;updateSaveStatus();}
+function updateSaveStatus(){const el=$('saveStatus');el.textContent=saveFailed || !arcadeGameStorage.persistent?'Saving is unavailable in this browser. Keep this tab open to retain progress.':(state.status==='cleared'||state.status==='won')?'Beacon secured on this device.':savedCampaign?'Saved voyage ready. Unfinished regions resume at their starting checkpoint.':'Progress saves at region boundaries on this device.';}
 function equipmentPanel(mode){const choices=mode==='cleared'&&PW.equipmentChoices?PW.equipmentChoices(state):[];const group=$('equipmentChoices'),options=$('equipmentOptions');group.hidden=!choices.length;options.replaceChildren();const selected=(state.equipment||{})[state.regionId];for(const choice of choices){const button=document.createElement('button');button.type='button';button.dataset.equipment=choice.id;button.setAttribute('aria-pressed',String(selected===choice.id));button.disabled=!!selected;const name=document.createElement('strong'),description=document.createElement('span');name.textContent=choice.name;description.textContent=choice.description;button.append(name,description);button.onclick=()=>{if(PW.chooseEquipment(state,choice.id)){saveCampaign();showPanel('cleared');}};options.appendChild(button);}$('begin').disabled=choices.length>0&&!selected;}
 
 

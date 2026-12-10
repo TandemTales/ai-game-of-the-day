@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "AI Game of the Day utilities and tests",
   "scripts": {
+    "build": "node tools/build-site.cjs",
     "test": "jest"
   },
   "devDependencies": {

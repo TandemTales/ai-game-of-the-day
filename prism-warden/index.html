@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="../src/device-saves.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101f29"><meta name="description" content="Prism Warden: a top-down action adventure. Redirect sunlight with your mirror shield, return enemy fire, escort Ilex and duel the Bell Diver through the drowned Tidal Abbey.">
 <title>Prism Warden — The Drowned Beacons</title>
@@ -8,7 +9,7 @@
 </head>
 <body>
 <div id="app">
-<header><a class="back" href="../index.html" aria-label="Back to Arcade">← Arcade</a><div class="brand"><strong>PRISM WARDEN</strong><span>THE DROWNED BEACONS</span></div><button id="pause" aria-label="Pause game">Ⅱ</button><button id="sound" aria-label="Enable sound" aria-pressed="false">Sound off</button></header>
+<header><a class="back" href="../index.html" aria-label="Back to Arcade">← Arcade</a> <a data-save-link target="_blank" rel="noopener noreferrer" href="../privacy.html#device">Privacy &amp; device saves</a><div class="brand"><strong>PRISM WARDEN</strong><span>THE DROWNED BEACONS</span></div><button id="pause" aria-label="Pause game">Ⅱ</button><button id="sound" aria-label="Enable sound" aria-pressed="false">Sound off</button></header>
 <section id="hud" aria-label="Adventure status"><div class="vital"><span class="eyebrow">SERA · KEEPER</span><strong id="health">5 / 5</strong><span id="hpbar"><i></i></span></div><div class="mission"><span class="eyebrow" id="chapter">01 / TIDAL ABBEY</span><strong id="objective">Restore the sun gate</strong></div><div class="points"><span class="eyebrow">SCORE</span><strong id="score">00000</strong><small id="dashState">Dodge ready</small><small id="prismState"></small><small id="lightState"></small></div></section>
 <main id="arena"><canvas id="scene" aria-label="Tidal Abbey adventure. Use WASD to move, aim with mouse, hold Shift to reflect, click to slash or turn mirrors, Space to dodge." tabindex="0"></canvas><button id="polarity" hidden aria-label="Switch mirror polarity">HOT · F</button><div id="message" role="status"></div><div id="location">SUNKEN CLOISTER <span>Challenge A1</span></div></main>
 <div id="touchControls" aria-label="Touch controls"><div id="movePad" class="pad" role="button" tabindex="0" aria-label="Drag to move"><span>MOVE</span><i id="moveKnob"></i></div><div class="touchHint" id="touchHint">Catch the sunbeam<br><b>Drag MIRROR to aim</b></div><div id="mirrorPad" class="pad mirror" role="button" tabindex="0" aria-label="Hold and drag to aim mirror"><span>MIRROR</span><i id="aimKnob"></i></div><div class="actions"><button id="slash">SLASH</button><button id="dash">DODGE</button><button id="prism" aria-label="Place or lift the prism">PRISM</button><button id="burst" aria-label="Release stored light">BURST</button></div></div>
@@ -20,7 +21,7 @@
 <fieldset id="equipmentChoices" hidden><legend>Choose your next tool</legend><div id="equipmentOptions"></div></fieldset>
 <fieldset id="restorationChoices" hidden><legend>Ilex: where should we send the dawn?</legend><p>Nacre can release the light into safe channels or focus it through the Crown's beacons. Choose before the descent.</p><div id="restorationOptions"></div></fieldset>
 <button id="begin" class="primary">Enter the abbey <span>→</span></button><button id="restart" hidden>Restart the abbey</button><button id="newVoyage" hidden>Start a new voyage</button><p id="saveStatus" role="status"></p><p class="slice" id="scopeNote">Five beacons await across the drowned coast.</p>
-<form id="scoreForm" hidden><label for="callsign">Keeper name</label><div><input id="callsign" maxlength="20" autocomplete="nickname" placeholder="Sera"><button type="submit">Post score</button></div><p id="scoreStatus" role="status"></p></form>
+<form id="scoreForm" hidden><p>Posting makes your nickname, score and date public. Use a nickname you are happy to share. <a href="../privacy.html#scores">Leaderboard privacy</a></p><label for="callsign">Keeper name</label><div><input id="callsign" maxlength="20" autocomplete="nickname" placeholder="Sera"><button type="submit">Post score</button></div><p id="scoreStatus" role="status"></p></form>
 <a class="resultLink" href="../leaderboard.html?gameId=prism-warden" hidden>View leaderboard</a>
 </div></section>
 <script src="assets/js/regions.js"></script><script src="assets/js/logic.js"></script><script src="assets/js/save.js"></script><script src="assets/js/render.js"></script><script src="assets/js/audio.js"></script><script src="assets/js/main.js"></script>

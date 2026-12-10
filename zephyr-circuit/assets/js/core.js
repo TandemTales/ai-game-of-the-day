@@ -111,15 +111,15 @@
   var _mem = {};
   var _hasLS = (function () {
     try {
-      global.localStorage.setItem(NS + '__t', '1');
-      global.localStorage.removeItem(NS + '__t');
+      global.arcadeGameStorage.setItem(NS + '__t', '1');
+      global.arcadeGameStorage.removeItem(NS + '__t');
       return true;
     } catch (e) { return false; }
   })();
   ZC.store = {
     get: function (k, def) {
       try {
-        var raw = _hasLS ? global.localStorage.getItem(NS + k) : _mem[k];
+        var raw = _hasLS ? global.arcadeGameStorage.getItem(NS + k) : _mem[k];
         if (raw === null || raw === undefined) return def;
         return JSON.parse(raw);
       } catch (e) { return def; }
@@ -127,11 +127,11 @@
     set: function (k, v) {
       try {
         var raw = JSON.stringify(v);
-        if (_hasLS) global.localStorage.setItem(NS + k, raw); else _mem[k] = raw;
+        if (_hasLS) global.arcadeGameStorage.setItem(NS + k, raw); else _mem[k] = raw;
       } catch (e) {}
     },
     del: function (k) {
-      try { if (_hasLS) global.localStorage.removeItem(NS + k); else delete _mem[k]; } catch (e) {}
+      try { if (_hasLS) global.arcadeGameStorage.removeItem(NS + k); else delete _mem[k]; } catch (e) {}
     }
   };
 

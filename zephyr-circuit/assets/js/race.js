@@ -405,7 +405,7 @@
 
       var name = await ZC.UI.prompt({
         title: 'Top 20 Cup',
-        body: 'You placed <b>#' + rank + '</b> with <b>' + ZC.fmtNum(score) + '</b>. Sign the board.',
+        body: 'You placed <b>#' + rank + '</b> with <b>' + ZC.fmtNum(score) + '</b>. Enter a nickname to publish with your score and date, or cancel to skip.',
         placeholder: 'Your name', maxLength: 20
       });
       if (name == null) return;

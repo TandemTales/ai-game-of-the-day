@@ -1,3 +1,5 @@
+import { games } from '../../../server/games';
+
 type PagesFunction = any;
 
 async function ensureTable(env: any) {
@@ -27,7 +29,7 @@ export const onRequestGet: PagesFunction = async ({ request, env }) => {
     const scoreStr = url.searchParams.get('score') || '';
     const score = Number.parseInt(scoreStr, 10);
 
-    if (!gameId || !Number.isFinite(score) || score < 0) {
+    if (!games.has(gameId) || !Number.isFinite(score) || score < 0) {
       return new Response("Bad request", { status: 400 });
     }
 
@@ -47,8 +49,7 @@ export const onRequestGet: PagesFunction = async ({ request, env }) => {
       .first()) as { total?: number } | null;
 
     return Response.json({ gameId, score, rank: row?.rank ?? null, total: totalRow?.total ?? 0 });
-  } catch (err) {
-    console.error('Leaderboard rank endpoint error:', err);
+  } catch {
     return new Response("Internal server error", { status: 500 });
   }
 };

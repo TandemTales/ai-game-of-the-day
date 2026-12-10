@@ -126,15 +126,15 @@
   SH.store = {
     get: function (k, dflt) {
       try {
-        var raw = global.localStorage.getItem(NS + k);
+        var raw = global.arcadeGameStorage.getItem(NS + k);
         return raw == null ? dflt : JSON.parse(raw);
       } catch (e) { return dflt; }
     },
     set: function (k, v) {
-      try { global.localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) {}
+      try { global.arcadeGameStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) {}
     },
     del: function (k) {
-      try { global.localStorage.removeItem(NS + k); } catch (e) {}
+      try { global.arcadeGameStorage.removeItem(NS + k); } catch (e) {}
     }
   };
 

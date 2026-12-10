@@ -1,18 +1,11 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17405200669"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'AW-17405200669');
-  </script>
+  <script src="../src/device-saves.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Emberfall Gauntlet</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="../src/fonts/games.css" rel="stylesheet">
   <link rel="icon" type="image/png" href="../images/botbuiltarcade-icon-face.png">
   <style>
     :root {
@@ -174,7 +167,7 @@
       <a href="../index.html" class="btn back-home" aria-label="Back to Home">
         <span class="icon" aria-hidden="true">&#x27F5;</span>
         <span class="label">Back to Home</span>
-      </a>
+      </a> <a data-save-link target="_blank" rel="noopener noreferrer" href="../privacy.html#device">Privacy &amp; device saves</a>
     </header>
 
     <div class="hud">
@@ -512,7 +505,7 @@
         try { audioCtx.resume(); } catch(e) {}
       }
       updateAudioIcon();
-      try { localStorage.setItem(LS_MUTE_KEY, muted ? '1' : '0'); } catch(e) {}
+      try { arcadeGameStorage.setItem(LS_MUTE_KEY, muted ? '1' : '0'); } catch(e) {}
     }
     function toggleAudio(){ setMuted(!muted); }
 
@@ -3267,7 +3260,7 @@
       draw();
       // Initialize mute state from storage and wire icon
       try {
-        const saved = localStorage.getItem(LS_MUTE_KEY);
+        const saved = arcadeGameStorage.getItem(LS_MUTE_KEY);
         if (saved !== null) setMuted(saved === '1'); else updateAudioIcon();
       } catch(e) { updateAudioIcon(); }
       if (audioIcon) audioIcon.addEventListener('click', toggleAudio);
@@ -6843,7 +6836,7 @@
           const data = await res.json(); const rank = Number(data?.rank);
           const qualifies = Number.isFinite(rank) && rank>0 && rank<=20;
           if (qualifies){
-            let name = prompt(`New High Score! You placed #${rank}. Enter your name (max 20 chars):`, '');
+            let name = prompt(`New High Score! You placed #${rank}. Publish your score, nickname and date? Enter a nickname (20 characters max), or cancel to skip.`, '');
             if (name != null){ name = name.trim().replace(/[^\w \-'.!]/g,'').slice(0,20); if (name){
               let submitted=false; try{ await fetch('/api/leaderboard/submit',{ method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ gameId: GAME_ID, name, score: SCORE.value }) }); submitted=true; }catch{}
               if (submitted) dest += `&highlightRank=${encodeURIComponent(rank)}`;

@@ -1,18 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17405200669"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'AW-17405200669');
-</script>
+  <script src="../src/device-saves.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Aurora Tower Defense</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="../src/fonts/games.css" rel="stylesheet">
   <link rel="icon" type="image/png" href="../images/botbuiltarcade-icon-face.png">
   <style>
     :root {
@@ -262,7 +255,7 @@
 </head>
 <body>
   <div class="topbar">
-    <a class="back-btn" href="../index.html">⟵ Back to Home</a>
+    <a class="back-btn" href="../index.html">⟵ Back to Home</a> <a data-save-link target="_blank" rel="noopener noreferrer" href="../privacy.html#device">Privacy &amp; device saves</a>
     <div class="title">
       Aurora Tower Defense
     </div>
@@ -627,7 +620,7 @@
     const SOUND_PREF_KEY = 'auroraTowerDefense.muted';
     function loadSoundPref(){
       try {
-        return localStorage.getItem(SOUND_PREF_KEY) === '1';
+        return arcadeGameStorage.getItem(SOUND_PREF_KEY) === '1';
       } catch {
         return false;
       }
@@ -636,9 +629,9 @@
     function saveSoundPref(value){
       try {
         if(value){
-          localStorage.setItem(SOUND_PREF_KEY, '1');
+          arcadeGameStorage.setItem(SOUND_PREF_KEY, '1');
         } else {
-          localStorage.removeItem(SOUND_PREF_KEY);
+          arcadeGameStorage.removeItem(SOUND_PREF_KEY);
         }
       } catch {}
     }
@@ -1440,7 +1433,7 @@
           const qualifies = Number.isFinite(rank) && rank > 0 && rank <= 20;
           if (qualifies) {
             const prefix = won ? 'You Won! ' : '';
-            let name = prompt(`${prefix}New High Score! You placed #${rank}. Enter your name (max 20 chars):`, '');
+            let name = prompt(`${prefix}New High Score! You placed #${rank}. Publish your score, nickname and date? Enter a nickname (20 characters max), or cancel to skip.`, '');
             if (name != null) {
               name = name.trim().replace(/[^\w \-'.!]/g, '').slice(0, 20);
               if (name) {

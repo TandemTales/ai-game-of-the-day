@@ -509,7 +509,7 @@
 
       var name = await PV.UI.prompt({
         title: 'Top 20 Score',
-        body: 'You placed <b>#' + rank + '</b> with <b>' + PV.fmtNum(score) + '</b>. Sign the ledger.',
+        body: 'You placed <b>#' + rank + '</b> with <b>' + PV.fmtNum(score) + '</b>. Enter a nickname to publish with your score and date, or cancel to skip.',
         placeholder: 'Your name',
         maxLength: 20
       });

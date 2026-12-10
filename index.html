@@ -9,21 +9,9 @@
   <meta content="A growing collection of original AI-built browser games. Explore new adventures, chase high scores, and find your next just-one-more-round obsession. No downloads. Just play." name="description"/>
   <link href="images/arcade/mark.svg" rel="icon" type="image/svg+xml"/>
   <link href="src/arcade.css" rel="stylesheet"/>
-  <link href="https://fonts.googleapis.com" rel="preconnect"/>
-  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
   <link as="image" href="images/arcade/arcade-room-neon.webp" rel="preload"/>
-  <!-- Google tag (gtag.js) -->
-  <script async="" src="https://www.googletagmanager.com/gtag/js?id=AW-17405200669">
-  </script>
-  <script>
-   window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'AW-17405200669');
-  gtag('event', 'conversion', {'send_to': 'AW-17405200669/wbvBCNrW0rMbEJ2SuetA'});
-  </script>
-  <script async="" crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5140771119439935">
-  </script>
+  <script defer src="src/device-saves.js"></script>
+  <script defer src="src/advertising.js"></script>
   <script defer="" src="src/arcade.js">
   </script>
  </head>
@@ -96,6 +84,7 @@
      </div>
     </div>
    </section>
+   <p><a data-save-link href="privacy.html#device">Device save settings</a></p>
    <section aria-labelledby="featured-heading">
     <div class="section-heading">
      <h2 id="featured-heading">
@@ -156,12 +145,9 @@
      </div>
     </article>
    </section>
-   <div aria-label="Advertisement" class="ad-container">
+   <div hidden aria-label="Advertisement" class="ad-container">
     <ins class="adsbygoogle" data-ad-client="ca-pub-5140771119439935" data-ad-format="auto" data-ad-slot="4290935810" data-full-width-responsive="true" style="display:block">
     </ins>
-    <script>
-     (adsbygoogle = window.adsbygoogle || []).push({});
-    </script>
    </div>
    <section aria-labelledby="library-heading" class="catalog" id="library">
     <div class="section-heading">
@@ -936,8 +922,9 @@
     <a href="contact.html">
      Contact
     </a>
+    <button data-ad-settings type="button" hidden>Change advertising consent</button>
     <a href="privacy.html">
-     Privacy
+     Privacy &amp; device saves
     </a>
     <a href="https://www.reddit.com/r/BotBuiltArcade/" rel="noopener noreferrer" target="_blank">
      Community

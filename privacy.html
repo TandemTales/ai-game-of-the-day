@@ -8,6 +8,8 @@
   </title>
   <link href="images/arcade/mark.svg" rel="icon" type="image/svg+xml"/>
   <link href="src/arcade.css" rel="stylesheet"/>
+  <script src="src/device-saves.js"></script>
+  <script defer src="src/advertising.js"></script>
  </head>
  <body class="interior">
   <a class="skip-link" href="#main-content">
@@ -74,164 +76,41 @@
    </header>
    <main id="main-content" tabindex="-1">
     <section class="section">
-     <h2>
-      Overview
-     </h2>
-     <p>
-      Bot Built Arcade, by Tandem Tales LLC, is a small, hobby‑style game site. All games are written by AI. We collect as little information as possible to operate leaderboards, ratings, security, and advertising.
-     </p>
-     <p class="muted">
-      Last updated: August 19, 2025
-     </p>
+     <h2>Who runs the arcade</h2>
+     <p>Tandem Tales LLC operates Bot Built Arcade and is responsible for the personal data described here. Contact us at <a href="mailto:tandemtalesgames@gmail.com">tandemtalesgames@gmail.com</a>. You can play without an account. You choose whether to rate games, publish scores or contact us.</p>
+     <p class="muted">Updated December 10, 2026</p>
+    </section>
+    <section class="section" id="device">
+     <h2>Game saves on this device</h2>
+     <p>By default, games keep progress and sound settings in memory for the current page. Turn on device saves to let games store and read checkpoints, unlocks, best scores and preferences in this browser. Your permission applies across the arcade and you can withdraw it here at any time. Load or reload a game after enabling saves to resume an earlier campaign. Leaving or reloading a game can discard progress from this visit.</p>
+     <p>Device saves stay in this browser until you erase them. We remember your choice here so games can respect it. Turning saves off stops access to existing saves. Erasing them also clears remembered star choices from older versions. Clear site data in your browser to remove the choice itself.</p>
+     <p id="save-choice-status" role="status"></p>
+     <div class="btn-group"><button id="enable-saves" type="button">Turn saves on</button> <button id="disable-saves" type="button">Turn saves off</button> <button id="erase-saves" type="button">Erase saved game data</button></div>
+     <noscript>These controls require JavaScript. You can also erase arcade data in your browser's site settings.</noscript>
+     <p>The level editor reads the files you choose locally and downloads your edited level to your device.</p>
+    </section>
+    <section class="section" id="scores">
+     <h2>Public scores and star ratings</h2>
+     <p>Games may send the game ID and score to check your rank. If you choose to post, anyone can see your nickname, score, rank and submission date. Use a nickname that does not identify you. We keep the submission time to break ties. Each game keeps its top 20 scores until displaced, the board is retired, or an entry is removed.</p>
+     <p>Our legitimate interest is providing a public competition for players who ask to join. You can skip posting and still play. To request correction or removal, email us the game, nickname, score and approximate submission date. We may ask for more information to distinguish your entry from another player's.</p>
+     <p>Choosing a star adds one vote to the game's total. We keep the total and sum of stars to show the average. We use these totals to help visitors choose games. The current page remembers your selection until you leave. The rating and score APIs do not save an IP address with your submission.</p>
     </section>
     <section class="section">
-     <h2>
-      Information We Collect
-     </h2>
-     <ul>
-      <li>
-       <strong>
-        Leaderboard submissions
-       </strong>
-       : When you submit a score, we store the game ID, your chosen display name (20 chars max), score, and a server timestamp. We do not store your IP for the leaderboard.
-      </li>
-      <li>
-       <strong>
-        Ratings
-       </strong>
-       : When you rate a game, we store your rating (1–5 stars) per game in our Cloudflare D1 database. We do not store IP addresses for ratings. Your own selection is remembered on your device using localStorage.
-      </li>
-      <li>
-       <strong>
-        Contact
-       </strong>
-       : Our contact form uses your email client (mailto:). Messages are sent directly to us and are not stored on our servers.
-      </li>
-      <li>
-       <strong>
-        Hosting and security logs
-       </strong>
-       : Our host (Cloudflare) may process IP addresses, user agents, and similar metadata in transient logs for operational and security purposes.
-      </li>
-      <li>
-       <strong>
-        Advertising
-       </strong>
-       : We use Google AdSense, which may set cookies or use device identifiers to serve and measure ads. See “Advertising and Cookies.”
-      </li>
-     </ul>
+     <h2>Hosting and advertising</h2>
+     <p>Cloudflare delivers the site and hosts our ratings and scores. To serve requests and protect the arcade from abuse, it processes connection details such as your IP address, browser information, requested URL and request time. Our legal basis is our legitimate interest in running a secure and reliable site. Operational log retention depends on the service and settings. Contact us for details about a particular request.</p>
+     <p>Advertising and conversion tracking are off in this version. The arcade serves its own fonts and game assets. If you visited an older version, your browser may still hold advertising cookies. You can remove them in your browser’s site-data settings. Clearing all site data also removes saved games. Following a community link takes you to Reddit, which has its own privacy policy.</p>
+     <button type="button" data-ad-settings hidden>Change advertising consent</button>
+    </section>
+    <section class="section" id="contact">
+     <h2>Email and international processing</h2>
+     <p>The contact form opens your email app. If you send the draft, we receive your address, message and any name or attachments you include through Gmail. Our legitimate interest is answering correspondence. For privacy requests, we also process information to meet our legal obligations. We keep correspondence while handling your request and any follow-up, and longer where necessary for a legal obligation or claim.</p>
+     <p>Cloudflare and Google may process data outside the European Economic Area, including in the United States. Transfer safeguards depend on the service and destination. Email us to ask which safeguards apply to your data and how to obtain a copy. <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" rel="noreferrer">Cloudflare's data processing terms</a>.</p>
     </section>
     <section class="section">
-     <h2>
-      How We Use Information
-     </h2>
-     <ul>
-      <li>
-       Operate and display game leaderboards and ratings.
-      </li>
-      <li>
-       Prevent spam and abuse using basic heuristics.
-      </li>
-      <li>
-       Serve and measure advertising via Google AdSense.
-      </li>
-      <li>
-       Maintain site reliability, performance, and security.
-      </li>
-      <li>
-       Respond to your emails when you contact us.
-      </li>
-     </ul>
-    </section>
-    <section class="section">
-     <h2>
-      Advertising and Cookies
-     </h2>
-     <p>
-      We use Google AdSense. Google and its partners may use cookies or device identifiers to serve personalized and non‑personalized ads and to measure ad performance. You can learn more and manage preferences at:
-     </p>
-     <ul>
-      <li>
-       <a href="https://policies.google.com/technologies/ads" rel="noopener" target="_blank">
-        Google Advertising Policies
-       </a>
-      </li>
-      <li>
-       <a href="https://adssettings.google.com/" rel="noopener" target="_blank">
-        Ads Settings
-       </a>
-      </li>
-      <li>
-       <a href="https://myadcenter.google.com/" rel="noopener" target="_blank">
-        My Ad Center
-       </a>
-      </li>
-      <li>
-       <a href="https://www.aboutads.info/choices/" rel="noopener" target="_blank">
-        YourAdChoices (US)
-       </a>
-      </li>
-     </ul>
-     <p class="muted">
-      Note: Additional consent prompts may appear in certain regions (e.g., EEA/UK) as provided by Google/Cloudflare.
-     </p>
-    </section>
-    <section class="section">
-     <h2>
-      Data Retention
-     </h2>
-     <ul>
-      <li>
-       Leaderboard entries are retained to preserve competition history.
-      </li>
-      <li>
-       Ratings keep individual rating submissions. Your device may store your own selection via localStorage until you clear your browser data.
-      </li>
-      <li>
-       Operational logs are retained by our host per their policies.
-      </li>
-      <li>
-       Emails you send us are kept as long as needed to respond and maintain records.
-      </li>
-     </ul>
-    </section>
-    <section class="section">
-     <h2>
-      Your Choices and Rights
-     </h2>
-     <ul>
-      <li>
-       Use a nickname for leaderboards if you don’t want to share your real name.
-      </li>
-      <li>
-       You can request removal of a leaderboard entry by emailing us with the game, score, approximate time, and display name.
-      </li>
-      <li>
-       For ad preferences and personalization, use the links in “Advertising and Cookies.”
-      </li>
-      <li>
-       If you are in regions with privacy rights (e.g., EEA/UK GDPR, California CCPA/CPRA), you may request access, deletion, or correction by contacting us.
-      </li>
-     </ul>
-    </section>
-    <section class="section">
-     <h2>
-      International Processing
-     </h2>
-     <p>
-      We use Cloudflare and Google services that may process data in various regions. By using the site, you understand information may be transferred internationally.
-     </p>
-    </section>
-    <section class="section">
-     <h2>
-      Contact
-     </h2>
-     <p>
-      Email:
-      <a href="mailto:tandemtalesgames@gmail.com">
-       tandemtalesgames@gmail.com
-      </a>
-     </p>
+     <h2>Your rights</h2>
+     <p>You may ask for access, a copy, correction, erasure or restriction of your personal data. You may object to processing based on legitimate interests for reasons relating to your situation, request portability where applicable, and withdraw consent at any time. Withdrawal takes effect going forward.</p>
+     <p>Email <a href="mailto:tandemtalesgames@gmail.com?subject=Privacy%20request">Tandem Tales LLC</a> to exercise a right, including for a score posted before this notice was updated. Please describe what we should look for. We normally respond within one month. If a complex request needs more time, we will explain why within that first month.</p>
+     <p>You can also complain to a supervisory authority, including where you live or work or where you believe an infringement occurred. <a href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en" rel="noreferrer">Find your data protection authority</a>.</p>
     </section>
    </main>
   </div>

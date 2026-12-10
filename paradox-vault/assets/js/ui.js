@@ -100,7 +100,11 @@
     b.href = '../leaderboard.html?gameId=paradox-vault';
     a.addEventListener('click', function () { sfx('uiBack'); });
     b.addEventListener('click', function () { sfx('uiClick'); });
-    return add(w, hoverable(a), hoverable(b));
+    var privacy = h('a', 'pv-link', window.arcadeGameStorage.settingsLabel);
+    privacy.href = '../privacy.html#device';
+    privacy.target = '_blank';
+    privacy.rel = 'noopener noreferrer';
+    return add(w, hoverable(a), hoverable(b), privacy);
   }
 
   function statCell(key, val, sub) {

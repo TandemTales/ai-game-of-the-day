@@ -33,11 +33,9 @@
     window.location.href = card.querySelector('.card-play').href;
   });
 
+  const ratingsThisVisit = new Map();
   function localRating(id) {
-    try {
-      const value = Number(localStorage.getItem(`rating:${id}`));
-      return value >= 1 && value <= 5 && Number.isInteger(value) ? value : 0;
-    } catch { return 0; }
+    return ratingsThisVisit.get(id) || 0;
   }
   function ratingGroups(id) {
     return [...document.querySelectorAll('.rate')].filter(group => group.dataset.id === id);
@@ -75,9 +73,9 @@
         body: JSON.stringify({ gameId: id, stars: rating })
       });
       if (!response.ok) throw new Error('Unable to save');
-      try { localStorage.setItem(`rating:${id}`, String(rating)); } catch { /* Storage is optional. */ }
+      ratingsThisVisit.set(id, rating);
       paintRating(id, rating, null);
-      // Refresh aggregate stats without losing the vote if storage is blocked.
+      // Refresh totals while keeping the selection for this visit.
       try {
         const result = await fetch(`/api/ratings/${encodeURIComponent(id)}`);
         if (result.ok) paintRating(id, rating, await result.json());

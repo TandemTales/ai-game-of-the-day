@@ -91,7 +91,7 @@
       if (!response.ok) return;
       var rank = Number((await response.json()).rank);
       if (!Number.isFinite(rank) || rank < 1 || rank > 20) return;
-      var name = global.prompt('Top 20! Rank #' + rank + '. Name for the leaderboard?');
+      var name = global.prompt('Top 20! Rank #' + rank + '. Publish your nickname, score and date? Enter a nickname or cancel to skip.');
       if (name === null) return;
       name = String(name).trim().replace(/[^\w \-'.!]/g, '').slice(0, 20);
       if (!name) return;

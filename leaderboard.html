@@ -108,7 +108,7 @@
     </tbody>
    </table>
    <div class="footer">
-    Older timestamps win ties.  |
+    Earlier submissions win ties. Dates are shown in UTC.  |
     <a href="index.html">
      Main Menu
     </a>
@@ -158,7 +158,7 @@
       try {
         const d = new Date(Number(ts));
         if (Number.isNaN(d.getTime())) return '';
-        return d.toLocaleString();
+        return d.toLocaleDateString(undefined, { timeZone: 'UTC' });
       } catch { return ''; }
     }
 

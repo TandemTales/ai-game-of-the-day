@@ -315,7 +315,7 @@
 
       var name = await SH.UI.prompt({
         title: 'Top 20 Salvage',
-        body: 'You placed <b>#' + rank + '</b> with <b>' + SH.fmtNum(score) + '</b>. Sign the manifest.',
+        body: 'You placed <b>#' + rank + '</b> with <b>' + SH.fmtNum(score) + '</b>. Enter a nickname to publish with your score and date, or cancel to skip.',
         placeholder: 'Your name',
         maxLength: 20
       });

@@ -1,14 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17405200669"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'AW-17405200669');
-</script>
+  <script src="../src/device-saves.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Core Crisis</title>
@@ -183,7 +176,7 @@
             <img id="audioIconImg" src="../nova-striker/assets/unmuted.png" alt="Audio">
           </div>
         </div>
-      <a href="../index.html" class="btn btn-primary back">← Back to Home</a>
+      <a href="../index.html" class="btn btn-primary back">← Back to Home</a> <a data-save-link target="_blank" rel="noopener noreferrer" href="../privacy.html#device">Privacy &amp; device saves</a>
     </div>
     <div id="bossHud" class="hidden">
       <div class="boss-label">Boss</div>
@@ -311,7 +304,7 @@
       draw(0);
       // Initialize mute state from storage and wire icon
       try {
-        const saved = localStorage.getItem(LS_MUTE_KEY);
+        const saved = arcadeGameStorage.getItem(LS_MUTE_KEY);
         if (saved !== null) setMuted(saved === '1'); else updateAudioIcon();
       } catch (e) { updateAudioIcon(); }
       if (audioIcon) audioIcon.addEventListener('click', toggleAudio);
@@ -542,7 +535,7 @@
       if (muted) { try { music.pause(); } catch(e) {} } else if (musicStarted) { music.play().catch(()=>{}); }
       try { if (sfxGain) sfxGain.gain.value = muted ? 0 : SFX_VOLUME; } catch {}
       updateAudioIcon();
-      try { localStorage.setItem(LS_MUTE_KEY, muted ? '1' : '0'); } catch {}
+      try { arcadeGameStorage.setItem(LS_MUTE_KEY, muted ? '1' : '0'); } catch {}
     }
     function toggleAudio(){ setMuted(!muted); }
 
@@ -2369,7 +2362,7 @@
         let dest = `../leaderboard.html?gameId=${encodeURIComponent(GAME_ID)}`;
         const want = confirm(`Your score is ${score}. Submit to the leaderboard?`);
         if (!want) { window.location.href = dest; return; }
-        let name = prompt('Enter a name (max 20 chars):', 'Runner');
+        let name = prompt('Enter a nickname to publish with your score and date, or cancel to skip (20 characters max).', 'Runner');
         if (name != null) {
           name = String(name).trim().replace(/[^\w \-'.!]/g,'').slice(0,20);
           if (name) {

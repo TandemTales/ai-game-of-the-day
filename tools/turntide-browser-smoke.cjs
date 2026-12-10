@@ -26,7 +26,8 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': ext[path.extname(file)] || 'application/octet-stream' });
   fs.createReadStream(file).pipe(res);
 });
-function observe(page) {
+async function observe(page) {
+  await page.addInitScript(() => localStorage.setItem('arcade:device-saves', 'on:qa'));
   page.on('pageerror', err => errors.push(String(err)));
   page.on('console', msg => { if (['warning','error'].includes(msg.type())) errors.push(msg.text()); });
   page.on('request', req => { if (!/^(http:\/\/127\.0\.0\.1|file:|data:)/.test(req.url())) errors.push(req.url()); });
@@ -226,7 +227,7 @@ async function run() {
     const sizes = [[320,568],[390,844],[844,390],[768,1024],[1440,900],[3840,2160]];
     for (const [width,height] of sizes) {
       const page = await browser.newPage({ viewport: { width,height }, hasTouch: width < 1000 });
-      observe(page);
+      await observe(page);
       await page.goto(url);
       await checkScore(page, 0);
       assert.equal(await page.locator('#water-readout').innerText(), 'Hits rail');
@@ -321,7 +322,7 @@ async function run() {
     assert.equal((await saved(recovery)).lie.qualified, true);
     await recovery.close();
     const page = await browser.newPage({ viewport: { width:390, height:844 }, hasTouch: true });
-    observe(page);
+    await observe(page);
     await page.goto(url);
     await page.locator('#chart').focus();
     const angle = await page.locator('#bearing').textContent();
@@ -743,7 +744,7 @@ async function run() {
     assert(await page.locator('#post').isDisabled());
     await page.close();
     const offline = await browser.newPage();
-    observe(offline);
+    await observe(offline);
     await offline.goto(pathToFileURL(path.join(root,'turntide-links/index.html')).href);
     for (const stroke of routes.bell) journal = await playStroke(offline, stroke, false);
     assert(journal.lie.holed);

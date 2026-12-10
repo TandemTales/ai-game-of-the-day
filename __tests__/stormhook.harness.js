@@ -81,6 +81,7 @@ function loadSH() {
     innerWidth: 1280, innerHeight: 720,
     location: { search: '', href: 'file:///stormhook/index.html' },
   };
+  sandbox.arcadeGameStorage = sandbox.localStorage;
   sandbox.window = sandbox;
   sandbox.self = sandbox;
   sandbox.globalThis = sandbox;

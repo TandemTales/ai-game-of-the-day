@@ -81,6 +81,7 @@ async function drive(page,touch=false,options={}){
   try{
     for(const[width,height]of[[320,568],[390,844],[844,390],[768,1024],[1440,900],[3840,2160]]){
       const page=await browser.newPage({viewport:{width,height},hasTouch:true}),errors=[],external=[];
+    await page.addInitScript(() => localStorage.setItem('arcade:device-saves', 'on:qa'));
       page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(['warning','error'].includes(m.type()))errors.push(m.text());});page.on('request',r=>{if(!r.url().startsWith(url))external.push(r.url());});
       await page.goto(url+'/signalbreak/index.html');assert.deepEqual(errors,[],'boot console');await page.waitForFunction(()=>window.SB&&SB.Game);await page.screenshot({path:path.join(out,`${width}x${height}-title.png`)});
       assert(await page.evaluate(()=>!document.querySelector('#operation-picker').open&&document.querySelector('#map').getBoundingClientRect().top<innerHeight),'map starts in viewport '+width);
@@ -103,6 +104,7 @@ async function drive(page,touch=false,options={}){
       assert.deepEqual(errors,[]);assert.deepEqual(external,[]);results.push({viewport:[width,height],...metrics,errors,external});await page.close();
     }
     const page=await browser.newPage({viewport:{width:1440,height:1000},hasTouch:true}),errors=[],dialogs=[],campaignRuns=[];
+    await page.addInitScript(() => localStorage.setItem('arcade:device-saves', 'on:qa'));
     page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(['warning','error'].includes(m.type()))errors.push(m.text());});
     page.on('dialog',d=>{dialogs.push(d.message());d.accept('Signal QA');});
     // Delay the finale rank until the player opens another operation.

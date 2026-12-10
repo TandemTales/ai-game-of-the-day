@@ -90,6 +90,7 @@ function loadSandbox(files, opts) {
     for (const k of Object.keys(opts.globals)) s[k] = opts.globals[k];
   }
 
+  s.arcadeGameStorage = s.localStorage;
   vm.createContext(s);
 
   for (const f of (files || DEFAULT_MODULES)) {

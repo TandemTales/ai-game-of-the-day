@@ -1,7 +1,7 @@
 (function(global){
   'use strict';
   var SB=global.SB,L=SB.Logic,A=SB.Audio,canvas=document.getElementById('map'),panel=document.getElementById('panel');
-  var C=SB.Campaign,storage=null;try{storage=global.localStorage;}catch(e){}
+  var C=SB.Campaign,storage=null;try{storage=global.arcadeGameStorage;}catch(e){}
   var saved=C.load(storage),campaign=saved.campaign,saveAvailable=saved.available;
   var state=C.prepare(campaign,L.newGame(campaign.selected)),mode='title',action='move',contextualMove=true,preview=null,submitted=false,serial=state.serial;
   var view={selected:'nia',zoom:1,panX:0,panY:0,reachable:{},preview:null},projection=null,cursor={x:2,y:4};
@@ -19,7 +19,7 @@
     });
     var ending=C.epilogue(campaign);
     el('ending').hidden=!ending;el('ending-copy').textContent=ending;
-    el('save-status').textContent=saveAvailable?'Progress saved on this browser between operations. Mid-operation orders are not saved.':'Saving unavailable. Progress lasts only in this tab; mid-operation orders are not saved.';
+    el('save-status').textContent=saveAvailable && storage?.persistent?'Progress saved on this browser between operations. Mid-operation orders are not saved.':'Saving unavailable. Progress lasts only in this tab; mid-operation orders are not saved.';
   }
   function preparation(){
     var box=el('loadouts');box.innerHTML='';
@@ -141,7 +141,7 @@
     var submittedState=state;
     try{var response=await fetch('/api/leaderboard/rank?gameId=signalbreak-campaign&score='+score);if(!response.ok)return;
       var rank=Number((await response.json()).rank);if(!Number.isFinite(rank)||rank<1||rank>20)return;
-      var name=global.prompt('Signalbreak campaign: '+score.toLocaleString()+' points, rank #'+rank+'. Name for the leaderboard?');if(name===null)return;
+      var name=global.prompt('Signalbreak campaign: '+score.toLocaleString()+' points, rank #'+rank+'. Publish your nickname, score and date? Enter a nickname or cancel to skip.');if(name===null)return;
       name=String(name).trim().replace(/[^\w \-'.!]/g,'').slice(0,20);if(!name)return;
       await fetch('/api/leaderboard/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gameId:'signalbreak-campaign',name:name,score:score})});
     }catch(e){if(state===submittedState)el('radio').textContent='Campaign score: '+score.toLocaleString()+'. Leaderboard offline.';}

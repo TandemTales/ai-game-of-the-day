@@ -1,6 +1,6 @@
 name = "ai-game-of-the-day"
 compatibility_date = "2025-07-28"
-pages_build_output_dir = "./"
+pages_build_output_dir = "./.site"
 
 [[d1_databases]]
 binding = "DB"

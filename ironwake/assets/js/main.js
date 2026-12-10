@@ -1,9 +1,9 @@
 import { createRenderer } from './render.js';
 const $ = id => document.getElementById(id);
-let saved;try{saved=JSON.parse(localStorage.getItem('ironwake-campaign-v1'));}catch{}
+let saved;try{saved=JSON.parse(arcadeGameStorage.getItem('ironwake-campaign-v1'));}catch{}
 const state = IW.restoreCampaign(saved);
 let paused=false,lastBrief=-1,saveAvailable=true;
-function save(){try{localStorage.setItem('ironwake-campaign-v1',JSON.stringify(IW.campaignSave(state)));}catch{saveAvailable=false;}}
+function save(){try{arcadeGameStorage.setItem('ironwake-campaign-v1',JSON.stringify(IW.campaignSave(state)));}catch{saveAvailable=false;}}
 const input = {moveX:0,moveZ:0,aimX:-10,aimZ:-8,fire:false,punch:false,vent:false,rip:false};
 const keys = new Set(), pointers = new Map(), queued = new Set();
 let renderer, previous=0, running=true, lastStatus='', stickPointer=null, stickX=0,stickZ=0;
@@ -116,7 +116,7 @@ function sync(){
  $('chapterName').textContent=c.place+' / '+c.title;$('objectiveTitle').textContent=o?.title||'Chapter complete';$('objectiveDetail').textContent=state.objectiveDetail||'Follow the gold beacon';$('context').textContent=state.context||'';$('dashLabel').textContent=state.player.dashCooldown>0?'BOOST '+Math.ceil(state.player.dashCooldown):'BOOST';
  $('radio').textContent=state.radioTime>0&&state.status==='playing'?state.radio:'';$('radio').hidden=!$('radio').textContent||paused;
  drawMap($('minimap'));
- if(state.status==='ready'&&lastBrief!==state.chapter){lastBrief=state.chapter;$('briefPlace').textContent=c.place;$('briefTitle').textContent=c.title;$('briefStory').textContent=c.briefing;$('chapterTrack').replaceChildren(...IW.CAMPAIGN.map((ch,i)=>{const el=document.createElement('span');el.textContent=String(i+1).padStart(2,'0')+' '+ch.title;el.className=i===state.chapter?'current':i<state.chapter?'complete':'';return el;}));$('newCampaign').hidden=state.chapter===0;$('saveNote').textContent=saveAvailable?'Progress saves between chapters. Explore at your own pace; there is no mission timer.':'Browser storage unavailable. Keep this tab open to preserve campaign progress.';}
+ if(state.status==='ready'&&lastBrief!==state.chapter){lastBrief=state.chapter;$('briefPlace').textContent=c.place;$('briefTitle').textContent=c.title;$('briefStory').textContent=c.briefing;$('chapterTrack').replaceChildren(...IW.CAMPAIGN.map((ch,i)=>{const el=document.createElement('span');el.textContent=String(i+1).padStart(2,'0')+' '+ch.title;el.className=i===state.chapter?'current':i<state.chapter?'complete':'';return el;}));$('newCampaign').hidden=state.chapter===0;$('saveNote').textContent=saveAvailable && arcadeGameStorage.persistent?'Progress saves between chapters. Explore at your own pace; there is no mission timer.':'Browser storage unavailable. Keep this tab open to preserve campaign progress.';}
  if(lastStatus===state.status)return;if(state.status==='won')save();lastStatus=state.status;
  if(['won','lost'].includes(state.status)){$('debriefArchiveCount').textContent=drawJournal('debriefArchiveEntries')+' / 5';$('debriefJournal').open=false;}
  $('overlay').hidden=state.status==='playing';$('briefing').hidden=state.status!=='ready';$('results').hidden=!['won','lost'].includes(state.status);$('crosshair').style.display='none';$('restartCampaign').hidden=!(state.status==='won'&&state.chapter===4);

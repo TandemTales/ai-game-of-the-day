@@ -1,18 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17405200669"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'AW-17405200669');
-  </script>
+  <script src="../src/device-saves.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Midnight Menagerie - Bot Built Arcade</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link href="../src/fonts/games.css" rel="stylesheet">
   <link rel="icon" type="image/png" href="../images/botbuiltarcade-icon-face.png">
   <style>
     :root {
@@ -953,7 +946,7 @@
             <button class="btn ghost" id="continueBtn" type="button" style="display:none">▶️ Continue Night</button>
             <button class="btn ghost" id="howBtn" type="button">📖 How To Play</button>
             <button class="btn ghost" id="compendiumBtn" type="button">🐾 Pet Compendium</button>
-            <a class="btn ghost" href="../index.html">🏠 Bot Built Arcade</a>
+            <a class="btn ghost" href="../index.html">🏠 Bot Built Arcade</a> <a data-save-link target="_blank" rel="noopener noreferrer" href="../privacy.html#device">Privacy &amp; device saves</a>
           </div>
           <p class="title-foot">A deck-building dungeon crawl • Works with mouse or touch<br>Best runs land on the <a href="../leaderboard.html?gameId=midnight-menagerie">leaderboard</a></p>
         </div>
@@ -1100,7 +1093,7 @@
 
   /* ---------------- audio (tiny synth) ---------------- */
   const Sound = {
-    ctx: null, muted: localStorage.getItem('mm2_mute') === '1',
+    ctx: null, muted: arcadeGameStorage.getItem('mm2_mute') === '1',
     ensure() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
     tone(freq, dur, type, vol, slide) {
       if (this.muted) return; this.ensure(); if (!this.ctx) return;
@@ -1981,12 +1974,12 @@
   /* ---------------- save / load ---------------- */
   function saveRun() {
     if (!G.run) return;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 2, run: G.run, uidCounter })); } catch (e) {}
+    try { arcadeGameStorage.setItem(SAVE_KEY, JSON.stringify({ v: 2, run: G.run, uidCounter })); } catch (e) {}
   }
-  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  function clearSave() { try { arcadeGameStorage.removeItem(SAVE_KEY); } catch (e) {} }
   function loadRun() {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const raw = arcadeGameStorage.getItem(SAVE_KEY);
       if (!raw) return false;
       const data = JSON.parse(raw);
       if (!data || data.v !== 2 || !data.run || !data.run.map) return false;
@@ -1996,7 +1989,7 @@
     } catch (e) { return false; }
   }
   function hasSave() {
-    try { const raw = localStorage.getItem(SAVE_KEY); if (!raw) return false; const d = JSON.parse(raw); return d && d.v === 2 && d.run; } catch (e) { return false; }
+    try { const raw = arcadeGameStorage.getItem(SAVE_KEY); if (!raw) return false; const d = JSON.parse(raw); return d && d.v === 2 && d.run; } catch (e) { return false; }
   }
 
   /* ---------------- shared run helpers (used by events/rewards) ---------------- */
@@ -3599,7 +3592,7 @@
       const data = await res.json();
       const rank = Number(data && data.rank);
       if (!Number.isFinite(rank) || rank <= 0 || rank > 20) return;
-      let name = prompt(`${won ? 'You won! ' : ''}New high score! You placed #${rank}. Enter your name (max 20 chars):`, '');
+      let name = prompt(`${won ? 'You won! ' : ''}New high score! You placed #${rank}. Publish your score, nickname and date? Enter a nickname (20 characters max), or cancel to skip.`, '');
       if (name == null) return;
       name = name.trim().replace(/[^\w \-'.!]/g, '').slice(0, 20);
       if (!name) return;
@@ -3642,7 +3635,7 @@
   }
   function showMenu() {
     openModal('☰ Menu', `<div style="text-align:center;line-height:2">Floor ${(G.run.act - 1) * FLOORS_PER_ACT + G.run.floor} · ${ACT_NAMES[G.run.act]}<br>Score so far: <b>${computeScore()}</b></div>`, [
-      { label: Sound.muted ? '🔇 Sound: Off' : '🔊 Sound: On', onClick: () => { Sound.muted = !Sound.muted; localStorage.setItem('mm2_mute', Sound.muted ? '1' : '0'); closeModal(); showMenu(); } },
+      { label: Sound.muted ? '🔇 Sound: Off' : '🔊 Sound: On', onClick: () => { Sound.muted = !Sound.muted; arcadeGameStorage.setItem('mm2_mute', Sound.muted ? '1' : '0'); closeModal(); showMenu(); } },
       { label: '📖 How To Play', onClick: () => { closeModal(); showHowTo(); } },
       { label: '🏳️ Abandon Run', cls: 'danger', onClick: () => {
           closeModal();

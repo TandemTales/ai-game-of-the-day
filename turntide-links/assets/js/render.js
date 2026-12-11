@@ -1925,11 +1925,16 @@
     // Keep both contacts at their real positions and name the outcome at the landing.
     const waterNote=view.club==='chip' && (hole.causeway || hole.shallow) && view.landingSplash
       ? (hit.kind==='splash' ? 'Direct splash' : 'Rolls into water') : '';
-    const w=Math.max(ctx.measureText(text).width,ctx.measureText(waterNote).width)+12*scale;
+    const shallow=hole.shallow;
+    // Eastward chips from the west bank can keep one line of sight across the
+    // cut. Reserve the water above its sign so a changing forecast stays there.
+    const acrossCut=!exit && hole.doglegGate && shallow && view.club==='chip' && state.x<shallow.x &&
+      Math.abs(state.y-shallow.y-shallow.h/2)<=shallow.h*.2 && Math.cos(view.angle*Math.PI/180)>.976;
+    const w=Math.max(ctx.measureText(text).width,ctx.measureText(acrossCut?'Rolls into water':waterNote).width)+12*scale;
     const h=(waterNote?37:20)*scale, margin=3*scale;
     const clearance=19*scale;
     const obstacles=labels.concat(hole.rails, {x:cup.x-8,y:cup.y-34,w:28,h:42});
-    if(waterNote && hole.doglegGate) {
+    if(hole.doglegGate) {
       const gate=hole.doglegGate;
       // The painted pole above the gate reaches 27 units beyond its playable bounds.
       obstacles.push({x:gate.x,y:gate.y-32,w:gate.w,h:gate.h+37});
@@ -1948,9 +1953,15 @@
     }
     const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
     let best, cost=Infinity;
+    if(acrossCut) {
+      const top=shallow.y-Math.max(66,16+22*scale)-37*scale;
+      const box={x:clamp(x-w/2,margin,W-w-margin),y:top,w,h};
+      const endX=clamp(x,box.x,box.x+w), endY=box.y+h;
+      best={box,endX,endY,length:Math.hypot(endX-x,endY-y)};
+    }
     // Prefer a short leader perpendicular to the usual east-west shot line.
     // Keep the printed range clear of marks that describe what follows contact.
-    for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]]) {
+    else for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]]) {
       const box={x:clamp(x+dx*(clearance+w/2)-w/2,margin,W-w-margin),
         y:clamp(y+dy*(clearance+h/2)-h/2,margin,H-h-margin),w,h};
       const endX=clamp(x,box.x,box.x+w), endY=clamp(y,box.y,box.y+h);
@@ -1967,7 +1978,21 @@
     let leader=[x+ux*ring,y+uy*ring,endX,endY];
     if(exit) leader=[...exitArrow(ctx,exit,scale),endX,endY];
     const panel=waterNote?'#723c2d':'#204943';
+    const clearSign=acrossCut && labels.length;
+    if(clearSign) {
+      // The leader can pass behind the painted shoal plaque as the ball's
+      // projected landing moves, leaving both the face and the contact clear.
+      ctx.save();
+      const mask=new Path2D();
+      mask.rect(0,0,W,H);
+      for(const label of labels) {
+        const gap=2*scale;
+        mask.rect(label.x-gap,label.y-gap,label.w+2*gap,label.h+2*gap);
+      }
+      ctx.clip(mask,'evenodd');
+    }
     line(ctx,'#fff4ce',leader,3.8*scale);line(ctx,panel,leader,1.8*scale);
+    if(clearSign) ctx.restore();
     ctx.fillStyle=panel;ctx.fillRect(box.x,box.y,w,h);
     ctx.strokeStyle='#ffedbc';ctx.lineWidth=1.3*scale;ctx.strokeRect(box.x,box.y,w,h);
     ctx.fillStyle='#fff5d9';ctx.textAlign='center';ctx.textBaseline='middle';

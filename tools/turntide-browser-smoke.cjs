@@ -170,6 +170,51 @@ async function checkFlatsForecast(page, tee, route, expected, outcome) {
   assert.equal(await page.locator('#last-shot').textContent(), receipt);
   return journal;
 }
+async function checkTernhookChipPower(page, tee) {
+  const originalSize = page.viewportSize();
+  await page.setViewportSize({ width:320, height:568 });
+  for (const level of [0, 1]) {
+    await page.evaluate(journal => localStorage.setItem('turntide-links-tour-v1', JSON.stringify(journal)),
+      {...tee, lie:{...tee.lie, level}});
+    await page.reload();
+    await aimStroke(page, ['chip',0,28], true);
+    const marks = await page.evaluate(() => {
+      const canvas = document.getElementById('chart');
+      const bounds = canvas.getBoundingClientRect();
+      const ctx = canvas.getContext('2d');
+      const slider = document.getElementById('power');
+      const {fillText} = ctx;
+      let carry, warning;
+      ctx.fillText = function(text,x,y,...rest) {
+        if (text.startsWith('Carry ')) {
+          const point = this.getTransform().transformPoint({x,y});
+          carry = [point.x * bounds.width / canvas.width, point.y * bounds.height / canvas.height];
+        }
+        if (text === 'Direct splash' || text === 'Rolls into water') warning = text;
+        return fillText.call(this,text,x,y,...rest);
+      };
+      try {
+        return [29,30,34,35,59,60,71,72].map(power => {
+          carry = warning = null;
+          slider.value = power;
+          slider.dispatchEvent(new Event('input', {bubbles:true}));
+          return {power,carry,warning};
+        });
+      } finally {
+        ctx.fillText = fillText;
+      }
+    });
+    assert.deepEqual(marks.map(mark => mark.warning),
+      [null,'Rolls into water','Rolls into water','Direct splash','Direct splash','Direct splash','Direct splash',null]);
+    for (let i = 0; i < marks.length; i += 2) {
+      const [before,after] = marks.slice(i,i+2);
+      assert(before.carry && after.carry, 'Carry readout appears on both sides of each power step');
+      assert(Math.hypot(after.carry[0]-before.carry[0],after.carry[1]-before.carry[1]) < 30,
+        `Carry readout jumps across the chart at ${before.power} to ${after.power}% (tide ${level})`);
+    }
+  }
+  await page.setViewportSize(originalSize);
+}
 async function run() {
   fs.mkdirSync(out, { recursive: true });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -527,6 +572,7 @@ async function run() {
           assert.equal(await page.locator('#chip').getAttribute('aria-pressed'), 'true');
         } else {
           await checkPhonePower(page, ['skip',0,65], /yd to shallow water/);
+          await checkTernhookChipPower(page, tee);
           await checkFlatsForecast(page, tee, ['chip',0,34], /Rolls into shallow water/, {...wet, firstKind:'turf'});
           await checkFlatsForecast(page, tee, ['chip',0,55], /Lands in shallow water/, {...wet, firstKind:'splash'});
           await checkFlatsForecast(page, tee, ['skip',0,65], /Second touch sinks in the shallows/, wet);

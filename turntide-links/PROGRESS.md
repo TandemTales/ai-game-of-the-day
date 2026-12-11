@@ -283,3 +283,7 @@ The final Edge tour earned all twenty stamps and reached both ferry endings. It 
 All 755 arcade tests passed across 32 suites.
 
 On the next review, sweep the Ternhook slider through the wet and dry thresholds at 320 px to see how easy the callout is to track as it moves. Turntide Links is still active on dev. December 12 is its first eligible release Saturday. Human play, physical devices, listening, performance and overall AAA review remain open.
+
+### December 10 Pacific · warning stability while adjusting power
+
+Sweep a held power drag at Ternhook Cut in both tides. Compare the chart forecast with the shot solver across the dry, rollout and direct-splash thresholds. Correct any warning movement that obscures a contact or landmark. Recheck the six viewport sizes and the full tour on dev. December 12 is the first eligible release Saturday.

@@ -307,3 +307,9 @@ On the 320 × 568 first visit, the opening brief ran off the bottom and the play
 All 89 focused tests passed. The six-size Edge opening sweep checked the 46% to 47% threshold, changing club and direction, the played bank and its restored receipt. The independent side-by-side reviewer preferred our specific bank cue. Mario Golf: Super Rush won the chart and interface comparisons for immediate yardage, terrain and club visibility. [Nintendo shot planning](https://www.nintendo.com/en-ca/whatsnew/planning-your-shot-in-mario-golf-super-rush/)
 
 The reviewer found that stopping just short at 46% aims at the sealed cup until a reload. Next align the recovery aim with the restored lie, put yardage on the bell and show the active club by the power range.
+
+The bell now shows the length of the simulated path to first rail contact, including an earlier bounce off the bellhouse. The opening putt reaches the rail at 19 yd. The compact power label identifies the club. At 844 × 390 the chart key is below the fold, so the opening desk also gives the rail instruction and water warning.
+
+After a short putt the suggested bearing now uses the same rail target as the restored lie. The reviewer confirmed a 319° recovery both ways and a 4% follow-up that opens the cup. All 1,800 forecasts matched the solver across six sizes. The revised chart and phone controls passed focused review. Mario Golf: Super Rush still won overall for terrain relief, rollout visibility and simultaneous club selection. The imagery was recognizable, so this comparison was not blind.
+
+Inspected the six opening screenshots. All 89 focused checks passed. The first full browser tour earned twenty stamps and reached both homecomings. The final campaign rerun, arcade suite and hosted checks are in progress.

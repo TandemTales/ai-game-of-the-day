@@ -1768,13 +1768,13 @@
     }
     ctx.restore();
   }
-  function bankTarget(ctx,point,state,scale) {
+  function bankTarget(ctx,point,state,scale,label) {
     // Pin the bell above the rail. The small ring stays on the actual contact,
     // including a strike against either end of the rail.
     ctx.save();
     ctx.translate(point.x,point.y);
     ctx.scale(scale,scale);
-    const top = Math.max(-34, 16-point.y/scale);
+    const top = Math.max(-40, 16-point.y/scale);
     polygon(ctx,ink,[-6,top+9,0,-5,6,top+9],cream,1.4);
     if (Math.hypot(point.x-state.x,point.y-state.y)<10*scale) {
       // A ball resting against the rail can cover a first-tick contact dot.
@@ -1785,6 +1785,16 @@
       oval(ctx,0,0,3,3,'#ffce62');
     }
     ctx.translate(0,top);
+    if (label) {
+      // The sea to the right stays clear even at the east end of this rail.
+      ctx.font='bold 16px Georgia, serif';
+      const end=ctx.measureText(label).width+26;
+      polygon(ctx,ink,[6,-12,end-4,-12,end,-8,end,8,end-4,12,6,12],cream,1.5);
+      ctx.textAlign='left';
+      ctx.textBaseline='middle';
+      ctx.fillStyle='#fff5d9';
+      ctx.fillText(label,18,.7);
+    }
     oval(ctx,0,0,14,14,ink,ink,2);
     oval(ctx,0,0,13,13,null,cream,1.6);
     oval(ctx,0,7,2,2,cream);
@@ -1804,7 +1814,7 @@
       points.push(view.bankContact.x,view.bankContact.y);
       line(ctx,ink,points,3.8*scale);
       line(ctx,cream,points,2*scale,[6*scale,5*scale]);
-      bankTarget(ctx,view.bankContact,state,scale);
+      bankTarget(ctx,view.bankContact,state,scale,view.bankLabel);
       return;
     }
     if(guide && guide.length>1) {

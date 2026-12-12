@@ -241,12 +241,22 @@ async function run() {
       await page.screenshot({ path: path.join(out, width + 'x' + height + '.png') });
       // Cross the first bank threshold, then change club and aim without shooting.
       const bankRead = page.locator('#water-readout');
+      await page.evaluate(() => {
+        const draw = TL.draw;
+        TL.draw = (canvas, hole, lie, view) => {
+          window.bankYards = view.bankLabel;
+          draw(canvas, hole, lie, view);
+        };
+      });
       await page.locator('#power').fill('46');
       assert.equal(await bankRead.innerText(), 'Add power');
+      assert.equal(await page.evaluate(() => window.bankYards), '');
       await page.locator('#power').press('ArrowRight');
       assert.equal(await bankRead.innerText(), 'Hits rail');
+      assert.equal(await page.evaluate(() => window.bankYards), '19 yd');
       await page.locator('#chip').click();
       assert.equal(await bankRead.innerText(), 'Putt needed');
+      assert.equal(await page.locator('label[for="power"]').innerText(), width <= 740 ? 'Chip power' : 'Power');
       await aimStroke(page, ['putt', 0, 54], width < 1000);
       assert.equal(await bankRead.innerText(), 'Misses rail');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -295,6 +305,21 @@ async function run() {
       assert.equal(await page.locator('#notice').textContent(), 'Completed scorecard restored.');
       await page.close();
     }
+    const recovery = await browser.newPage({ viewport: { width:320, height:568 }, hasTouch:true });
+    observe(recovery);
+    await recovery.goto(url);
+    await recovery.locator('#power').fill('46');
+    await recovery.locator('#strike').tap();
+    await recovery.waitForFunction(() => !document.getElementById('strike').disabled);
+    const recoveryAim = await recovery.locator('#bearing').textContent();
+    assert.equal(await recovery.locator('#water-readout').innerText(), 'Hits rail');
+    await recovery.reload();
+    assert.equal(await recovery.locator('#bearing').textContent(), recoveryAim);
+    await recovery.locator('#power').fill('4');
+    await recovery.locator('#strike').tap();
+    await recovery.waitForFunction(() => !document.getElementById('strike').disabled);
+    assert.equal((await saved(recovery)).lie.qualified, true);
+    await recovery.close();
     const page = await browser.newPage({ viewport: { width:390, height:844 }, hasTouch: true });
     observe(page);
     await page.goto(url);

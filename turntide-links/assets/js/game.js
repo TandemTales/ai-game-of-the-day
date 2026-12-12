@@ -16,7 +16,7 @@
   const journal = Journal.restore(raw);
   let hole = holes.find(item => item.id === journal.holeId);
   let angle, power, club, guide, touchdown, rollout, landingSplash, waterLanding, deckMotion;
-  let carryLabel = '', bankContact;
+  let carryLabel = '', bankLabel = '', bankContact;
   let backspin = false;
   let anim = null;
   let posting = false;
@@ -25,6 +25,7 @@
   const chartView = $('chart-view');
   const powerInput = $('power');
   const powerRow = powerInput.closest('.power-row');
+  const powerLabel = powerRow.querySelector('label');
   const stackedDesk = window.matchMedia('(max-width: 740px)');
   let powerPointer = null;
   const fileMode = location.protocol === 'file:';
@@ -119,7 +120,7 @@
       ? anim.result.impacts[anim.nextImpact] : null;
     window.TL.draw(chart, hole, state, { ...stroke(), guide, touchdown: !anim && touchdown, carryLabel: anim ? '' : carryLabel,
       rollout: !anim && rollout, landingSplash: !anim && landingSplash, waterLanding: !anim && waterLanding,
-      deckMotion: !anim && deckMotion, bankContact: !anim && bankContact,
+      deckMotion: !anim && deckMotion, bankContact: !anim && bankContact, bankLabel: anim ? '' : bankLabel,
       lastContact: !anim && journal.lastStroke?.contact, ball, trail: anim?.trail, impact: anim?.impact, flightTarget, afterBounce,
       exitFrom: anim?.exitFrom, moving: !!anim, level: ball?.level ?? state.level });
   }
@@ -242,6 +243,15 @@
     bankContact = hole.id === 1 && !journal.lie.qualified && club === 'putt' &&
       preview?.impacts.find(impact => impact.kind === 'bank');
     guide = preview ? preview.frames.slice(0, bankContact?.frameIndex ?? 13) : [];
+    bankLabel = '';
+    if (bankContact) {
+      // A putt can glance off the bellhouse before reaching the rail.
+      let travel = 0;
+      for (let i = 0; i < bankContact.frameIndex; i++) travel += distance(guide[i], guide[i + 1] || bankContact);
+      bankLabel = yards(travel);
+    }
+    const label = stackedDesk.matches && hole.id === 1 ? $(club).textContent + ' power' : 'Power';
+    if (powerLabel.textContent !== label) powerLabel.textContent = label;
     if (hole.id === 1 && !journal.lie.qualified && preview) {
       // Only suggest more power if this bearing can actually ring the bell.
       const short = club === 'putt' && !bankContact && power < 100 &&
@@ -249,6 +259,13 @@
       const hit = preview.events.includes('splash') ? 'Rail then water' : 'Hits rail';
       $('water-readout').textContent = club !== 'putt' ? 'Putt needed' :
         bankContact ? hit : short ? 'Add power' : 'Misses rail';
+      // On a landscape phone the desk is visible before the key below the chart.
+      if (!journal.lie.strokes) {
+        readout = club !== 'putt' ? 'Choose Putt to ring the brass rail.' :
+          bankContact && preview.events.includes('splash') ? 'Rail then water. Change aim or power.' :
+          short ? 'Add power to reach the brass rail.' : 'Tap the brass rail. Putt to open the cup.';
+        if ($('notice').textContent !== readout) $('notice').textContent = readout;
+      }
     }
     touchdown = club !== 'putt' && preview?.impacts[0];
     rollout = preview?.rollout;
@@ -279,6 +296,7 @@
   function nextTarget() {
     const lie = journal.lie;
     if (lie.qualified) return cupPosition();
+    if (hole.id === 1) return {x:298, y:106};
     if (hole.beam) {
       if (lie.rodeBeam && lie.level) {
         if (Links.onDeck(hole, lie)) return cupPosition();
@@ -335,8 +353,7 @@
     if (hole.causeway || hole.doglegGate) return 'putt';
   }
   function prepare() {
-    const target = hole.id === 1 && !journal.lie.qualified ? {x:298, y:106} :
-      hole.id === 3 && !journal.lie.qualified ? hole.paddle : nextTarget();
+    const target = hole.id === 3 && !journal.lie.qualified ? hole.paddle : nextTarget();
     angle = Math.atan2(target.y - journal.lie.y, target.x - journal.lie.x) * 180 / Math.PI;
     power = 54;
     club = flatsClub(journal.lie) || ((hole.beam && !journal.lie.qualified && journal.lie.level && (journal.lie.rodeBeam || Links.onDeck(hole, journal.lie))) ||
@@ -657,7 +674,7 @@
     readout = notes.join(' ') || (journal.lie.qualified ? 'Cup open. Play to the flag.' :
       'Cup sealed. ' + hole.requirement + (hole.island === 'Homecoming Narrows' ? '.' : ' needed.'));
     const target = nextTarget();
-    club = flatsClub(journal.lie) || club;
+    club = hole.id === 1 && !journal.lie.qualified ? 'putt' : flatsClub(journal.lie) || club;
     if (!journal.lie.holed) angle = Math.atan2(target.y - journal.lie.y, target.x - journal.lie.x) * 180 / Math.PI;
     updateAim();
     refresh();

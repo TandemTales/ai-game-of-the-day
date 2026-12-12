@@ -297,3 +297,7 @@ All 755 arcade tests passed across 32 suites, including 89 Turntide checks. The 
 Cloudflare's dev preview matched all nine checked runtime files at `e107c81`. A 1,200-state sweep at six sizes and both tides covered the dry and wet transitions. Both 320 px native touch drags kept the range and chart visible. Twenty-four hosted strokes verified the warnings, outgoing targets, penalties and receipts after reload. Inspected the hosted charts at all six sizes. The runs reported no console warnings, errors or horizontal overflow.
 
 Before the December 12 release assessment, recheck the first visit on a small screen and the full campaign from a fresh journal. Human play, physical devices, listening, performance and overall AAA review remain open. Turntide Links is active on dev.
+
+### December 11 Pacific · from the first tee to the ferry
+
+Check the first visit at phone and desktop sizes, from finding the bank shot to playing it and reading the result. Address reproducible aiming or control problems, then play the five islands from a fresh journal and recheck both endings. Friday is a development run on dev. The first eligible release Saturday is December 12.

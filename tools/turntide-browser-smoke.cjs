@@ -229,7 +229,26 @@ async function run() {
       observe(page);
       await page.goto(url);
       await checkScore(page, 0);
+      assert.equal(await page.locator('#water-readout').innerText(), 'Hits rail');
+      if (width === 320 || width === 390) {
+        for (const selector of ['#chart-view', '#power', '#brief', '#strike']) {
+          assert(await page.locator(selector).evaluate(el => {
+            const r = el.getBoundingClientRect();
+            return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+          }), selector + ' in view before any scrolling at ' + width);
+        }
+      }
       await page.screenshot({ path: path.join(out, width + 'x' + height + '.png') });
+      // Cross the first bank threshold, then change club and aim without shooting.
+      const bankRead = page.locator('#water-readout');
+      await page.locator('#power').fill('46');
+      assert.equal(await bankRead.innerText(), 'Add power');
+      await page.locator('#power').press('ArrowRight');
+      assert.equal(await bankRead.innerText(), 'Hits rail');
+      await page.locator('#chip').click();
+      assert.equal(await bankRead.innerText(), 'Putt needed');
+      await aimStroke(page, ['putt', 0, 54], width < 1000);
+      assert.equal(await bankRead.innerText(), 'Misses rail');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.locator('#book summary').click();
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -239,6 +258,7 @@ async function run() {
       const bank = await playStroke(page, routes.bell[0], width < 1000);
       await checkScore(page, 1);
       assert.equal(bank.lastStroke.contact.kind, 'bank');
+      assert.equal(await bankRead.innerText(), 'Cup open');
       assert.match(await page.locator('#last-shot').textContent(), /Last putt · 21 yd rolled/);
       assert(await page.locator('#last-contact-key').isVisible());
       assert(await page.locator('#chart-view').evaluate(view => {
@@ -249,6 +269,7 @@ async function run() {
       await page.screenshot({path:path.join(out, 'shot-read-' + width + 'x' + height + '.png')});
       await page.reload();
       await checkScore(page, 1);
+      assert.equal(await bankRead.innerText(), 'Cup open');
       assert.match(await page.locator('#last-shot').textContent(), /21 yd rolled/);
       for (const stroke of routes.bell.slice(1)) await playStroke(page, stroke, width < 1000);
       await checkScore(page, 3, 'Birdie');

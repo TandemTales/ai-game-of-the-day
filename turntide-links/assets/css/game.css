@@ -497,6 +497,46 @@ button, label, output, summary { overflow-wrap: break-word; }
   .aim-row { display: grid; grid-template-columns: 44px 1fr 44px; gap: 4px 0; text-align: center; }
   .aim-row label { grid-column: 1 / -1; text-align: left; }
 }
+.shell[data-hole="1"] .hint { text-wrap: balance; }
+.shell[data-hole="1"] #water-readout {
+  margin-left: auto;
+  border-left: 3px solid var(--brass);
+  padding-left: .45em;
+  color: var(--ink);
+  font: 700 .8rem/1.25 var(--sans);
+}
+@media (max-width: 420px) and (max-height: 700px) {
+  /* Keep the first putt within reach without shrinking the chart or tap targets. */
+  .shell[data-hole="1"] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 6px;
+  }
+  .shell[data-hole="1"] .mast { min-height: 44px; border: 0; }
+  .shell[data-hole="1"] .edition { display: none; }
+  .shell[data-hole="1"] .title-block { display: contents; }
+  .shell[data-hole="1"] .title-block h1 {
+    justify-self: end;
+    font-size: clamp(1.65rem, 8.5vw, 2.1rem);
+    overflow-wrap: anywhere;
+  }
+  .shell[data-hole="1"] :is(.title-block p, .play-layout, .logbook) { grid-column: 1 / -1; }
+  .shell[data-hole="1"] .title-block p { padding-bottom: 5px; }
+  .shell[data-hole="1"] .chart-heading { grid-template-columns: minmax(0, 1fr) auto; }
+  .shell[data-hole="1"] .eyebrow { grid-column: 1; font-size: .66rem; letter-spacing: 0; }
+  .shell[data-hole="1"] .chart-heading h2 { font-size: 1.27rem; }
+  .shell[data-hole="1"] .hole-score {
+    display: grid;
+    grid-area: 1 / 2 / 3;
+    align-self: end;
+    grid-template-rows: auto;
+  }
+  .shell[data-hole="1"] .score-line { font-size: .83rem; }
+  .shell[data-hole="1"] .chart-panel > .power-row { padding-block: 5px 0; }
+  .shell[data-hole="1"] :is(.hint, #last-shot) { padding-block: 5px; }
+  .shell[data-hole="1"] .controls { padding-top: 8px; }
+}
 @media (forced-colors: active) {
   .club-switch button[aria-pressed="true"] { border: 3px solid Highlight; }
 }

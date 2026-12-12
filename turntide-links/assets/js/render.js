@@ -1768,10 +1768,45 @@
     }
     ctx.restore();
   }
-  function aim(ctx,state,view) {
+  function bankTarget(ctx,point,state,scale) {
+    // Pin the bell above the rail. The small ring stays on the actual contact,
+    // including a strike against either end of the rail.
+    ctx.save();
+    ctx.translate(point.x,point.y);
+    ctx.scale(scale,scale);
+    const top = Math.max(-34, 16-point.y/scale);
+    polygon(ctx,ink,[-6,top+9,0,-5,6,top+9],cream,1.4);
+    if (Math.hypot(point.x-state.x,point.y-state.y)<10*scale) {
+      // A ball resting against the rail can cover a first-tick contact dot.
+      oval(ctx,0,0,10,10,null,ink,4);
+      oval(ctx,0,0,10,10,null,'#ffce62',2);
+    } else {
+      oval(ctx,0,0,6,6,ink,cream,1.6);
+      oval(ctx,0,0,3,3,'#ffce62');
+    }
+    ctx.translate(0,top);
+    oval(ctx,0,0,14,14,ink,ink,2);
+    oval(ctx,0,0,13,13,null,cream,1.6);
+    oval(ctx,0,7,2,2,cream);
+    polygon(ctx,'#ffce62',[-7,4,-5,1,-4,-4,-2,-6,2,-6,4,-4,5,1,7,4]);
+    line(ctx,cream,[0,-8,0,-6],2);
+    line(ctx,cream,[-6,4,6,4],1.6);
+    for (const side of [-1,1]) line(ctx,cream,[7*side,-6,9*side,-3,9*side,0],1.6);
+    ctx.restore();
+  }
+  function aim(ctx,state,view,scale) {
     const a=view.angle*Math.PI/180;
     const guide = view.guide;
     let points;
+    if(view.bankContact) {
+      points=[];
+      for(const p of guide) points.push(p.x,p.y);
+      points.push(view.bankContact.x,view.bankContact.y);
+      line(ctx,ink,points,3.8*scale);
+      line(ctx,cream,points,2*scale,[6*scale,5*scale]);
+      bankTarget(ctx,view.bankContact,state,scale);
+      return;
+    }
     if(guide && guide.length>1) {
       points=[];
       for(const p of guide) points.push(p.x,p.y-(p.z||0));
@@ -2145,7 +2180,7 @@
     if((hole.causeway || hole.shallow) && view.landingSplash && view.waterLanding?.kind!=='splash' && !view.moving && !state.holed) {
       wetForecast(ctx,view.landingSplash,markScale);
     }
-    if(!view.moving&&!state.holed)aim(ctx,state,view);
+    if(!view.moving&&!state.holed)aim(ctx,state,view,markScale);
     if(view.moving) {
       shotTrail(ctx,view.trail,markScale,splash ? Math.max(0,1-splash.age/8) : 1);
       if(view.impact && !splash) impactMark(ctx,view.impact,markScale);

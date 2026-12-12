@@ -301,3 +301,9 @@ Before the December 12 release assessment, recheck the first visit on a small sc
 ### December 11 Pacific · from the first tee to the ferry
 
 Check the first visit at phone and desktop sizes, from finding the bank shot to playing it and reading the result. Address reproducible aiming or control problems, then play the five islands from a fresh journal and recheck both endings. Friday is a development run on dev. The first eligible release Saturday is December 12.
+
+On the 320 × 568 first visit, the opening brief ran off the bottom and the player had to scroll to find Play stroke. A shorter mast and a single score row now keep the full chart, slider, brief and 44 px button on screen. The first putt draws its route up to the bell on the brass rail. The forecast distinguishes a bank, a bank into water, a short putt, a miss and an unsuitable club. During the stroke it clears. After the bank the brief points to the flag.
+
+All 89 focused tests passed. The six-size Edge opening sweep checked the 46% to 47% threshold, changing club and direction, the played bank and its restored receipt. The independent side-by-side reviewer preferred our specific bank cue. Mario Golf: Super Rush won the chart and interface comparisons for immediate yardage, terrain and club visibility. [Nintendo shot planning](https://www.nintendo.com/en-ca/whatsnew/planning-your-shot-in-mario-golf-super-rush/)
+
+The reviewer found that stopping just short at 46% aims at the sealed cup until a reload. Next align the recovery aim with the restored lie, put yardage on the bell and show the active club by the power range.

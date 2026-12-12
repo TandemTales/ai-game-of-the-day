@@ -16,7 +16,7 @@
   const journal = Journal.restore(raw);
   let hole = holes.find(item => item.id === journal.holeId);
   let angle, power, club, guide, touchdown, rollout, landingSplash, waterLanding, deckMotion;
-  let carryLabel = '';
+  let carryLabel = '', bankContact;
   let backspin = false;
   let anim = null;
   let posting = false;
@@ -119,7 +119,7 @@
       ? anim.result.impacts[anim.nextImpact] : null;
     window.TL.draw(chart, hole, state, { ...stroke(), guide, touchdown: !anim && touchdown, carryLabel: anim ? '' : carryLabel,
       rollout: !anim && rollout, landingSplash: !anim && landingSplash, waterLanding: !anim && waterLanding,
-      deckMotion: !anim && deckMotion,
+      deckMotion: !anim && deckMotion, bankContact: !anim && bankContact,
       lastContact: !anim && journal.lastStroke?.contact, ball, trail: anim?.trail, impact: anim?.impact, flightTarget, afterBounce,
       exitFrom: anim?.exitFrom, moving: !!anim, level: ball?.level ?? state.level });
   }
@@ -237,9 +237,19 @@
     $('backspin').disabled = !!anim || journal.lie.holed || club !== 'chip';
     $('backspin').setAttribute('aria-pressed', String(club === 'chip' && backspin));
     $('backspin').textContent = club === 'chip' ? 'Backspin · ' + (backspin ? 'on' : 'off') : 'Backspin · chip only';
-    // A short sight line helps read the initial direction without giving away the bank.
+    // Teach the first bank up to contact. The player still has to judge the rebound.
     const preview = journal.lie.holed ? null : Links.shoot(hole, journal.lie, stroke());
-    guide = preview ? preview.frames.slice(0, 13) : [];
+    bankContact = hole.id === 1 && !journal.lie.qualified && club === 'putt' &&
+      preview?.impacts.find(impact => impact.kind === 'bank');
+    guide = preview ? preview.frames.slice(0, bankContact?.frameIndex ?? 13) : [];
+    if (hole.id === 1 && !journal.lie.qualified && preview) {
+      // Only suggest more power if this bearing can actually ring the bell.
+      const short = club === 'putt' && !bankContact && power < 100 &&
+        Links.shoot(hole, journal.lie, { ...stroke(), power: 100 }).events.includes('bank');
+      const hit = preview.events.includes('splash') ? 'Rail then water' : 'Hits rail';
+      $('water-readout').textContent = club !== 'putt' ? 'Putt needed' :
+        bankContact ? hit : short ? 'Add power' : 'Misses rail';
+    }
     touchdown = club !== 'putt' && preview?.impacts[0];
     rollout = preview?.rollout;
     deckMotion = preview?.deckMotion;
@@ -386,6 +396,7 @@
   }
   function refresh() {
     const lie = anim ? anim.start : journal.lie;
+    document.querySelector('.shell').dataset.hole = hole.id;
     const flag = Links.cupAt(hole, lie.level);
     $('flag-range').textContent = lie.holed ? '⚑ Holed' : '⚑ ' + yards(distance(lie, flag)) + ' to cup';
     $('carry-key').hidden = !!anim || !touchdown;
@@ -415,6 +426,10 @@
     $('score-note').textContent = resultName || (record?.penalty ? 'Last shot +1 penalty' : '');
     $('score-note').hidden = !$('score-note').textContent;
     $('brief').textContent = hole.hint;
+    if (hole.id === 1) {
+      $('brief').textContent = lie.qualified ? 'Cup open. Play to the flag.' :
+        'Tap the brass rail to aim. Putt against it to open the cup.';
+    }
     if (hole.slope && lie.qualified) {
       const lip = hole.rails.find(rail => rail.kind === 'lip');
       $('brief').textContent = lip && lie.x <= lip.x + lip.w ? 'Cup open. Chip past the lip to get back to the flag side.' :
@@ -515,6 +530,9 @@
       if (hole.race) $('water-readout').textContent += lie.level ? ' · Race runs inland' : ' · Race runs out to sea';
       if (hole.beam) $('water-readout').textContent += lie.level ? ' · Deck at upper berth' : ' · Deck at lower berth';
       if (hole.hoist) $('water-readout').textContent += lie.level ? ' · Cup at the quay' : ' · Cup across the water';
+    } else if (hole.id === 1) {
+      if (anim) $('water-readout').textContent = 'In play';
+      else if (lie.qualified) $('water-readout').textContent = lie.holed ? 'Cup filed' : 'Cup open';
     } else {
       $('water-readout').textContent = lie.level ? 'Inner high · Outer low' : 'Inner low · Outer high';
       if (hole.paddle) $('water-readout').textContent += lie.level ? ' → Paddle lowers inner' : ' → Paddle raises inner';

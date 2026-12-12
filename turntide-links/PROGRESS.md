@@ -313,3 +313,9 @@ The bell now shows the length of the simulated path to first rail contact, inclu
 After a short putt the suggested bearing now uses the same rail target as the restored lie. The reviewer confirmed a 319° recovery both ways and a 4% follow-up that opens the cup. All 1,800 forecasts matched the solver across six sizes. The revised chart and phone controls passed focused review. Mario Golf: Super Rush still won overall for terrain relief, rollout visibility and simultaneous club selection. The imagery was recognizable, so this comparison was not blind.
 
 Inspected the six opening screenshots. All 89 focused checks passed. The first full browser tour earned twenty stamps and reached both homecomings. The final campaign rerun, arcade suite and hosted checks are in progress.
+
+The arcade run passed all 755 tests in 32 suites. The final Edge tour at d7ed5ff earned all twenty stamps, reached both ferry homecomings, restored legacy journals, replayed earned clubs and checked local rank before submitting 27,300 to the stub. Disk play and the local catalog passed. A separate 338° putt at 87% bounced off the bellhouse and reached the precise marked contact on the rail after a 30 yd path.
+
+The nine checked Cloudflare dev files matched d7ed5ff. Eighteen hosted strokes across all six sizes verified the short putt, recovery and bank into water, including a restored open cup and penalty. Inspected the six hosted charts. At 844 × 390 the desk displayed the water warning without scrolling. No console warnings, errors or horizontal overflow surfaced.
+
+Turntide Links remains active on dev. If the next run is Saturday December 12 Pacific, assess the published dev tip for release. The canonical checkout contains a separate unpublished privacy change. Keep it isolated from promotion. Human play, physical devices, listening, performance and overall AAA quality remain unverified.

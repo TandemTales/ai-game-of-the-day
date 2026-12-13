@@ -319,3 +319,7 @@ The arcade run passed all 755 tests in 32 suites. The final Edge tour at d7ed5ff
 The nine checked Cloudflare dev files matched d7ed5ff. Eighteen hosted strokes across all six sizes verified the short putt, recovery and bank into water, including a restored open cup and penalty. Inspected the six hosted charts. At 844 × 390 the desk displayed the water warning without scrolling. No console warnings, errors or horizontal overflow surfaced.
 
 Turntide Links remains active on dev. If the next run is Saturday December 12 Pacific, assess the published dev tip for release. The canonical checkout contains a separate unpublished privacy change. Keep it isolated from promotion. Human play, physical devices, listening, performance and overall AAA quality remain unverified.
+
+## December 12, 2026 Pacific · scheduled release check
+
+At age 15, verify published dev 4d7ddb0 with the full arcade suite, a fresh twenty-hole touch tour and six viewport sizes. Check both ferry endings and promote only after ruling out release blockers. Keep the separate unpublished privacy change out of this release.

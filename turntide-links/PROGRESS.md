@@ -323,3 +323,9 @@ Turntide Links remains active on dev. If the next run is Saturday December 12 Pa
 ## December 12, 2026 Pacific · scheduled release check
 
 At age 15, verify published dev 4d7ddb0 with the full arcade suite, a fresh twenty-hole touch tour and six viewport sizes. Check both ferry endings and promote only after ruling out release blockers. Keep the separate unpublished privacy change out of this release.
+
+The arcade passed all 755 tests across 32 suites. The Edge touch tour earned all twenty stamps and reached both ferry homecomings. Older journals, saved lies, club replays, disk play and five local rank-before-submit checks through 27,300 passed. No console warnings, errors or horizontal overflow surfaced.
+
+Inspected the opening, water penalty and Homeward Stair screenshots at 320×568, 390×844, 844×390, 768×1024, 1440×900 and 3840×2160. The smallest finale view requires scrolling for the stroke desk. The instructions and chart were legible and the controls worked. No release blocker surfaced. No runtime changes were needed.
+
+Scheduled release approved. The reviewers passed specific gameplay, chart, UI, effects and audio checks. The shipped references still led on terrain relief, target and rollout contrast, club visibility, depth and audio richness. See .aaa-complete for the individual verdicts. Human play, physical devices, listening, sustained performance and AAA quality remain open. Next run proposes three games and waits for an explicit selection. Tidelock stays on hold.

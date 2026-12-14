@@ -13,3 +13,7 @@ The user explicitly chose #1 on the replacement platformer slate. Begin the full
 - [ ] Whole tour verification, independent reviews, first-time human play, device, performance and listening checks
 
 Build in that order and leave the first playable notice up until the full scope exists. No discipline has a critic verdict yet.
+
+### Contract and first two stage routes
+
+Wrote the full SPEC and testing plan before starting the runtime. Tracks and deterministic rules cover the station roll, lower recovery, moving cars, toy collection, chain, checkpoint and mail-sack brake. Eight focused tests pass, including two 1,000-point routes and both checkpoint starts. The rules are ready for the interactive build. Verify readability and touch timing in a real browser before rotating Featured.

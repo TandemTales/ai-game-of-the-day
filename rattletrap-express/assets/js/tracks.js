@@ -1,0 +1,50 @@
+(function (R) {
+  'use strict';
+  // [world x, height at the feet]. Roof lips use the same samples as the renderer.
+  const hill = [[-80,207],[170,207],[240,222],[350,270],[500,365],[610,416],[690,430],
+    [965,430],[1020,425],[1070,410],[1120,384],[1165,347],[1200,307]];
+  R.tracks = [
+    {
+      name:'Catch the caboose', region:'Rustbucket Junction', toy:'Teddy',
+      start:125, end:3550, pickup:[2900,169], checkpoint:[2480,350,2],
+      platforms:[
+        {kind:'hill', x:-80, w:1280, points:hill, launch:true},
+        {kind:'station', x:1460, w:560, y:320},
+        {kind:'bank', x:2270, w:635, y:350},
+        {kind:'path', x:960, w:2700, y:483},
+        {kind:'train', x:3110, w:460, y:331, swing:52, rate:1.7}
+      ],
+      impacts:[
+        {kind:'wall', on:0, offset:820, h:190},
+        {kind:'crate', on:1, offset:310, h:68},
+        {kind:'drum', on:1, offset:495, h:18}
+      ]
+    },
+    {
+      name:'Special delivery', region:'Rustbucket Junction', toy:'Patches',
+      start:105, end:3120, pickup:[1970,136], checkpoint:[1480,305,2],
+      platforms:[
+        {kind:'train', x:-80, w:650, y:338},
+        {kind:'train', x:730, w:490, y:290, swing:42, rate:1.8},
+        {kind:'train', x:1370, w:480, y:305, swing:-35, rate:1.8},
+        {kind:'train', x:2000, w:510, y:347, swing:39, rate:2.3},
+        {kind:'mail', x:2680, w:510, y:295, swing:-34, rate:2.3}
+      ],
+      impacts:[
+        {kind:'crate', on:0, offset:395, h:56},
+        {kind:'crate', on:1, offset:330, h:56},
+        {kind:'crate', on:2, offset:318, h:56}
+      ]
+    }
+  ];
+  R.left = (p, time) => p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);
+  R.surface = function (p, x) {
+    if (!p.points) return p.y;
+    for (let i=1;i<p.points.length;i++) {
+      const [a,ay] = p.points[i-1], [b,by] = p.points[i];
+      if (x<=b) return ay + (by-ay) * (x-a)/(b-a);
+    }
+    return p.points[p.points.length-1][1];
+  };
+  R.propX = (t, item, time) => R.left(t.platforms[item.on],time) + item.offset;
+})(window.RX = {});

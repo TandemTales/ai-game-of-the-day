@@ -1,0 +1,140 @@
+(function (R) {
+  'use strict';
+  const dt = R.dt = 1/120;
+  const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
+  const move = (v,target,n) => v + clamp(target-v,-n,n);
+  const validScore = n => [600,750,850,1000].includes(n);
+  R.journal = function (data) {
+    let unlocked = true;
+    const cards = R.tracks.map((_,i) => {
+      const c = data?.cards?.[i];
+      const best = unlocked && validScore(c?.best) ? c.best : 0;
+      unlocked = best > 0;
+      return { best, toy:!!best && (best>=850 || c.toy===true),
+        chain:!!best && (best===750 || best===1000 || c.chain===true) };
+    });
+    const i = data?.index;
+    const index = Number.isInteger(i) && i>0 && i<cards.length && cards[i-1].best ? i : 0;
+    return { index, cards, checkpoint:data?.checkpoint===true };
+  };
+  R.total = book => book.cards.reduce((n,c)=>n+c.best,0);
+  R.start = function (index=0, checkpoint=false) {
+    const track = R.tracks[index];
+    const [x,y,ground] = checkpoint ? track.checkpoint : [track.start,R.surface(track.platforms[0],track.start),0];
+    return { index, x,y,ground,checkpoint,time:0,vx:0,vy:0,angle:0,face:1,
+      rolling:false,dive:false,jumpHeld:false,rollHeld:false,buffer:0,grace:0,
+      hits:track.impacts.map(item=>checkpoint && R.propX(track,item,0)<x),
+      chain:0,toy:false,done:false,events:[],falls:0 };
+  };
+  R.points = s => s.done ? 600 + (s.toy?250:0) + (s.chain===3?150:0) : 0;
+  R.file = function (book,s) {
+    if (!s.done || s.index!==book.index) return;
+    const c = book.cards[s.index];
+    c.best = Math.max(c.best,R.points(s));
+    c.toy ||= s.toy;
+    c.chain ||= s.chain===3;
+    book.checkpoint = false;
+  };
+  function emit(s,kind,x=s.x,y=s.y) { s.events.push({kind,x,y,chain:s.chain}); }
+  function hit(s,i,item,x,y) {
+    if (s.hits[i]) return;
+    s.hits[i]=true;
+    if (s.chain===i) s.chain++;
+    emit(s,item.kind,x,y);
+  }
+  R.step = function (s,keys) {
+    s.events.length=0;
+    if (s.done) return;
+    const t = R.tracks[s.index], plats=t.platforms, prevTime=s.time;
+    const oldGround=plats[s.ground], x0=s.x, y0=s.y;
+    s.time+=dt;
+    const direction = (keys.right?1:0)-(keys.left?1:0);
+    const roll = !!keys.roll;
+    if (keys.jump && !s.jumpHeld) s.buffer=.13;
+    else s.buffer=Math.max(0,s.buffer-dt);
+    s.jumpHeld=!!keys.jump;
+    s.grace=oldGround ? .095 : Math.max(0,s.grace-dt);
+    if (oldGround) {
+      s.x+=R.left(oldGround,s.time)-R.left(oldGround,prevTime);
+      s.dive=false;
+    } else if (roll && !s.rollHeld && !s.grace) {
+      s.vy=880; s.dive=true; emit(s,'dive');
+    }
+    s.rollHeld=roll;
+    s.rolling=roll || s.dive;
+    if (direction) s.face=direction;
+    if (s.rolling) {
+      const slope=oldGround?.points ? R.surface(oldGround,s.x+1)-R.surface(oldGround,s.x) : 0;
+      const target=(direction||s.face)*460;
+      if (s.vx*target<0 || Math.abs(s.vx)<460) s.vx=move(s.vx,target,(oldGround?1000:450)*dt);
+      s.vx=clamp(s.vx+slope*1050*dt,-610,610);
+    } else {
+      s.vx=move(s.vx,direction*305,(oldGround ? 2450 : direction ? 820 : 300)*dt);
+    }
+    if (s.buffer && s.grace && !s.dive) {
+      s.vy=-720; s.ground=-1; s.grace=s.buffer=0; emit(s,'jump');
+    }
+    s.x=clamp(s.x+s.vx*dt,35,t.end);
+    if (s.x===35 || s.x===t.end) s.vx=0;
+    if (s.chain<3 && s.chain && Math.abs(s.vx)<60) s.chain=0;
+    if (s.rolling) s.angle+=s.vx*dt/25;
+    if (s.ground!==-1) {
+      const left=R.left(oldGround,s.time);
+      if (s.x<left || s.x>left+oldGround.w) {
+        s.ground=-1;
+        if (oldGround.launch && s.x>left+oldGround.w && s.rolling) {
+          s.vy=-630; s.vx=Math.max(s.vx,505); s.grace=0; emit(s,'launch');
+        }
+      } else s.y=R.surface(oldGround,s.x);
+    }
+    if (s.ground===-1) {
+      s.vy+=1540*dt; s.y+=s.vy*dt;
+      if (s.vy>=0) {
+        let top=Infinity;
+        plats.forEach((p,i)=>{
+          const left=R.left(p,s.time);
+          if (s.x<left || s.x>left+p.w) return;
+          const sy=R.surface(p,s.x);
+          if (y0<=sy+.1 && s.y>=sy && sy<top) {top=sy; s.ground=i;}
+        });
+        if (s.ground!==-1) {
+          if (s.vy>280) emit(s,'land',s.x,top);
+          s.y=top; s.vy=0; s.dive=false;
+        }
+      }
+    }
+    t.impacts.forEach((item,i)=>{
+      if (s.hits[i] && item.kind!=='drum') return;
+      const x=R.propX(t,item,s.time), y=R.surface(plats[item.on],x);
+      if (item.kind==='drum') {
+        if (Math.abs(s.x-x)<42 && s.ground===item.on && s.rolling && s.vx>0) {
+          hit(s,i,item,x,y);
+          s.vy=-640; s.vx=Math.max(490,s.vx); s.ground=-1; s.grace=0;
+        }
+        return;
+      }
+      if (Math.abs(s.x-x)>43 || s.y<=y-item.h || s.y>y+18) return;
+      if (s.rolling) hit(s,i,item,x,y-26);
+      else { s.x=x+(x0<x?-44:44); s.vx=0; }
+    });
+    if (!s.toy && Math.hypot(s.x-t.pickup[0],s.y-25-t.pickup[1])<44) {
+      s.toy=true; emit(s,'toy');
+    }
+    if (!s.checkpoint && s.ground===t.checkpoint[2] && s.x>=t.checkpoint[0]) {
+      s.checkpoint=true; emit(s,'save');
+    }
+    if (s.y>590) {
+      const fresh=R.start(s.index,s.checkpoint);
+      fresh.falls=s.falls+1;
+      Object.assign(s,fresh);
+      emit(s,'fall');
+      return;
+    }
+    if (s.ground===plats.length-1) {
+      const roof=R.left(plats[s.ground],s.time);
+      if (s.index===0 || (Math.abs(s.x-roof-280)<83 && Math.abs(s.vx)<45 && !s.rolling)) {
+        s.done=true; emit(s,'finish');
+      }
+    }
+  };
+})(window.RX);

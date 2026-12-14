@@ -13,3 +13,7 @@ The user chose option 2 on the December 13 slate. Start the full contract and a 
 - [ ] Whole tour verification, fresh solves, audio, touch, performance and independent comparisons
 
 Sequence the work as listed, with the Tent first, then sound, movement and the paired stage, then the Royal and replay. Reserve the final days for alternative solutions and verification. This is a first playable run. No critic or AAA verdict.
+
+### Model and campaign contract
+
+Defined all twenty cases, the verification plan and file ownership before implementation. The opening rules cover a seating proof and two valid tree and timing combinations. Four focused VM tests passed, including all six seating permutations, all six exchange arrangements, one-proof scoring and journal recovery. Full suite in progress. Next connect the stage and controls. No catalog rotation yet.

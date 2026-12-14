@@ -1,16 +1,14 @@
-# Next game awaiting selection
+# The Fifth Bell
 
-status: awaiting-user-choice
-active: none
+status: active
+active: the-fifth-bell
+started: 2026-12-14
+timezone: America/Los_Angeles
+selection-source: User replied "2" in the game-choice chat on 2026-12-14 Pacific to the December 13 post-Turntide slate.
 proposals: .arcade-agent/game-proposals.md
-proposed: 2026-12-13
 last-completed: turntide-links
-last-started: 2026-11-27
 completed: 2026-12-12
 on-hold: tidelock
 on-hold-original-started: 2026-11-01
-timezone: America/Los_Angeles
 
-Turntide Links shipped December 12. Its November 27 selection is recorded in its SPEC and in the previous slate at 3681aaf.
-
-Keep the December 13 numbers and titles stable until the user chooses or requests replacements. No game or release clock has started. Record an explicit choice and its source before development. Tidelock remains on hold.
+Backstage detective adventure. Use a portable model theatre to reconstruct conflicting testimony across five venues and twenty investigations. Keep the full selected scope, both curtain calls and replayable proof scoring.

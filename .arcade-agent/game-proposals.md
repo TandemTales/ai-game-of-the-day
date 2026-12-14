@@ -1,10 +1,12 @@
 # Choose the next Bot Built Arcade game
 
-status: awaiting-user-choice
+status: selected
+selected: 2. The Fifth Bell
+selection-source: User replied "2" to this slate in the game-choice chat on 2026-12-14 Pacific.
 proposed: 2026-12-13
 timezone: America/Los_Angeles
 
-Turntide Links shipped December 12. Its selected slate is preserved at 3681aaf. Tidelock remains on hold. These three alternatives await a user decision. Each schedule begins only after selection. Each includes a full design contract before code, offline play, local resume, keyboard and touch controls, and a numeric leaderboard.
+Turntide Links shipped December 12. Its selected slate is preserved at 3681aaf. Tidelock remains on hold. The user chose The Fifth Bell. Implementation began December 14 Pacific. The original pitches follow. Each includes a full design contract before code, offline play, local resume, keyboard and touch controls, and a numeric leaderboard.
 
 ## 1. Last Lift Pictures
 
@@ -99,4 +101,4 @@ Published dev at 3681aaf has 15 games linked from the catalog and five unlisted 
 | turntide-links · adventure golf | Continuously steer a rider to compose a film | Reconstruct a vanished performance | Carry a neighborhood through several seasons |
 | zephyr-circuit · kart racing | Keep a trick in frame through touchdown | Synchronize two performances with a shared event | Shorten simultaneous walks to different destinations |
 
-**Recommendation only — 2. The Fifth Bell.** The first coat swap can teach the entire premise in seconds. Two honest witnesses disagree, and the player gets to move seats and see why. Later, the same trick scales to two theatres in different towns. No choice has been recorded.
+**Recommendation only — 2. The Fifth Bell.** The first coat swap can teach the entire premise in seconds. Two honest witnesses disagree, and the player gets to move seats and see why. Later, the same trick scales to two theatres in different towns. The user subsequently chose The Fifth Bell.

@@ -25,3 +25,7 @@ Cases 01 The torn tickets and 02 Behind the elm are playable. Change seats, plac
 759 tests across 33 suites passed. Edge exercised both solutions, a failed proof, reranking after a lower replay, reload and a 2,000 total on all six sizes with no game console warnings or errors or horizontal overflow. Inspected opening, exchange or proof screenshots at each size. Disk play with blocked storage and keyboard submission worked. Malformed local rank blocked posting and a valid local rank preceded a matching POST. No live API writes. Sandbox Edge initially failed to launch and the approved headless retry succeeded.
 
 Phone layouts need scrolling between the miniature and notebook. Physical devices, listening, fresh solves, performance and independent quality reviews remain open. Next rotate Featured on dev and check the catalog. Then begin 03 with mud, steps and a route from outdoors.
+
+### Featured on dev
+
+The first playable is now Featured and listed under Adventure and Puzzle. Turntide Links keeps its existing library card. The four rules tests and six-size Edge tour passed again. The local 390-pixel catalog check decoded the cover, checked both games' ratings and leaderboard links, and tapped Play into the miniature. Run the smoke harness with --catalog to include that check. No production promotion. Resume at the muddy steps in case 03, then connect both wearers in case 04 before moving on to Brasswell.

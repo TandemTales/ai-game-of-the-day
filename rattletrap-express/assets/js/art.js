@@ -194,7 +194,9 @@
         }
       }
       if(!s.index) {
-        arrow(950,439);arrow(2746,370);
+        arrow(950,439);
+        box(2635,350,175,29,'#007e61',3,ink,3);
+        for(let x=2652;x<2810;x+=35)path([x-10,370,x,360,x+10,370],'',cream,5);
         for(let i=0;i<5;i++){
           const a=1210+i*56,b=291-Math.sin(i*.61)*87;
           oval(a,b,5,5,cream,'#bb5925',2);

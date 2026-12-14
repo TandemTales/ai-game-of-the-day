@@ -82,7 +82,7 @@ async function run() {
       await shot('start');
       await key('roll',true);await until(780);await shot('smash');
       await until(1320);await shot('launch');
-      await until(2730);await jump();await tick(68);await key('roll',false);
+      await until(2635);await shot('strip');await until(2730);await jump();await tick(68);await key('roll',false);
       assert.equal(await read('#score'),'1000');
       await shot('finish');
       await click('#go');await tick(3);
@@ -133,9 +133,16 @@ async function run() {
         assert.ok(await el.locator('a[href="'+game+'/index.html"]').count());
       }
       await page.locator('.feature-visual img').evaluate(img=>img.decode());
+      await page.locator('.featured').screenshot({path:path.join(out,'feature.png')});
       await page.tap('.featured .play-btn');
       await page.waitForSelector('#scene');
-      console.log('Catalog feature, Play, art, rating and leaderboard links passed');
+      await page.keyboard.down('Shift');
+      await page.waitForFunction(()=>document.querySelector('#cue').textContent==='Jump now!',null,{timeout:15000});
+      await page.keyboard.press('Space');
+      await page.waitForSelector('#overlay:not([hidden])',{timeout:4000});
+      await page.keyboard.up('Shift');
+      assert.equal(await page.locator('#score').textContent(),'1000');
+      console.log('Catalog feature, Play, art, rating, leaderboard links and real-time first stage passed');
     }
   } finally {await browser.close();}
 }

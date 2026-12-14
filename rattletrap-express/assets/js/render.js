@@ -73,7 +73,11 @@
       }
       c.setTransform(scale,0,0,scale,0,0);c.lineJoin='round';
       clock+=elapsed;
-      const t=R.tracks[s.index],view=Math.max(0,Math.min(s.x-w*.28,t.end+85-w));
+      const t=R.tracks[s.index];
+      // Ease ahead before Teddy so the moving roof enters even a portrait view.
+      const lead=s.index ? 0 : Math.min(1,Math.max(0,(s.x-1920)/460));
+      const ahead=Math.max(0,Math.min(w*.14,558-w*.72))*lead;
+      const view=Math.max(0,Math.min(s.x-w*.28+ahead,t.end+85-w));
       a.world(s,clock,view,w);
       c.save(); c.translate(-view,0);
       if(!s.toy)toy(t);

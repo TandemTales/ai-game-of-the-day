@@ -40,8 +40,8 @@
       if(s.ground===3)return s.x<2970?'Lower path · Run right to the train':'Jump up onto the carriage!';
       if(!s.hits[0])return 'Hold ROLL to smash the station wall →';
       if(s.x<2050)return 'Keep rolling through the crate and drum!';
-      if(s.x<2700)return 'Jump for Teddy at the cliff edge →';
-      if(s.x<2910)return 'Jump now!';
+      if(s.x<2635)return 'Jump from the green strip for Teddy →';
+      if(s.ground===2)return 'Jump now!';
       return 'Catch the red caboose!';
     }
     if(s.ground===4){

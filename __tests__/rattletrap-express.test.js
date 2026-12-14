@@ -93,3 +93,9 @@ test('the last foot of the recovery route always lies beneath the moving caboose
   expect(s.done).toBe(true);
   expect(s.ground).toBe(4);
 });
+test('the marked first jump works from both ends of the takeoff strip at rolling speed',()=>{
+  for(let x=2635;x<=2810;x+=5){
+    const {s}=play(0,s=>({roll:true,jump:s.x>=x}));
+    expect(R.points(s)).toBe(1000);
+  }
+});

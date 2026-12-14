@@ -27,3 +27,7 @@ The first arcade run passed 763/763 across 33 suites. Added a ninth focused test
 ### Takeoff readability
 
 The real-time opener initially earned 750 when the polling delay put the jump beyond Teddy. A takeoff sweep found x 2630 through 2810 safe for the high route at continuous roll. Marked a green strip from 2635 to 2810, cued the jump there and eased the portrait camera ahead until the caboose enters the view. The prompt check now listens every animation frame. All 36 sampled jumps along the strip earn 1,000. Rechecked 320 and 390 screenshots for roof visibility. The full rerun passed 764/764 across 33 suites before adding this strip test. All ten focused tests and the six-size browser tour passed after the adjustment, including a real-time Edge run reaching 1,000 from the local catalog.
+
+### Featured on dev
+
+Rotated the preview into Featured with original SVG art and matching rating, game and leaderboard IDs. Turntide Links retains its library entry. Inspected the 390-pixel cover. Catalog entry and both sets of links passed in Edge and the final two-game rerun passed 99/99. Next build stage 03 with a dive through the hayloft and a playable lower track, then stage 04 with directed drum rebounds and the runaway cart. Keep both first-stage routes playable. The campaign, comparison and release gates remain open.

@@ -1,0 +1,214 @@
+(function(R){
+  'use strict';
+  const $=id=>document.getElementById(id), gameId='rattletrap-express', key=gameId+'-v1';
+  let raw;
+  try { raw=JSON.parse(localStorage.getItem(key)); } catch (_) {}
+  const book=R.journal(raw), render=R.renderer($('scene'));
+  let s=R.start(book.index,book.checkpoint), paused=false, sound=false, modal=false;
+  let last=0, carry=0, toast=0;
+  const keyboard=new Set(), pointers=new Map(), taps=new Set();
+  const buttons=[...document.querySelectorAll('[data-key]')];
+  const codes={KeyA:'left',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',
+    Space:'jump',ArrowUp:'jump',KeyW:'jump',ShiftLeft:'roll',ShiftRight:'roll'};
+  function input(){
+    const keys={};
+    keyboard.forEach(k=>keys[codes[k]]=true);
+    pointers.forEach(k=>keys[k]=true);
+    taps.forEach(k=>keys[k]=true);
+    return keys;
+  }
+  function highlight(){
+    const keys=input();
+    buttons.forEach(b=>b.classList.toggle('down',!!keys[b.dataset.key]));
+  }
+  function resetKeys(){
+    keyboard.clear();pointers.clear();taps.clear();highlight();
+  }
+  function save(){
+    try{
+      localStorage.setItem(key,JSON.stringify(book));
+      $('stored').textContent=book.checkpoint?'Checkpoint saved':'Progress saved locally';
+    } catch (_){ $('stored').textContent='Playing without saves'; }
+  }
+  function message(text){
+    $('callout').textContent=text;$('callout').hidden=false;toast=.88;
+  }
+  function cue(){
+    if(s.done)return 'Stage clear  ★  '+R.points(s)+' points';
+    if(paused)return 'Paused';
+    if(s.index===0){
+      if(s.ground===3)return s.x<2970?'Lower path · Run right to the train':'Jump up onto the carriage!';
+      if(!s.hits[0])return 'Hold ROLL to smash the station wall →';
+      if(s.x<2050)return 'Keep rolling through the crate and drum!';
+      if(s.x<2700)return 'Jump for Teddy at the cliff edge →';
+      if(s.x<2910)return 'Jump now!';
+      return 'Catch the red caboose!';
+    }
+    if(s.ground===4){
+      const distance=s.x-R.left(R.tracks[1].platforms[4],s.time)-280;
+      if(!s.rolling && Math.abs(s.vx)<45)return distance>0?'Walk left to the mail sack ←':'Walk right to the mail sack →';
+      return 'Release Roll · Stop on the mail sack';
+    }
+    if(s.x>2510)return 'Let go to brake on the mail sack!';
+    if(s.ground===-1)return 'Land on the next car →';
+    const p=R.tracks[1].platforms[s.ground];
+    if(s.x>R.left(p,s.time)+p.w-170)return 'Jump now!';
+    return 'Roll through crates · Jump the gaps →';
+  }
+  function label(id,value){
+    const el=$(id);
+    if(el.textContent!==String(value)) el.textContent=value;
+  }
+  function hud(){
+    const t=R.tracks[s.index];
+    label('num',String(s.index+1).padStart(2,'0'));label('title',t.name);
+    label('chain',s.chain+'/3');label('toy',s.toy?'1/1':'0/1');
+    label('score',R.total(book));label('count',book.cards.filter(c=>c.best).length+'/20');
+    label('cue',cue());
+    $('progress').style.width=(s.done?100:Math.min(99,s.x/t.end*100))+'%';
+    $('rank').disabled=!R.total(book);
+    $('pause').disabled=s.done;
+    $('pause').textContent=paused?'▶':'Ⅱ';
+    $('pause').setAttribute('aria-label',paused?'Resume':'Pause');
+  }
+  function start(i){
+    if(!R.tracks[i] || (i && !book.cards[i-1].best))return;
+    book.index=i;book.checkpoint=false;
+    s=R.start(i);render.clear();resetKeys();toast=0;carry=0;paused=false;last=0;
+    $('overlay').hidden=true;$('callout').hidden=true;
+    save();hud();render.draw(s,0);
+  }
+  function overlay(){
+    $('overlay').hidden=!(paused||s.done);
+    if($('overlay').hidden)return;
+    const next=s.index+1<R.tracks.length;
+    label('stamp',paused?'Rustbucket Junction':R.points(s)+' points · Best '+book.cards[s.index].best);
+    label('result',paused?'Taking a breather':next?'Aboard the caboose!':'Mail delivered!');
+    label('summary',paused?'Hold Roll to speed up. Release to brake.':
+      (s.toy?R.tracks[s.index].toy+' rescued! ':'Toy missed. ')+(s.chain===3?'Full chain! ':'Chain '+s.chain+'/3. ')+
+      (next?'Jump the baggage cars next.':'End of preview · Stage 03 in development.'));
+    label('again',paused?'Restart':'Replay');
+    label('go',paused?'Resume':next?'Next stage →':'Stage select');
+    $('callout').hidden=true;
+  }
+  function pause(value){
+    if(s.done||modal)return;
+    resetKeys();paused=value;carry=0;last=0;hud();overlay();
+  }
+  function event(e){
+    R.note(e);
+    if(['wall','crate','drum','toy','land','finish'].includes(e.kind))render.burst(e);
+    if(e.kind==='toy')message(R.tracks[s.index].toy+' found!');
+    if(e.kind==='save'){book.checkpoint=true;save();}
+    if(e.kind==='fall'){render.clear();message(s.checkpoint?'Checkpoint · Try again!':'Jump at the edge!');}
+    if(e.kind==='finish'){R.file(book,s);save();resetKeys();overlay();}
+  }
+  function frame(now){
+    const dt=last?Math.min(.075,(now-last)/1000):0;last=now;
+    if(!paused&&!modal){
+      if(!s.done){
+        carry+=dt;
+        const keys=input();
+        while(carry>=R.dt && !s.done){
+          R.step(s,keys);
+          for(const e of s.events)event(e);
+          carry-=R.dt;
+          if(taps.size){taps.clear();highlight();}
+        }
+        R.rhythm(dt,s);hud();
+      }
+      if(toast>0 && (toast-=dt)<=0)$('callout').hidden=true;
+      render.draw(s,dt);
+    }
+    requestAnimationFrame(frame);
+  }
+  buttons.forEach(b=>{
+    b.oncontextmenu=e=>e.preventDefault();
+    b.onpointerdown=e=>{
+      e.preventDefault();
+      if(s.done||paused||modal)return;
+      b.setPointerCapture(e.pointerId);
+      const k=b.dataset.key;
+      pointers.set(e.pointerId,k);taps.add(k);highlight();
+    };
+    b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>{
+      pointers.delete(e.pointerId);highlight();
+    };
+  });
+  window.addEventListener('keydown',e=>{
+    if(modal||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.code==='KeyR'&&!e.repeat){start(s.index);return;}
+    if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat){pause(!paused);return;}
+    if(!codes[e.code]||s.done||paused)return;
+    e.preventDefault();
+    if(!e.repeat){keyboard.add(e.code);taps.add(codes[e.code]);highlight();}
+  });
+  window.addEventListener('keyup',e=>{keyboard.delete(e.code);highlight();});
+  window.addEventListener('blur',()=>{if(s.time>0&&!s.done&&!modal&&(s.ground===-1||Math.abs(s.vx)>0))pause(true);resetKeys();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true);});
+  window.addEventListener('resize',()=>render.draw(s,0));
+  $('sound').onclick=()=>{
+    sound=R.sound(!sound);
+    $('sound').setAttribute('aria-pressed',sound);
+    label('sound',sound?'Sound on':'Sound off');
+  };
+  $('retry').onclick=$('again').onclick=()=>start(s.index);
+  $('pause').onclick=()=>pause(!paused);
+  $('go').onclick=()=>{
+    if(paused)pause(false);
+    else if(s.index+1<R.tracks.length)start(s.index+1);
+    else $('route').click();
+  };
+  let ticket;
+  for(const d of document.querySelectorAll('dialog')){
+    d.querySelector('.close').onclick=()=>d.close();
+    d.onclose=()=>{modal=false;ticket=null;last=0;};
+  }
+  function open(id){resetKeys();modal=true;$(id).showModal();}
+  $('route').onclick=()=>{
+    $('routes').replaceChildren();
+    R.tracks.forEach((t,i)=>{
+      const b=document.createElement('button'), card=book.cards[i];
+      b.disabled=i>0&&!book.cards[i-1].best;
+      b.textContent=(i+1)+' · '+t.name+(b.disabled?' · Locked':card.best?' · '+card.best:'')+
+        (card.toy?' · Toy':'')+(card.chain?' · Chain':'');
+      b.onclick=()=>{$('map').close();start(i);};
+      $('routes').appendChild(b);
+    });
+    open('map');
+  };
+  $('rank').onclick=async()=>{
+    const token=ticket={score:R.total(book)};
+    $('submit').hidden=true;
+    open('board');
+    if(location.protocol==='file:'){
+      label('message',token.score+' points saved here. Open the arcade site to post online.');return;
+    }
+    label('message','Checking rank…');
+    try{
+      const res=await fetch('/api/leaderboard/rank?gameId='+gameId+'&score='+token.score);
+      if(!res.ok)throw Error();
+      const info=await res.json();
+      if(token!==ticket)return;
+      if(info.gameId!==gameId||info.score!==token.score||!Number.isInteger(info.rank)||info.rank<1)throw Error();
+      token.ready=true;
+      label('message',token.score+' points · Estimated rank '+info.rank);
+      $('submit').hidden=false;
+    }catch(_){if(ticket===token)label('message','Rank unavailable. Your score stays here.');}
+  };
+  $('submit').onsubmit=async e=>{
+    e.preventDefault();
+    const token=ticket,name=$('name').value.replace(/[^\w \-'.!]/g,'').trim();
+    if(!name){label('message','Choose a name with letters or numbers.');return;}
+    if(!token?.ready||token.score!==R.total(book))return;
+    token.ready=false;$('submit').hidden=true;
+    label('message','Posting…');
+    try{
+      const res=await fetch('/api/leaderboard/submit',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({gameId,name,score:token.score})});
+      if(!res.ok||!(await res.json()).ok)throw Error();
+      if(ticket===token)label('message','Score posted · '+token.score+' points');
+    }catch(_){if(ticket===token)label('message','Posting unconfirmed. Check the leaderboard.');}
+  };
+  save();hud();requestAnimationFrame(frame);
+})(window.RX);

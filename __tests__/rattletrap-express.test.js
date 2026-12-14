@@ -86,3 +86,10 @@ test('an invalid journal cannot unlock baggage. Replays preserve best single run
   R.file(b,play(1,route2).s);
   expect(R.total(R.journal(JSON.parse(JSON.stringify(b))))).toBe(2000);
 });
+test('the last foot of the recovery route always lies beneath the moving caboose',()=>{
+  const t=R.tracks[0], p=t.platforms[4];
+  expect(t.end).toBeLessThan(p.x+p.w-Math.abs(p.swing));
+  const {s}=play(0,s=>({roll:true,jump:s.x>=t.end}));
+  expect(s.done).toBe(true);
+  expect(s.ground).toBe(4);
+});

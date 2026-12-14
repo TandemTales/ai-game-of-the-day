@@ -6,7 +6,7 @@
   R.tracks = [
     {
       name:'Catch the caboose', region:'Rustbucket Junction', toy:'Teddy',
-      start:125, end:3550, pickup:[2900,169], checkpoint:[2480,350,2],
+      start:125, end:3495, pickup:[2900,169], checkpoint:[2480,350,2],
       platforms:[
         {kind:'hill', x:-80, w:1280, points:hill, launch:true},
         {kind:'station', x:1460, w:560, y:320},

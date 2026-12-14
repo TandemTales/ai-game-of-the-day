@@ -1,0 +1,142 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+const root = path.resolve(__dirname,'..'), id = 'rattletrap-express';
+const out = path.join(root,'node_modules/.cache/rattletrap-express');
+fs.mkdirSync(out,{recursive:true});
+const errors = [], calls = [];
+let rejectRank = false;
+const server = http.createServer((req,res) => {
+  const url = new URL(req.url,'http://localhost');
+  if (url.pathname.startsWith('/api/')) {
+    let data = '';
+    req.on('data', part => data += part);
+    req.on('end', () => {
+      const input = data ? JSON.parse(data) : Object.fromEntries(url.searchParams);
+      calls.push([req.method,url.pathname,input]);
+      res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(rejectRank ? {} :
+        {ok:true,gameId:input.gameId,score:Number(input.score),rank:4}));
+    });
+    return;
+  }
+  const file = path.resolve(root,'.'+url.pathname);
+  if (!file.startsWith(root+path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
+  const mime = {'.js':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml'};
+  res.writeHead(200,{'Content-Type':mime[path.extname(file)] || 'application/octet-stream'});
+  fs.createReadStream(file).pipe(res);
+});
+async function run() {
+  const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+  const browser = await chromium.launch({headless:true,executablePath:fs.existsSync(edge)?edge:undefined});
+  const base = 'http://127.0.0.1:'+server.address().port;
+  try {
+    for (const [width,height] of [[320,568],[390,844],[844,390],[768,1024],[1440,900],[3840,2160]]) {
+      const touch = width < 1000;
+      const p = await browser.newPage({viewport:{width,height}, hasTouch:touch});
+      p.setDefaultTimeout(5000);
+      p.on('pageerror',e=>errors.push(String(e)));
+      p.on('console',m=>{if (['warning','error'].includes(m.type())) errors.push(m.text());});
+      p.on('request',r=>{if(!r.url().startsWith(base+'/') && !/^(file:|data:)/.test(r.url())) errors.push(r.url());});
+      // Drive the real controls with a manual frame clock so captures and taps
+      // land on the same simulation step regardless of screenshot latency.
+      await p.addInitScript(()=>{
+        let callback,now=100;
+        window.requestAnimationFrame=f=>{ callback=f; return 1; };
+        window.advance=(n=1)=>{for(let i=0;i<n;i++)callback(now+=1000/60);};
+      });
+      const url=base+'/'+id+'/index.html';
+      async function load(file=url) {
+        await p.goto(file);
+        await p.evaluate(()=>{
+          const step=RX.step;
+          RX.step=(s,k)=>{step(s,k);window.rider=s;};
+          advance(3);
+        });
+      }
+      const tick=n=>p.evaluate(n=>advance(n),n);
+      const until=x=>p.evaluate(x=>{
+        for(let i=0;i<550 && rider.x<x && !rider.done;i++)advance();
+        if(rider.x<x)throw Error('Missed '+x+' at '+JSON.stringify(rider));
+      },x);
+      const read=selector=>p.locator(selector).textContent();
+      const click=selector=>touch?p.tap(selector):p.click(selector);
+      const session=await p.context().newCDPSession(p);
+      const active=new Map();
+      async function key(name,down) {
+        const k=name==='roll'?'Shift':'Space';
+        if(!touch)return down?p.keyboard.down(k):p.keyboard.up(k);
+        const b=await p.locator('[data-key="'+name+'"]').boundingBox();
+        assert.ok(b.y>=0 && b.y+b.height<=height+1,'touch control off screen '+width+' '+JSON.stringify(b));
+        if(down)active.set(name,{id:name==='roll'?1:2,x:b.x+b.width/2,y:b.y+b.height/2});
+        const points=down?[...active.values()]:[active.get(name)];
+        await session.send('Input.dispatchTouchEvent',{type:down?'touchStart':'touchEnd',touchPoints:points});
+        if(!down)active.delete(name);
+      }
+      async function jump(){await key('jump',true);await tick(3);await key('jump',false);}
+      async function shot(name){
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' overflow');
+        await p.screenshot({path:path.join(out,width+'-'+name+'.png')});
+      }
+      await load();
+      await shot('start');
+      await key('roll',true);await until(780);await shot('smash');
+      await until(1320);await shot('launch');
+      await until(2730);await jump();await tick(68);await key('roll',false);
+      assert.equal(await read('#score'),'1000');
+      await shot('finish');
+      await click('#go');await tick(3);
+      await key('roll',true);
+      for(const x of [505,1150,1790,2440]){
+        await until(x);await jump();
+        if(x===1790){await tick(21);await shot('baggage');}
+      }
+      await until(2890);await key('roll',false);await tick(25);
+      assert.equal(await read('#score'),'2000');
+      await load();assert.equal(await read('#score'),'2000');
+      assert.equal(await read('#num'),'02');
+      if(width===1440){
+        await click('#sound');await key('roll',true);await until(505);await jump();
+        await until(1150);await jump();await until(1600);await key('roll',false);
+        await click('#pause');await tick(10);assert.equal(await read('#cue'),'Paused');
+        await load();assert.ok(await p.evaluate(()=>rider.checkpoint && rider.x>1400));
+        await p.keyboard.press('r');await tick(3);
+        assert.ok(await p.evaluate(()=>!rider.checkpoint && rider.x<200));
+        rejectRank=true;
+        await click('#rank');await p.getByText(/Rank unavailable/).waitFor();
+        assert.equal(await p.isVisible('#submit'),false);
+        await click('#board .close');rejectRank=false;
+        await click('#rank');await p.fill('#name','Pip');await click('#submit button');
+        await p.getByText(/Score posted/).waitFor();
+        assert.deepEqual(calls.map(c=>c[0]),['GET','GET','POST']);
+        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'2000'}],
+          ['POST','/api/leaderboard/submit',{gameId:id,score:2000,name:'Pip'}]]);
+        await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('disabled');}}));
+        await load(pathToFileURL(path.join(root,id,'index.html')).href);
+        assert.match(await read('#stored'),/without saves/);
+        await key('roll',true);await until(3220);await key('roll',false);await jump();await tick(65);
+        assert.equal(await read('#score'),'750');
+      }
+      await p.close();
+      console.log(width,'passed');
+    }
+    assert.deepEqual(errors,[]);
+    if (process.argv.includes('--catalog')) {
+      const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+      await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+      await page.goto(base+'/index.html');
+      for(const selector of ['.featured','li[data-id="'+id+'"]','li[data-id="turntide-links"]']) {
+        const game = selector.includes('turntide')?'turntide-links':id;
+        const el = page.locator(selector);
+        assert.equal(await el.locator('.rate[data-id="'+game+'"] button').count(),5);
+        assert.ok(await el.locator('a[href="leaderboard.html?gameId='+game+'"]').count());
+        assert.ok(await el.locator('a[href="'+game+'/index.html"]').count());
+      }
+      await page.locator('.feature-visual img').evaluate(img=>img.decode());
+      await page.tap('.featured .play-btn');
+      await page.waitForSelector('#scene');
+      console.log('Catalog feature, Play, art, rating and leaderboard links passed');
+    }
+  } finally {await browser.close();}
+}
+server.listen(0,'127.0.0.1',()=>run().catch(e=>{console.error(e,errors);process.exitCode=1;}).finally(()=>server.close()));

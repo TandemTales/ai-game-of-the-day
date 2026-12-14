@@ -1,0 +1,40 @@
+(function(R){
+  'use strict';
+  let ctx, bus, enabled=false, beat=0, timer=0;
+  function tone(f,to,duration,volume,wave='triangle',delay=0){
+    if(!enabled)return;
+    const t=ctx.currentTime+delay, osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.type=wave;osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(to,t+duration);
+    gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume,t+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    osc.connect(gain).connect(bus);osc.start(t);osc.stop(t+duration+.02);
+  }
+  R.sound=function(on){
+    if(!window.AudioContext)return false;
+    if(!ctx){ctx=new AudioContext();bus=ctx.createGain();bus.connect(ctx.destination);}
+    enabled=on;
+    bus.gain.value=on ? .35 : 0;
+    if(on){ctx.resume().catch(()=>{});tone(550,700,.4,.25,'sine');tone(690,872,.4,.16,'sine');}
+    return enabled;
+  };
+  R.note=function(event){
+    const kind=event.kind;
+    if(['wall','crate','drum'].includes(kind)){
+      const n=[220,330,440,660][event.chain];
+      tone(150,37,.24,.55,'sawtooth');tone(n,n,.35,.48,'triangle',.04);
+    }else if(kind==='finish'||kind==='toy'){
+      [523,659,784,1047].slice(0,kind==='toy'?2:4).forEach((n,i)=>tone(n,n,.35,.42,'triangle',i*.09));
+    }else if(kind==='jump'||kind==='launch')tone(230,615,.24,.32);
+    else if(kind==='fall')tone(290,82,.36,.32);
+    else if(kind==='land'||kind==='dive')tone(102,43,.14,.31);
+  };
+  R.rhythm=function(dt,s){
+    if(!enabled||Math.abs(s.vx)<50)return;
+    timer-=dt;
+    if(timer<=0){
+      timer=.27-Math.min(.09,Math.abs(s.vx)*.00015);
+      const f=[110,165,110,185,110,196,165,147][beat++%8];
+      tone(f,f,.19,.24);tone(85,41,.08,.18,'square');
+    }
+  };
+})(window.RX);

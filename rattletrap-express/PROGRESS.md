@@ -17,3 +17,9 @@ Build in that order and leave the first playable notice up until the full scope 
 ### Contract and first two stage routes
 
 Wrote the full SPEC and testing plan before starting the runtime. Tracks and deterministic rules cover the station roll, lower recovery, moving cars, toy collection, chain, checkpoint and mail-sack brake. Eight focused tests pass, including two 1,000-point routes and both checkpoint starts. The rules are ready for the interactive build. Verify readability and touch timing in a real browser before rotating Featured.
+
+### First playable · 02/20
+
+01 Catch the caboose and 02 Special delivery now have playable touch and keyboard routes, scored toys, three-hit chains, moving roofs, fast retries, checkpoint saves and a stage picker. Hold Roll to drive the first descent. Jump for Teddy at the cliff, then time four baggage gaps and release to stop on the mail sack. The conductor, passenger reunions and remaining eighteen stages are pending.
+
+The first arcade run passed 763/763 across 33 suites. Added a ninth focused test after shortening the end of the low road to keep it under every caboose position. All nine pass. Fixed the station number over the sign and the landscape controls over the recovery path. An early test sent touch-up for Roll instead of Jump. Traced the pointer events, corrected the harness and reran the two-finger path. Edge passed both stages at all six sizes with a controlled frame clock, including both toys and chains. Inspected screenshots from each size. No game console errors or horizontal overflow. Tested disk recovery with blocked storage, checkpoint reload, pause, restart, rejected rank and 2,000 rank GET then POST locally. No public score posted. Next verify the dev feature. Human play, physical phones, audio listening, performance and critic comparisons remain open.

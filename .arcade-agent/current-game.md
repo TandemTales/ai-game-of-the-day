@@ -1,13 +1,14 @@
-# Choose the next platformer
+# Rattletrap Express
 
-status: awaiting-user-choice
-active: none
-proposals: .arcade-agent/game-proposals.md
-proposed: 2026-12-14
+status: active
+active: rattletrap-express
+started: 2026-12-14
 timezone: America/Los_Angeles
+selection-source: User replied “ok, let's do your pick. #1” on 2026-12-14 Pacific to the replacement platformer slate at 653e84a.
+proposals: .arcade-agent/game-proposals.md
 last-completed: turntide-links
 completed: 2026-12-12
 on-hold: tidelock
 on-hold-original-started: 2026-11-01
 
-The user cancelled the previous project and requested three new platformers on December 14 Pacific. The earlier numbered choice is obsolete. Preserve the replacement slate and wait for an explicit choice from it. No implementation or release clock is active.
+A 2D momentum platformer. Chase the runaway camp train across five regions and twenty authored stages, return lost toys, earn new traversal moves and brake the engine on Redline Summit.

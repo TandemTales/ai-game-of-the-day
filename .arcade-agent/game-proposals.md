@@ -1,10 +1,12 @@
 # Choose the next Bot Built Arcade platformer
 
-status: awaiting-user-choice
+status: selected
+selected: 1. Rattletrap Express
+selection-source: User replied “ok, let's do your pick. #1” to the replacement slate on 2026-12-14 Pacific.
 proposed: 2026-12-14
 timezone: America/Los_Angeles
 
-The user requested three different platformers for this slate. The earlier selection has been withdrawn. Turntide Links remains Featured. Tidelock stays on hold.
+The user requested three different platformers for this slate. The earlier selection has been withdrawn. Rattletrap Express was selected and implementation began on December 14 Pacific. Tidelock stays on hold.
 
 Each pitch starts with a jump the player can try immediately. Show the destination on screen, give the first missed jump a safe landing and allow an instant retry. Each campaign has five worlds and twenty authored stages or missions. Save checkpoints, unlocked moves, discoveries and individual bests locally. Keep the best total from one attempt at each stage and sum those twenty results for the leaderboard. All three designs support offline play, desktop and touch. The two-week plans start only after selection.
 
@@ -101,4 +103,4 @@ The restored library lists fifteen games. Five additional game directories are m
 | turntide-links · adventure golf | Steer before and after takeoff | Change elevation with a self-made bubble | Commit to a moving arc after release |
 | zephyr-circuit · kart racing | Dismount a roll to land on foot | Explore freely for hidden ducklings | Master room-by-room wall jumps |
 
-**Recommendation only — 1. Rattletrap Express.** Rolling downhill, breaking the wall and landing on a moving train give immediate feedback in the first few seconds. The player can discover faster routes by trying the same two buttons in different places. No selection has been made.
+**Recommendation only — 1. Rattletrap Express.** Rolling downhill, breaking the wall and landing on a moving train give immediate feedback in the first few seconds. The player can discover faster routes by trying the same two buttons in different places. The user subsequently selected Rattletrap Express.

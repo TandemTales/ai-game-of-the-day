@@ -10,14 +10,52 @@
       const {oval,path}=a;
       c.save();c.translate(s.x,s.y);c.scale(1/stretch,stretch);c.translate(0,-26);
       if(s.rolling){
+        // The scarf follows the flight vector, then curls back at its loose end.
+        c.save();
+        const flight=Math.atan2(s.vy,Math.abs(s.vx));
+        const flick=reduced.matches?0:Math.sin(s.time*26)*5;
+        c.scale(Math.sign(s.vx)||s.face,1);
+        c.rotate(Math.max(-.43,flight));
+        path([-14,-10,-38,-16,-63,-8+flick,-55,-1+flick,-66,7+flick,-41,4,-26,-2,-14,3],'#e53231',ink,3);
+        path([-52,-10+flick,-48,4,-44,3,-48,-11+flick],cream);
+        c.restore();
+        c.save();
         c.rotate(s.angle);
         oval(0,0,27,27,'#ae5237',ink,4);
-        for(let i=0;i<8;i++){
-          c.rotate(Math.PI/4);
-          path([-8,-21,-1,-26,8,-22,6,-14,-6,-14],i%2?'#ffb348':'#f18439',ink,1.5);
+        for(let i=0;i<6;i++){
+          c.rotate(Math.PI/3);
+          path([-12,-21,-2,-26,12,-22,7,-10,-9,-7],i%2?'#ffb348':'#f18439',ink,2);
+          path([-9,-20,-2,-23,6,-21],'',cream,2);
         }
-        oval(0,0,14,14,'#ffda7d',ink);
-        oval(2,-3,8,7,'#bd5337');oval(4,-5,3,3,ink);
+        c.restore();
+        // Pip braces on contact, then reaches for the next landing at the apex.
+        const brace=rebound>.23&&!s.dive;
+        const reach=s.ground===-1&&!s.dive&&!reduced.matches
+          ? Math.max(0,1-(s.vy/510)**2) : 0;
+        if(rebound>.12){
+          c.save();c.globalAlpha=(rebound-.12)*5;
+          const glow=c.createLinearGradient(0,4,0,28);
+          glow.addColorStop(0,'#fff67a00');glow.addColorStop(1,'#fff8a8');
+          oval(0,0,27,27,glow);
+          c.beginPath();c.arc(0,0,27,.65,2.55);c.strokeStyle=cream;c.lineWidth=3;c.stroke();
+          c.restore();
+        }
+        c.scale(s.face,1);
+        c.rotate(s.dive ? .37 : brace ? .1 : s.ground===-1 ? s.vy*.0003 : 0);
+        c.translate(6*reach,-4*reach);
+        if(reach>0)path([7,6,14+reach*23,8+6*reach,14+reach*23,16+6*reach,4,16],'#df7838',ink,2);
+        oval(14+reach*23,11+6*reach,8,6,'#df7838',ink,3);
+        oval(-2,2,14,16,'#c0232a',ink,3);
+        oval(-1,-13,7,12,'#ffbc74',ink,3);
+        oval(-1,-13,3,7,'#d36b55');
+        path([-4,-5,5,-15,16,-15,22,-6,35,1,21,10,5,11,-3,5],'#ffcb87',ink,3);
+        if(brace)path([7,-8,16,-4,7,0],'',ink,3.5);
+        else {
+          oval(12,-4,5,7+reach,ink);oval(13,-7,2,2,'white');
+        }
+        oval(33,1,5,5,ink);path([15,4,19,brace?3:6,23,4],'',ink,2);
+        if(reach>0)path([-2,8,26*reach,10,26*reach,21,-4,17],'#f29049',ink,2.5);
+        oval(2+25*reach,12+5*reach,8,6,'#ffb862',ink,2.5);
       }else{
         c.scale(s.face,1);
         const stride=s.ground===-1 ? 7:Math.sin(s.time*24)*Math.min(8,Math.abs(s.vx)/30);
@@ -143,34 +181,70 @@
     function burst(e){
       if(reduced.matches)return;
       const floor=e.kind==='floor', spring=e.kind==='spring';
-      if(spring)rebound=.32;
-      if(['spring','floor','drum','wall','crate'].includes(e.kind)){
+      if(spring){
+        rebound=.32;
+        particles.push({shock:true,x:e.x,y:e.y,life:.28});
+        return;
+      }
+      if(floor){
+        for(const sign of [-1,1]){
+          particles.push({plank:sign,x:e.x+sign*46,y:e.y,life:.75,
+            vx:sign*300,vy:sign===1?-235:-335,angle:0});
+        }
+      }
+      if(['floor','drum','wall','crate'].includes(e.kind)){
         particles.push({halo:true,x:e.x,y:e.y,life:.24});
       }
       const colors=e.kind==='finish'?['#ffdc53','#fc6547','#2abdb0','#fff8bd']:
         floor?['#ffe77e','#dc8931','#ffb82e','#ffec9f']:
-        spring?['#fff7cc','#ffbd1c','#44d7ce']:
         e.kind==='toy' ? ['#fffbc1','#ffce39']:['#ec8636','#96472b','#ffcf71'];
-      const count=e.kind==='finish'?68:floor?34:e.kind==='wall'?28:e.kind==='crate'?15:spring?12:7;
+      const count=e.kind==='finish'?68:floor?24:e.kind==='wall'?28:e.kind==='crate'?15:7;
       for(let i=0;i<count;i++){
         const k=i*2.4;
         particles.push({x:e.x+(floor?Math.sin(k)*70:0),y:e.y-(e.kind==='wall'?i*5:0),vx:Math.sin(k)*235,
           vy:-100-(i%7)*52,life:e.kind==='finish'?1.5:floor ? .72 : .48,
-          color:colors[i%colors.length],angle:k,floor,star:spring||e.kind==='toy'});
+          color:colors[i%colors.length],angle:k,floor,star:e.kind==='toy'});
       }
     }
-    function spray(elapsed){
+    function recoil(p,t){
+      const drum=t.platforms.find(d=>d.kind==='spring'&&p.x>=d.x&&p.x<=d.x+d.w);
+      if(!drum)return;
+      const [[x,y],[u,v]]=drum.points;
+      c.translate(p.x,p.y);c.rotate(Math.atan2(v-y,u-x));
+      const age=1-p.life/.28;
+      // A warm pool of light briefly spills across the struck drum and Pip.
+      const light=c.createRadialGradient(0,-8,2,0,-8,99);
+      light.addColorStop(0,'#fffbd2');light.addColorStop(.45,'#ffd95c88');
+      light.addColorStop(1,'#ff9a3000');
+      c.save();c.globalAlpha*=(1-age)**2;c.globalCompositeOperation='screen';
+      oval(0,-8,99,99,light);c.restore();
+      // These open arcs originate on the struck face, never below the rim.
+      for(let i=0;i<2;i++){
+        const w=28+age*48-i*14, h=14+age*65-i*16;
+        c.beginPath();c.moveTo(-w,-5);c.quadraticCurveTo(0,-h*2,w,-5);
+        c.lineWidth=6;c.strokeStyle=i?cream:'#51ffe0';c.stroke();
+      }
+      c.scale(1-age,1-age);
+      path([-57,-3,-35,-12,-44,-34,-17,-19,-8,-53,9,-22,40,-41,31,-14,59,-4],cream);
+      path([-29,-4,-21,-18,-8,-11,0,-31,7,-10,29,-21,22,-4],'#ffb939');
+    }
+    function spray(elapsed,t){
       for(let i=particles.length-1;i>=0;i--){
         const p=particles[i];p.life-=elapsed;
         if(p.life<=0){particles.splice(i,1);continue;}
         c.save();c.globalAlpha=Math.min(1,p.life/.16);
-        if(p.halo){
+        if(p.shock)recoil(p,t);
+        else if(p.halo){
           const r=99-p.life*270;
           oval(p.x,p.y,r,r*.38,'#ffcc4d25',cream,p.life*32);
         } else {
           p.x+=p.vx*elapsed;p.y+=p.vy*elapsed;p.vy+=970*elapsed;p.angle+=elapsed*6;
-          c.translate(p.x,p.y);c.rotate(p.angle);
-          if(p.floor)path([-17,1,-2,-3,16,-1,0,2],p.color,'#883a24',1.5);
+          c.translate(p.x,p.y);c.scale(p.plank||1,1);c.rotate(p.angle);
+          if(p.plank){
+            path([-35,-9,31,-9,31,9,-34,9,-17,3,-27,0,-13,-3],'#cf7330',ink,3);
+            box(-13,-7,42,4,'#ffd37c');oval(23,2,3,3,ink);
+          }
+          else if(p.floor)path([-17,1,-2,-3,16,-1,0,2],p.color,'#883a24',1.5);
           else if(p.star)path([0,-13,3,-3,10,0,3,3,0,13,-3,3,-10,0,-3,-3],p.color,ink,1.5);
           else box(-8,-3,16,7,p.color,2);
         }
@@ -180,8 +254,8 @@
     // Align the tapered streamers to the velocity, leaving the landing point clear.
     function trail(s){
       c.save();c.translate(s.x,s.y-26);c.rotate(Math.atan2(s.vy,s.vx));
-      c.globalAlpha=s.dive ? .94 : Math.min(.86,rebound*5);
-      path([-105,0,-11,-24,-11,24],s.dive?'#ff652f':'#39bfbc');
+      c.globalAlpha=.94;
+      path([-105,0,-11,-24,-11,24],'#ff652f');
       path([-84,0,-15,-15,-15,15],cream);
       for(const d of [-1,1]){
         const tip=-96-17*Math.sin(clock*42+d);
@@ -202,7 +276,8 @@
       // Ease ahead before Teddy so the moving roof enters even a portrait view.
       const lead=s.index ? 0 : Math.min(1,Math.max(0,(s.x-1920)/460));
       const ahead=Math.max(0,Math.min(w*.14,558-w*.72))*lead;
-      const view=Math.max(0,Math.min(s.x-w*.28+ahead,t.end+85-w));
+      const rightEdge=t.end+(s.index===3?270:85); // keep the coupling visible
+      const view=Math.max(0,Math.min(s.x-w*.28+ahead,rightEdge-w));
       a.world(s,clock,view,w);
       c.save(); c.translate(-view,0);
       if(!s.toy)toy(t);
@@ -215,13 +290,13 @@
         }
         c.globalAlpha=1;
       }
-      spray(elapsed);
+      spray(elapsed,t);
       let stretch=1;
       if(!reduced.matches&&(s.dive||rebound>0)&&s.ground===-1){
-        trail(s);
+        if(s.dive)trail(s);
         // Compress at drum contact and recoil into a stretch as the ball rises.
         const age=.32-rebound;
-        stretch=s.dive?1.15:1-.28*Math.cos(age*24)*(rebound/.32);
+        stretch=s.dive?1.12:1-.17*Math.cos(age*24)*(rebound/.32);
       }
       pip(s,c,a,stretch);
       rebound=Math.max(0,rebound-elapsed);

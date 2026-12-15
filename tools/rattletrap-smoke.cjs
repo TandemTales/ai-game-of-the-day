@@ -102,7 +102,7 @@ async function run() {
       await click('#go');await tick(3);
       await key('roll',true);await until(480);await jump();
       await until(735);await key('roll',false);await until(850);await key('roll',true);
-      await until(914);await shot('spring');await until(1220);await shot('drums');
+      await until(914);await shot('spring');await until(1130);await shot('crest');await until(1220);await shot('drums');
       await until(1840);await shot('cart');await tick(50);await key('roll',false);
       assert.equal(await read('#score'),'4000');
       await shot('reunion');
@@ -162,6 +162,28 @@ async function run() {
       await page.keyboard.up('Shift');
       assert.equal(await page.locator('#score').textContent(),'1000');
       console.log('Catalog feature, Play, art, rating, leaderboard links and real-time first stage passed');
+      // Resume a two-stage preview save and play from visible cues on a live clock.
+      await page.evaluate(()=>localStorage.setItem('rattletrap-express-v1',
+        JSON.stringify({index:1,cards:[{best:1000},{best:1000}]})));
+      await page.reload();
+      await page.tap('#route');await page.tap('#routes button:nth-child(3)');
+      const cue=text=>page.waitForFunction(text=>document.querySelector('#cue').textContent.startsWith(text),
+        text,{timeout:6000});
+      for (const stage of [3,4]){
+        await page.keyboard.down('Shift');
+        await cue('Jump');
+        await page.keyboard.press('Space');
+        await cue('Release Roll');
+        await page.keyboard.up('Shift');
+        await cue('Roll now!');
+        await page.keyboard.down('Shift');
+        if(stage===3){await cue('Jump now!');await page.keyboard.press('Space');}
+        await page.waitForSelector('#overlay:not([hidden])',{timeout:6000});
+        await page.keyboard.up('Shift');
+        assert.equal(await page.locator('#score').textContent(),String(stage*1000));
+        if(stage===3)await page.tap('#go');
+      }
+      console.log('Live-clock Junction dive cues and 4,000 after preview save upgrade passed');
     }
   } finally {await browser.close();}
 }

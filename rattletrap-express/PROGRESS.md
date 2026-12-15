@@ -4,7 +4,7 @@
 
 The user explicitly chose #1 on the replacement platformer slate. Begin the full design contract, then make the first descent immediately playable. Prioritize the feel of rolling down the hill, smashing through the station and catching the moving caboose. Add a safe recovery, a toy, a three-impact route, score, resume, desktop and phone controls. Feature the game on dev only after verifying the playable. The first eligible release Saturday is December 26 Pacific.
 
-- [ ] Rustbucket Junction 01–04 · station, baggage gaps, hayloft dive, drum ascent
+- [x] Rustbucket Junction 01–04 · station, baggage gaps, hayloft dive, drum ascent
 - [ ] Pickaxe Mesa 05–08 · wall bank, ore chase, mine skips, bucket escape
 - [ ] Honeycomb Heights 09–12 · sticky walls, wax, beetles, falling hive
 - [ ] Highwire Pass 13–16 · hooks, wind, broken trestle, handcar race
@@ -41,3 +41,11 @@ Build 03 with an intentional dive through the loft and a lower rail recovery, th
 03 requires a fresh airborne Roll over hay. Breaking through opens the lower railway with a checkpoint and a jump to Peep. 04 adds angled rebounds, a low recovery, optional dive height for Scout and a lever on a moving cart. The passenger book opens at the first reunion, reflecting all saved toys including rescues on replay. These four stages are playable. Return shortcuts, later unlocks, 16 stages and the ending remain open.
 
 16/16 focused tests including takeoff windows, standstill retry, safety path, old-save upgrade and 4,000-point replay. A six-size local Edge pass reached 4,000 with keyboard and emulated touch, tested the map after reload, local GET before POST, disk play and catalog start. No live scores. Initial side-by-side reviews both lost to Donkey Kong Country Tropical Freeze, Sawmill Thrill. The environment needs clearer separation of background train and hay from real collision surfaces. The animation review found Pip hard to read in flight and the two impact effects too similar. Randomized stills are recognizable so blinding was limited. No discipline certified.
+
+### December 14 Pacific · Junction review and handoff
+
+Fixed the stage picker dropping a key before the browser dispatched the close event. A trace showed Shift arriving while Pip stayed at x 110. A separate timing sweep found an immediate release after takeoff could leave the first drum out of reach. Delayed the release cue and show when to dive. Real-time keyboard play from a two-stage save now follows those cues through both new stages for 4,000. Arcade Jest passed 771/771 in 33 suites, then the final focused rerun passed 16/16. The final Edge pass repeated the four routes under a controlled clock at all six sizes, without console errors or horizontal overflow. Inspected captures at every size. No human play, actual devices, listening, sustained performance or shipping review yet.
+
+Both reviewers still favored Donkey Kong Country Tropical Freeze overall in rounds two and three ([outdoor](https://www.mariowiki.com/File:Sawmill_Thrill1.jpg) and [indoor](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg) references). The final environment comparison favors Junction for route clarity after recessing the bales, removing the false landing and adding the missing cart trestle. Timber, metal and atmospheric depth still lose. Animation and effects won pose and hit readability with the curled face, scarf, squash, reaching paws, contact flash and plank burst. Material response, reflected light and the paired debris still lose. Stills cannot establish motion timing. Keep both reviews open.
+
+Next implement 05 in Pickaxe Mesa. Teach a persistent wall kick on a safe ledge, bank above the washout and open an earlier roof shortcut. Update the region labels and stage picker, and keep the Junction reunion accessible. Then build 06, the rolling ore wheel and split tunnel. Continue the full checklist before further cosmetic rounds.

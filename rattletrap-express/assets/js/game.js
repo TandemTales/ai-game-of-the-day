@@ -47,20 +47,30 @@
     if(s.index===2){
       if(!s.hits[1]){
         if(s.dive)return 'Punch through the hay!';
-        if(s.ground<0)return s.rollHeld?'Release Roll, then press it over hay':'Tap Roll over the hay to dive ↓';
+        if(s.ground<0){
+          if(s.rollHeld)return s.x<580?'Keep rolling to the hay':'Release Roll, then press it over hay';
+          return s.x<680?'Wait for the hay…':'Roll now! Dive through the hay ↓';
+        }
         if(s.x>=720 && s.x<=1080)return 'Release Roll · Jump, then tap Roll ↓';
         if(s.x>1080)return 'Go left to the hay and dive ←';
-        if(s.x>=470)return 'Jump! Release Roll in the air';
+        if(s.x>=470)return 'Jump from green!';
         return 'Roll to green · Jump, then tap Roll ↓';
       }
       if(s.x<1660)return 'Hold Roll through the crate →';
       return s.ground===1?'Jump now!':'Catch the train →';
     }
     if(s.index===3){
-      if(s.ground===5)return s.x<R.left(R.tracks[3].platforms[5],s.time)+155?'Reach the lever →':'← Reach the lever';
+      if(s.ground===5){
+        const cart=R.tracks[s.index].platforms[s.ground];
+        return s.x<R.left(cart,s.time)+cart.lever?'Reach the lever →':'← Reach the lever';
+      }
       if(s.ground===1)return 'Jump up under a drum to try again';
       if(s.ground===0)return s.x<435?'Roll · Jump from green to drum 1':'Jump now!';
-      if(!s.hits[0])return 'Dive on drum 1 for Scout!';
+      if(!s.hits.some(Boolean) && s.x<1036){
+        if(s.dive)return 'Bounce high for Scout!';
+        if(s.rollHeld)return s.x<645?'Keep rolling toward drum 1':'Release Roll to set up a dive';
+        return s.x<760?'Wait for drum 1…':'Roll now! Dive for Scout ↓';
+      }
       return s.hits[2]?'Reach the lever to free the cart →':'Hold Roll to climb the drums →';
     }
     if(s.ground===4){
@@ -205,7 +215,8 @@
       b.disabled=i>0&&!book.cards[i-1].best;
       b.textContent=(i+1)+' · '+t.name+(b.disabled?' · Locked':card.best?' · '+card.best:'')+
         (card.toy?' · Toy':'')+(card.chain?' · Chain':'');
-      b.onclick=()=>{$('map').close();start(i);};
+      // The native close event arrives on a later frame. Accept the first key immediately.
+      b.onclick=()=>{$('map').close();modal=false;start(i);};
       $('routes').appendChild(b);
     });
     portrait('passengers');

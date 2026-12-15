@@ -31,3 +31,7 @@ The real-time opener initially earned 750 when the polling delay put the jump be
 ### Featured on dev
 
 Rotated the preview into Featured with original SVG art and matching rating, game and leaderboard IDs. Turntide Links retains its library entry. Inspected the 390-pixel cover. Catalog entry and both sets of links passed in Edge and the final two-game rerun passed 99/99. Next build stage 03 with a dive through the hayloft and a playable lower track, then stage 04 with directed drum rebounds and the runaway cart. Keep both first-stage routes playable. The campaign, comparison and release gates remain open.
+
+### December 14 Pacific · Junction continuation
+
+Build 03 with an intentional dive through the loft and a lower rail recovery, then 04 with angled drum launches and the cart coupling. Verify optional mastery, checkpoints, replay, the first reunion and keyboard and phone routes. Keep the preview on dev and preserve the remaining four regions.

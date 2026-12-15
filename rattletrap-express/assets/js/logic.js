@@ -42,10 +42,20 @@
     if (s.chain===i) s.chain++;
     emit(s,item.kind,x,y);
   }
+  function rebound(s,p) {
+    // Reflect the approach vector about the tilted head, then add the spring kick.
+    const [[x,y],[u,v]]=p.points, slope=(v-y)/(u-x);
+    const normal=(s.vy-slope*s.vx)/(1+slope*slope);
+    s.vx=clamp(s.vx+2*normal*slope,330,465);
+    s.vy=-clamp(2*normal-s.vy,695,790);
+    s.face=1; s.ground=-1; s.dive=false; s.grace=s.buffer=0;
+  }
   R.step = function (s,keys) {
     s.events.length=0;
     if (s.done) return;
     const t = R.tracks[s.index], plats=t.platforms, prevTime=s.time;
+    const panel=t.impacts.findIndex(item=>item.kind==='floor');
+    const overPanel=()=>Math.abs(s.x-R.propX(t,t.impacts[panel],s.time))<=t.impacts[panel].w/2;
     const oldGround=plats[s.ground], x0=s.x, y0=s.y;
     s.time+=dt;
     const direction = (keys.right?1:0)-(keys.left?1:0);
@@ -75,6 +85,10 @@
       s.vy=-720; s.ground=-1; s.grace=s.buffer=0; emit(s,'jump');
     }
     s.x=clamp(s.x+s.vx*dt,35,t.end);
+    // The bridge ends at a stop block. Keep a missed dive on the retry side.
+    if (panel>=0 && !s.hits[panel] && s.x>plats[0].x+plats[0].w-35) {
+      s.x=plats[0].x+plats[0].w-35; s.vx=0;
+    }
     if (s.x===35 || s.x===t.end) s.vx=0;
     if (s.chain<3 && s.chain && Math.abs(s.vx)<60) s.chain=0;
     if (s.rolling) s.angle+=s.vx*dt/25;
@@ -94,16 +108,33 @@
         plats.forEach((p,i)=>{
           const left=R.left(p,s.time);
           if (s.x<left || s.x>left+p.w) return;
+          if (p.kind==='loft' && s.hits[panel] && overPanel()) return;
           const sy=R.surface(p,s.x);
           if (y0<=sy+.1 && s.y>=sy && sy<top) {top=sy; s.ground=i;}
         });
         if (s.ground!==-1) {
-          if (s.vy>280) emit(s,'land',s.x,top);
-          s.y=top; s.vy=0; s.dive=false;
+          const p=plats[s.ground];
+          s.y=top;
+          if (p.kind==='spring') {
+            const i=t.impacts.findIndex(item=>item.on===s.ground);
+            hit(s,i,t.impacts[i],s.x,top);
+            rebound(s,p);
+          } else {
+            if (s.vy>280 && !(p.kind==='loft' && s.dive && overPanel())) emit(s,'land',s.x,top);
+            s.vy=0;
+          }
         }
       }
     }
     t.impacts.forEach((item,i)=>{
+      if (item.kind==='spring') return;
+      if (item.kind==='floor') {
+        if (s.ground===item.on && overPanel() && (s.dive||s.hits[i])) {
+          hit(s,i,item,s.x,s.y);
+          s.ground=-1; s.grace=0; s.vy=s.dive?880:0;
+        }
+        return;
+      }
       if (s.hits[i] && item.kind!=='drum') return;
       const x=R.propX(t,item,s.time), y=R.surface(plats[item.on],x);
       if (item.kind==='drum') {
@@ -117,6 +148,7 @@
       if (s.rolling) hit(s,i,item,x,y-26);
       else { s.x=x+(x0<x?-44:44); s.vx=0; }
     });
+    if (s.ground!==-1) s.dive=false;
     if (!s.toy && Math.hypot(s.x-t.pickup[0],s.y-25-t.pickup[1])<44) {
       s.toy=true; emit(s,'toy');
     }
@@ -132,7 +164,10 @@
     }
     if (s.ground===plats.length-1) {
       const roof=R.left(plats[s.ground],s.time);
-      if (s.index===0 || (Math.abs(s.x-roof-280)<83 && Math.abs(s.vx)<45 && !s.rolling)) {
+      const goal=plats[s.ground];
+      if (goal.kind==='train' ||
+          (goal.kind==='cart' && Math.abs(s.x-roof-goal.lever)<38) ||
+          (goal.kind==='mail' && Math.abs(s.x-roof-280)<83 && Math.abs(s.vx)<45 && !s.rolling)) {
         s.done=true; emit(s,'finish');
       }
     }

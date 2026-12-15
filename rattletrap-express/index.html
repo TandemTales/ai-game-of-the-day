@@ -28,6 +28,7 @@
       <div id="overlay" hidden>
         <div class="ticket">
           <small id="stamp"></small>
+          <canvas id="reunion" width="640" height="230" hidden></canvas>
           <h2 id="result"></h2><p id="summary"></p>
           <div class="actions"><button id="again">Replay</button><button class="primary" id="go">Next stage</button></div>
         </div>
@@ -51,9 +52,10 @@
   <dialog id="map">
     <small>The camp train · 20 stages</small><h2>Rustbucket Junction</h2>
     <p>Catch the runaway train before the campers wake up. Each finish earns 600, a toy adds 250 and three hits without stopping add 150.</p>
+    <canvas id="passengers" width="640" height="230" hidden></canvas>
     <div id="routes"></div>
     <p>Hold Roll for speed. Release to brake. Tap Roll in the air to dive. Use ← → or A/D to run, Space to jump and Shift to roll. R restarts and P pauses.</p>
-    <p>Two stages playable. Hayloft dive and the rest of the line are in development.</p>
+    <p>Four stages playable. Pickaxe Mesa and the rest of the line are in development.</p>
     <button class="close">Close</button>
   </dialog>
   <dialog id="board"><small>Rattletrap Express</small><h2>Tour score</h2>

@@ -44,6 +44,25 @@
       if(s.ground===2)return 'Jump now!';
       return 'Catch the red caboose!';
     }
+    if(s.index===2){
+      if(!s.hits[1]){
+        if(s.dive)return 'Punch through the hay!';
+        if(s.ground<0)return s.rollHeld?'Release Roll, then press it over hay':'Tap Roll over the hay to dive ↓';
+        if(s.x>=720 && s.x<=1080)return 'Release Roll · Jump, then tap Roll ↓';
+        if(s.x>1080)return 'Go left to the hay and dive ←';
+        if(s.x>=470)return 'Jump! Release Roll in the air';
+        return 'Roll to green · Jump, then tap Roll ↓';
+      }
+      if(s.x<1660)return 'Hold Roll through the crate →';
+      return s.ground===1?'Jump now!':'Catch the train →';
+    }
+    if(s.index===3){
+      if(s.ground===5)return s.x<R.left(R.tracks[3].platforms[5],s.time)+155?'Reach the lever →':'← Reach the lever';
+      if(s.ground===1)return 'Jump up under a drum to try again';
+      if(s.ground===0)return s.x<435?'Roll · Jump from green to drum 1':'Jump now!';
+      if(!s.hits[0])return 'Dive on drum 1 for Scout!';
+      return s.hits[2]?'Reach the lever to free the cart →':'Hold Roll to climb the drums →';
+    }
     if(s.ground===4){
       const distance=s.x-R.left(R.tracks[1].platforms[4],s.time)-280;
       if(!s.rolling && Math.abs(s.vx)<45)return distance>0?'Walk left to the mail sack ←':'Walk right to the mail sack →';
@@ -78,15 +97,29 @@
     $('overlay').hidden=true;$('callout').hidden=true;
     save();hud();render.draw(s,0);
   }
+  function portrait(id){
+    const picture=$(id);
+    picture.hidden=!book.cards[3].best;
+    if(!picture.hidden){
+      render.reunion(picture,book);
+      picture.setAttribute('aria-label','Junction reunion · '+rescues()+' of 4 toys returned');
+    }
+  }
+  const rescues=()=>book.cards.slice(0,4).filter(c=>c.toy).length;
   function overlay(){
     $('overlay').hidden=!(paused||s.done);
     if($('overlay').hidden)return;
     const next=s.index+1<R.tracks.length;
     label('stamp',paused?'Rustbucket Junction':R.points(s)+' points · Best '+book.cards[s.index].best);
-    label('result',paused?'Taking a breather':next?'Aboard the caboose!':'Mail delivered!');
+    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!'];
+    const hints=['Jump the baggage cars next.','Next up, dive through the hay.','Climb the drums next.',
+      rescues()+'/4 toys home. Pickaxe Mesa in development.'];
+    if(!paused && s.index===3)portrait('reunion');
+    else $('reunion').hidden=true;
+    label('result',paused?'Taking a breather':titles[s.index]);
     label('summary',paused?'Hold Roll to speed up. Release to brake.':
       (s.toy?R.tracks[s.index].toy+' rescued! ':'Toy missed. ')+(s.chain===3?'Full chain! ':'Chain '+s.chain+'/3. ')+
-      (next?'Jump the baggage cars next.':'End of preview · Stage 03 in development.'));
+      hints[s.index]);
     label('again',paused?'Restart':'Replay');
     label('go',paused?'Resume':next?'Next stage →':'Stage select');
     $('callout').hidden=true;
@@ -97,7 +130,7 @@
   }
   function event(e){
     R.note(e);
-    if(['wall','crate','drum','toy','land','finish'].includes(e.kind))render.burst(e);
+    if(['wall','crate','drum','floor','spring','toy','land','finish'].includes(e.kind))render.burst(e);
     if(e.kind==='toy')message(R.tracks[s.index].toy+' found!');
     if(e.kind==='save'){book.checkpoint=true;save();}
     if(e.kind==='fall'){render.clear();message(s.checkpoint?'Checkpoint · Try again!':'Jump at the edge!');}
@@ -175,6 +208,7 @@
       b.onclick=()=>{$('map').close();start(i);};
       $('routes').appendChild(b);
     });
+    portrait('passengers');
     open('map');
   };
   $('rank').onclick=async()=>{

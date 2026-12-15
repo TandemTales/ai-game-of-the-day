@@ -12,6 +12,8 @@ function play(index,input,checkpoint=false,limit=1600) {
   }
   return {s,events};
 }
+const loft=(j=530,d=745,k=1700)=>s=>({roll:s.x<625||s.x>=d,jump:s.x>=j&&s.x<j+25||s.x>=k});
+const drums=(j=480,d=850)=>s=>({roll:s.x<735||s.x>=d,jump:s.x>=j&&s.x<j+25});
 const route1=s=>({roll:true,jump:s.x>2730});
 const route2=s=>({roll:s.x<2890,jump:[505,1150,1790,2440].some(x=>s.x>=x&&s.x<x+25)});
 test('hill builds speed, smashes, launches, rebounds and jumps to Teddy and the moving roof',()=>{
@@ -98,4 +100,64 @@ test('the marked first jump works from both ends of the takeoff strip at rolling
     const {s}=play(0,s=>({roll:true,jump:s.x>=x}));
     expect(R.points(s)).toBe(1000);
   }
+});
+test('the loft requires a fresh dive over straw, with a retry from a standstill',()=>{
+  const hold=play(2,s=>({roll:true,jump:s.x>=530}),false,420);
+  expect(hold.s.ground).toBe(0);
+  expect(hold.s.hits).toEqual([true,false,false]);
+  let wait=0;
+  const r=play(2,s=>{
+    if(!s.hits[1] && s.x>=810 && wait++<65)return {jump:wait===48};
+    return {roll:true,jump:s.x>=1700};
+  });
+  expect(r.events).toContain('floor');
+  expect(R.points(r.s)).toBe(850);
+  expect(r.s.falls).toBe(0);
+});
+test('dive pierces only the panel, continues to the lower rail, and saves below',()=>{
+  const r=play(2,loft());
+  expect(r.events).toEqual(['crate','jump','dive','floor','land','save','crate','jump','toy','land','finish']);
+  expect(play(2,loft())).toEqual(r);
+  const retry=play(2,loft(),true);
+  expect(retry.events).not.toContain('floor');
+  expect(retry.s.chain).toBe(0);
+  expect(R.points(retry.s)).toBe(850);
+  const missed=play(2,loft(530,745,2000),false,610);
+  expect(missed.s.checkpoint).toBe(true);
+  expect(missed.s.falls).toBeGreaterThan(0);
+});
+test('the hay and rail strips have continuous rolling mastery routes',()=>{
+  for(let j=470;j<=610;j+=5)expect(R.points(play(2,loft(j)).s)).toBe(1000);
+  for(let k=1660;k<=1750;k+=5)expect(R.points(play(2,loft(530,745,k)).s)).toBe(1000);
+});
+test('drum launches lead to the lever, a stronger dive earns Scout',()=>{
+  const r=play(3,drums());
+  expect(r.events).toEqual(['save','jump','dive','spring','toy','spring','spring','land','finish']);
+  expect(play(3,drums())).toEqual(r);
+  const cart=R.tracks[3].platforms[r.s.ground];
+  expect(Math.abs(r.s.x-R.left(cart,r.s.time)-cart.lever)).toBeLessThan(38);
+  expect(R.points(play(3,s=>({roll:true,jump:s.x>=480})).s)).toBe(750);
+  for(let j=435;j<=545;j+=5){
+    for(const checkpoint of [false,true]){
+      const {s}=play(3,drums(j),checkpoint);
+      expect(R.points(s)).toBe(1000);
+      expect(s.falls).toBe(0);
+    }
+  }
+});
+test('the safety path permits a jump to a later drum without credit for skipped impacts',()=>{
+  const r=play(3,s=>({roll:true,jump:s.x>=1000}));
+  expect(r.s.falls).toBe(0);
+  expect(r.s.hits).toEqual([false,true,true]);
+  expect(R.points(r.s)).toBe(600);
+});
+test('Junction rescues persist across replay and a two-stage preview save upgrades',()=>{
+  const book=R.journal({index:1,cards:[{best:1000},{best:1000}]});
+  expect(book.cards[2].best).toBe(0);
+  book.index=2; R.file(book,play(2,loft()).s);
+  book.index=3; R.file(book,play(3,drums()).s);
+  book.index=0; R.file(book,play(0,s=>({roll:true,jump:s.x>=3495})).s);
+  const restored=R.journal(JSON.parse(JSON.stringify(book)));
+  expect(R.total(restored)).toBe(4000);
+  expect(restored.cards.slice(0,4).every(c=>c.toy&&c.chain)).toBe(true);
 });

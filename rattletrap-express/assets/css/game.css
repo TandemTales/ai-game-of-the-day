@@ -31,7 +31,7 @@ strong,small,.stat b{display:block}
 .rail{background:#744232;height:5px}
 #progress{height:100%;background:var(--yellow)}
 .window{position:relative}
-canvas{display:block;width:100%;height:clamp(16em,calc(100svh - 21em),55svh);max-height:56vw;background:#80cdcc;touch-action:none}
+#scene{display:block;width:100%;height:clamp(16em,calc(100svh - 21em),55svh);max-height:56vw;background:#80cdcc;touch-action:none}
 #callout{position:absolute;top:8%;left:50%;transform:translateX(-50%);background:#172331e8;color:var(--yellow);padding:.36em .7em;border-radius:8px;font-weight:900;white-space:nowrap;pointer-events:none}
 #cue{font-weight:900;text-align:center;color:#382839;background:var(--yellow);padding:.38em .1em;font-size:1.04em;line-height:1.2}
 #pad{padding:.7em .9em;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -45,6 +45,10 @@ footer strong{display:inline;color:var(--yellow)}
 #stored{margin-right:auto}
 #overlay{position:absolute;inset:0;background:#10263680;display:grid;place-items:center}
 .ticket,dialog{border:3px solid var(--ink);border-radius:.8em;background:#fff0c7;color:var(--ink);text-align:center;padding:1em 1.5em;box-shadow:0 5px var(--ink),inset 0 0 0 4px #ffc558;width:min(95%,26em)}
+#reunion,#passengers{display:block;width:100%;height:auto;border-radius:.4em;margin:.3em auto}
+#reunion{max-width:min(32svh,64vw)}
+.ticket:has(#reunion:not([hidden])){padding:.45em .7em;font-size:clamp(12px,1.7svh,18px)}
+.ticket:has(#reunion:not([hidden])) p{margin:.3em auto}
 .ticket small,dialog small{color:#973222}
 h2{margin:.18em 0;line-height:1.05}
 .ticket p,dialog p{margin:.6em auto}
@@ -64,7 +68,7 @@ h1{font-size:8.25vw}
 #hud small{letter-spacing:.035em}.stage{gap:.4em}.stage strong{font-size:1.09em}
 #hud button{min-width:32px;min-height:36px}.stat{min-width:3em}
 #num{font-size:1.26em}
-canvas{height:min(77vw,48svh);max-height:none}
+#scene{height:min(77vw,48svh);max-height:none}
 #cue{font-size:clamp(12px,3.7vw,18px);padding:.65em .1em}
 #pad{gap:.3em;padding:.6em .3em .8em}#pad span{display:none}
 #pad button{flex:1;font-size:clamp(15px,4vw,20px);padding:.25em;min-height:3.6em}
@@ -79,7 +83,7 @@ main{width:100%;padding:0}
 #cab{border:none;border-radius:0;outline:none;box-shadow:none;height:100svh}
 #hud{height:45px;font-size:12px;padding:.15em .75em}
 #hud button{min-height:36px}
-canvas{height:calc(100svh - 112px);max-height:none}
+#scene{height:calc(100svh - 112px);max-height:none}
 #pad{position:absolute;left:0;bottom:0;right:0;padding:6px;gap:6px;pointer-events:none}
 #pad span{visibility:hidden}#pad button{min-width:9%;min-height:48px;pointer-events:auto;opacity:.88}
 #pad button[data-key=jump],#pad button[data-key=roll]{min-width:12%}

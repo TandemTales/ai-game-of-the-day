@@ -35,3 +35,9 @@ Rotated the preview into Featured with original SVG art and matching rating, gam
 ### December 14 Pacific · Junction continuation
 
 Build 03 with an intentional dive through the loft and a lower rail recovery, then 04 with angled drum launches and the cart coupling. Verify optional mastery, checkpoints, replay, the first reunion and keyboard and phone routes. Keep the preview on dev and preserve the remaining four regions.
+
+### Rustbucket Junction · 04/20 playable
+
+03 requires a fresh airborne Roll over hay. Breaking through opens the lower railway with a checkpoint and a jump to Peep. 04 adds angled rebounds, a low recovery, optional dive height for Scout and a lever on a moving cart. The passenger book opens at the first reunion, reflecting all saved toys including rescues on replay. These four stages are playable. Return shortcuts, later unlocks, 16 stages and the ending remain open.
+
+16/16 focused tests including takeoff windows, standstill retry, safety path, old-save upgrade and 4,000-point replay. A six-size local Edge pass reached 4,000 with keyboard and emulated touch, tested the map after reload, local GET before POST, disk play and catalog start. No live scores. Initial side-by-side reviews both lost to Donkey Kong Country Tropical Freeze, Sawmill Thrill. The environment needs clearer separation of background train and hay from real collision surfaces. The animation review found Pip hard to read in flight and the two impact effects too similar. Randomized stills are recognizable so blinding was limited. No discipline certified.

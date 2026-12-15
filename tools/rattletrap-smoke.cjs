@@ -93,7 +93,26 @@ async function run() {
       }
       await until(2890);await key('roll',false);await tick(25);
       assert.equal(await read('#score'),'2000');
-      await load();assert.equal(await read('#score'),'2000');
+      await click('#go');await tick(3);
+      await key('roll',true);await until(530);await shot('loft');await jump();
+      await until(625);await key('roll',false);await until(745);await key('roll',true);
+      await until(830);await shot('dive');await until(1700);await shot('rail');await jump();
+      await tick(62);await key('roll',false);
+      assert.equal(await read('#score'),'3000');
+      await click('#go');await tick(3);
+      await key('roll',true);await until(480);await jump();
+      await until(735);await key('roll',false);await until(850);await key('roll',true);
+      await until(914);await shot('spring');await until(1220);await shot('drums');
+      await until(1840);await shot('cart');await tick(50);await key('roll',false);
+      assert.equal(await read('#score'),'4000');
+      await shot('reunion');
+      assert.ok(await p.isVisible('#reunion'));
+      await click('#go');await shot('map');
+      await click('#map .close');
+      await load();assert.equal(await read('#score'),'4000');
+      assert.equal(await read('#num'),'04');
+      await click('#route');assert.ok(await p.isVisible('#passengers'));
+      await click('#routes button:nth-child(2)');await tick(3);
       assert.equal(await read('#num'),'02');
       if(width===1440){
         await click('#sound');await key('roll',true);await until(505);await jump();
@@ -109,8 +128,8 @@ async function run() {
         await click('#rank');await p.fill('#name','Pip');await click('#submit button');
         await p.getByText(/Score posted/).waitFor();
         assert.deepEqual(calls.map(c=>c[0]),['GET','GET','POST']);
-        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'2000'}],
-          ['POST','/api/leaderboard/submit',{gameId:id,score:2000,name:'Pip'}]]);
+        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'4000'}],
+          ['POST','/api/leaderboard/submit',{gameId:id,score:4000,name:'Pip'}]]);
         await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('disabled');}}));
         await load(pathToFileURL(path.join(root,id,'index.html')).href);
         assert.match(await read('#stored'),/without saves/);

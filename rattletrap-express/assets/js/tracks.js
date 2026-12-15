@@ -3,6 +3,9 @@
   // [world x, height at the feet]. Roof lips use the same samples as the renderer.
   const hill = [[-80,207],[170,207],[240,222],[350,270],[500,365],[610,416],[690,430],
     [965,430],[1020,425],[1070,410],[1120,384],[1165,347],[1200,307]];
+  function spring(x,y) {
+    return {kind:'spring',x:x-106,w:212,points:[[x-106,y-9],[x+106,y+9]]};
+  }
   R.tracks = [
     {
       name:'Catch the caboose', region:'Rustbucket Junction', toy:'Teddy',
@@ -35,6 +38,31 @@
         {kind:'crate', on:1, offset:330, h:56},
         {kind:'crate', on:2, offset:318, h:56}
       ]
+    },
+    {
+      name:'Hayloft dive', region:'Rustbucket Junction', toy:'Peep',
+      start:110, end:2370, pickup:[1885,260], checkpoint:[1220,452,1],
+      platforms:[
+        {kind:'loft', x:-80, w:1480, y:245},
+        {kind:'rail', x:500, w:1290, y:452},
+        {kind:'train', x:1980, w:470, y:360, swing:38, rate:1.9}
+      ],
+      impacts:[
+        {kind:'crate', on:0, offset:400, h:56},
+        {kind:'floor', on:0, offset:980, w:360},
+        {kind:'crate', on:1, offset:945, h:56}
+      ]
+    },
+    {
+      name:'Drum roll', region:'Rustbucket Junction', toy:'Scout',
+      start:110, end:2240, pickup:[1120,195], checkpoint:[310,390,0],
+      platforms:[
+        {kind:'bank', x:-80, w:700, y:390},
+        {kind:'path', x:480, w:1420, y:504},
+        spring(930,435), spring(1300,360), spring(1670,285),
+        {kind:'cart', x:1920, w:405, y:210, swing:38, rate:2, lever:155}
+      ],
+      impacts:[2,3,4].map(on=>({kind:'spring',on,offset:106,h:10}))
     }
   ];
   R.left = (p, time) => p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);

@@ -119,6 +119,7 @@ async function run() {
       await click('#go');await tick(3);
       await key('roll',true);await until(445);await shot('split');await jump();
       await until(700);await shot('coal');await until(955);await shot('shelf');
+      await until(1115);await shot('guide');
       await until(1910);await shot('wheel');await jump();
       await until(2650);await shot('escape');await jump();await tick(65);
       await key('roll',false);assert.equal(await read('#score'),'6000');
@@ -134,6 +135,17 @@ async function run() {
       assert.equal(await p.evaluate(()=>rider.ground),2);
       await tick(96);await key('roll',false);
       assert.ok(await p.evaluate(()=>rider.done&&RX.points(rider)===1000));
+      if(width===390 || width===1440){
+        await click('#route');await click('#routes button:nth-of-type(6)');await tick(3);
+        await key('roll',true);await until(790);await shot('low');await jump();
+        await until(1400);await key('roll',false);await tick(55);
+        assert.ok(await p.evaluate(()=>rider.falls===1 && rider.checkpoint && !rider.wheelSpeed));
+        await load();assert.ok(await p.evaluate(()=>rider.x===1330 && rider.checkpoint));
+        await key('roll',true);await until(1910);await jump();await until(2650);await jump();
+        await tick(66);await key('roll',false);
+        assert.ok(await p.evaluate(()=>rider.done && RX.points(rider)===600));
+        assert.equal(await read('#score'),'6000');
+      }
       await click('#route');await click('#routes button:nth-of-type(2)');await tick(3);
       assert.equal(await read('#num'),'02');
       if(width===1440){
@@ -206,6 +218,20 @@ async function run() {
         if(stage===3)await page.tap('#go');
       }
       console.log('Live-clock Junction dive cues and 4,000 after preview save upgrade passed');
+      for(const prompts of [['Tap Jump','Jump now!','Tap Jump','Jump now!'],
+        ['Jump now for Coal','Jump now!','Jump now!']]){
+        await page.tap('#go');
+        await page.keyboard.down('Shift');
+        for(const prompt of prompts){
+          await cue(prompt);
+          await page.keyboard.press('Space');
+          await page.waitForFunction(text=>!document.querySelector('#cue').textContent.startsWith(text),prompt);
+        }
+        await page.waitForSelector('#overlay:not([hidden])',{timeout:5000});
+        await page.keyboard.up('Shift');
+      }
+      assert.equal(await page.locator('#score').textContent(),'6000');
+      console.log('Live-clock Mesa kicks and ore chase passed with 6,000');
     }
   } finally {await browser.close();}
 }

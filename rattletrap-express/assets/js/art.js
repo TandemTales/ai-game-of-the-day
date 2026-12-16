@@ -163,6 +163,62 @@
         oval(a+4,b-11-i%5*4,4*(1-t),4*(1-t),cream);
       }
     }
+    function oreSeam(x){
+      c.save();c.translate(x,0);
+      glow(0,135,306,'#1685a678');
+      path([-212,27,-131,72,-66,63,26,145,108,122,173,194,254,199],'','#143656',38);
+      for(let i=-6;i<=6;i++){
+        const a=i*32,b=113+i*13+27*Math.sin(i*79);
+        const h=25+mod(43*i,41);
+        path([a-19,b+16,a-2,b-h,a+25,b-23,a+12,b+19],'#367aa2','#1c4566',3);
+        path([a-19,b+16,a-2,b-h,a+5,b-17],'#66b3c3');
+        path([a+5,b-17,a+24,b-23,a+12,b+19],'#245283');
+        path([a-18,b+16,a+5,b-17,a+12,b+19],'#5295a8');
+      }
+      c.restore();
+    }
+    function hoist(x,time){
+      c.save();c.translate(x,146);
+      // Top of the mineshaft. Twin ropes hang straight down from the grooved rim.
+      for(const d of [-1,1]){
+        path([d*164,373,d*46,-37,0,-69],'','#483848',33);
+        path([d*164,373,d*46,-37,0,-69],'','#60464c',9);
+        for(const a of [106,113])box(d*a,-5,4,405,'#76504b');
+      }
+      oval(0,0,129,129,'#1e2537','#664045',13);
+      c.rotate(time*.51);
+      for(let j=0;j<12;j++){
+        c.rotate(Math.PI/6);
+        box(-11,-143,22,22,'#63414a',3);
+        box(-7,-93,14,85,'#714846',3);
+        oval(0,-106,6,6,'#62454a',ink,2);
+      }
+      oval(0,0,95,95,'#273b4e21','#89604c',8);
+      oval(0,0,32,32,'#475267','#835249',9);
+      oval(0,0,17,17,'#232434');
+      c.restore();
+    }
+    function daylight(x,w){
+      c.save();c.translate(x,0);
+      const g=c.createLinearGradient(0,38,0,470);
+      g.addColorStop(0,'#46b8ca');g.addColorStop(.48,'#fee6a9');g.addColorStop(1,'#d58367');
+      path([0,540,0,206,92,53,177,-16,w+340,-16,w+340,540],g,'#353141',30);
+      c.save();c.clip();
+      cloud(193,127,.85);cloud(374,69,.6);
+      mesa(126,183,215,357,'#e39665','#c66858');
+      mesa(-132,263,215,277,'#c77958','#a7534d');
+      box(0,416,w+340,124,'#63374b');
+      c.restore();
+      path([-57,198,12,170,74,59,82,17,32,35],'#20243a');
+      path([-57,198,12,170,74,59,29,114],'#4a5366');
+      path([-42,401,-31,246,8,191,11,314],'#343245');
+      path([11,314,8,191,17,250,14,334],'#669094');
+      path([14,198,99,58,197,-21,112,57,21,195],'#80bcbf');
+      path([44,143,99,58,86,84],'#bff4df');
+      glow(26,211,247,'#74d1e5a1');
+      path([30,167,0,292,-284,494,-392,452],'#71c4e11c');
+      c.restore();
+    }
     function tunnel(view,w,time){
       box(0,0,w,540,'#152338');
       const offset=view*.23;
@@ -174,12 +230,26 @@
         path([x,540,x+61,y+114,x+126,y+72,x+184,540],'#283650');
       }
       const posts=view*.59;
-      for(let i=Math.floor(posts/451)-1;i<=(posts+w)/451;i++){
+      oreSeam(577-posts);
+      hoist(1180-posts,time);
+      box(0,0,w,540,'#1116325c');
+      if(1800-posts<w+420)daylight(1800-posts,w);
+      for(let i=Math.floor(posts/451)-1;i<4&&i<=(posts+w)/451;i++){
         const x=i*451-posts;
         box(x,0,37,540,'#372637');box(x+23,0,8,540,'#7f4941');
+        for(let j=0;j<6;j++){
+          const b=57+j*71;
+          path([x+11,b-34,x+5,b+12,x+12,b+39,x+14,b+3],'#5a3842');
+        }
         path([x-68,0,x+17,159,x+113,0],'','#462a39',22);
-        const y=51+mod(i*53,51), a=x+203;
-        path([x,9,a,y-24,x+451,9],'','#231d32',6);
+        for(const b of [137,364]){
+          box(x-6,b,49,33,'#374054',5,'#1d2030',4);
+          box(x-4,b+3,45,4,'#836058');
+          for(const a of [x+6,x+29])oval(a,b+18,5,5,'#b58564','#2a2634',3);
+        }
+        const y=50+mod(i*37,57), a=x+203;
+        path([x,9,a,y-24,x+451,i===3?-8:9],'','#231d32',6);
+        if(i===1||i===2)continue;
         box(a-14,y-27,28,54,'#d4713c',9,ink,5);box(a-21,y-21,42,12,ink,3);
         const light=c.createLinearGradient(0,y,0,480);
         light.addColorStop(0,'#ffbb5663');light.addColorStop(1,'#ffae5400');
@@ -489,6 +559,7 @@
     function axleGuide(track,x,view,w){
       // The flywheel's sliding carrier spans the pits behind the timber trestle.
       const y=track.platforms[0].y+62, end=track.platforms[track.platforms.length-1].x;
+      c.save();c.globalAlpha=.5;
       box(-80,y-8,end+80,18,'#354362',3,'#11192b',4);
       box(-80,y-6,end+80,3,'#63607a');
       box(-80,y+4,end+80,4,'#171d32');
@@ -496,6 +567,7 @@
         box(p-10,y-13,20,27,'#43516a',4,'#191c32',3);
         oval(p,y,5,5,'#7a6771','#202439',2);
       }
+      c.restore();
       if(!Number.isFinite(x))return;
       const h=track.wheel.y;
       path([x-8,h,x-35,y,x+35,y,x+8,h],'#854534','#332137',6);

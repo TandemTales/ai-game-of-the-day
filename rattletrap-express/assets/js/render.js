@@ -49,8 +49,9 @@
         c.save();
         const flight=Math.atan2(s.vy,Math.abs(s.vx));
         const flick=reduced.matches?0:Math.sin(s.time*26)*5;
-        c.scale(Math.sign(s.vx)||s.face,1);
-        c.rotate(Math.max(-.43,flight));
+        const tail=Math.max(-.43,flight), facing=Math.sign(s.vx)||s.face;
+        c.scale(facing,1);
+        c.rotate(tail);
         path([-14,-10,-38,-16,-63,-8+flick,-55,-1+flick,-66,7+flick,-41,4,-26,-2,-14,3],'#e53231',ink,3);
         path([-52,-10+flick,-48,4,-44,3,-48,-11+flick],cream);
         c.restore();
@@ -63,6 +64,12 @@
           path([-9,-20,-2,-23,6,-21],'',cream,2);
         }
         c.restore();
+        if(Number.isFinite(s.wheelX)){
+          const distance=Math.hypot(s.x-s.wheelX,s.y-26-R.tracks[s.index].wheel.y);
+          c.save();c.globalAlpha=Math.max(0,Math.min(1,(290-distance)/120));
+          c.beginPath();c.arc(0,0,24,2.16,3.54);c.strokeStyle='#ffe45e';c.lineWidth=5;c.stroke();
+          c.restore();
+        }
         if(s.kicking){
           // Rim light stays on the side facing the wall, independent of spin.
           const spill=c.createLinearGradient(2,-7,24,4);
@@ -74,6 +81,11 @@
           path([0,-15,3,-3,13,0,3,3,0,15,-3,3,-13,0,-3,-3],cream);
           c.restore();
         }
+        // Pin the scarf across the shell outline as its angle changes in flight.
+        c.save();c.scale(facing,1);c.rotate(tail);
+        oval(-24,-6,7,8,'#d32430',ink,2.5);
+        oval(-26,-9,3,2,'#ff9670');
+        c.restore();
         // Pip braces on contact, then reaches for the next landing at the apex.
         const brace=rebound>.23&&!s.dive;
         const reach=s.ground===-1&&!s.dive&&!reduced.matches
@@ -395,11 +407,16 @@
       ribbon(-5,9,cream);
       ribbon(21,25,'#fffde1');
     }
-    function oreWheel(s,wheel){
+    function oreWheel(s,track,view){
+      const {wheel,platforms}=track;
       const x=s.wheelX,r=wheel.radius;
+      const rail=platforms.find(p=>p.kind==='rail' && x>=p.x && x<=p.x+p.w);
       c.save();c.translate(x,wheel.y);
       c.scale(r/104,r/104);
-      oval(-8,104,86,6,'#230d2ab0');
+      if(rail){
+        const left=Math.max(-84,rail.x-x),right=Math.min(84,rail.x+rail.w-x);
+        oval((left+right)/2,104,(right-left)/2,6,'#230d2ab0');
+      }
       const steel=c.createLinearGradient(-35,-94,35,98);
       for(const [at,color] of [[0,'#ffdc97'],[.2,'#c86835'],[.37,'#8f3737'],[.86,'#60253a'],[1,'#f79542']])
         steel.addColorStop(at,color);
@@ -417,14 +434,30 @@
         path([-36,-81,-21,-87,-5,-27,-20,-24],'#b95430',ink,4);
         path([-36,-81,-30,-83,-15,-34],'#ffb850');
         oval(0,-96,4,4,'#ffd584',ink,2);
+        const chip=i%3===1?20:-16;
+        path([chip-8,-97,chip+3,-98,chip+9,-93,chip+1,-95,chip-3,-92],ink);
+        path([chip-6,-94,chip-3,-92,chip+4,-95],'','#ffc973',2);
       }
       oval(0,0,39,39,'#c44a28',ink,5);oval(0,0,30,30,'#ffab3a',ink,4);
       path([0,-22,19,-11,19,11,0,22,-19,11,-19,-11],'#594764',ink,3);
       path([-18,-10,0,-21,19,-10,11,-5,-9,-3],'#ac8d8b');
       oval(0,0,8,8,ink);
       c.restore();
-      c.beginPath();c.arc(0,0,99,-2.6,-1.25);c.lineWidth=4;c.strokeStyle=cream;c.stroke();
+      // Match the lantern spacing and parallax in the tunnel.
+      const offset=x-view*.41;
+      const lamp=offset-(offset<880?203:1556);
+      const sunshine=Math.max(0,Math.min(1,(offset-1690)/150));
+      const shine=Math.max(sunshine,1-Math.abs(lamp)/195);
+      c.save();c.rotate(shine*(sunshine ? .45 : -lamp/392));
+      c.beginPath();c.arc(0,0,99,-2.28,-1.02);c.lineWidth=3+3*shine;c.strokeStyle=cream;c.stroke();
+      c.globalAlpha=shine;
+      const glint=c.createRadialGradient(0,-95,0,0,-95,61);
+      glint.addColorStop(0,'#fffac4');glint.addColorStop(1,'#ffb75a00');
+      oval(0,-95,68,50,glint);c.restore();
       if(s.wheelSpeed>0 && !reduced.matches){
+        // Over a pit the lower guide rollers strike metal.
+        if(!rail)c.translate(-27,62);
+        c.globalAlpha=.78+.19*Math.sin(x/28);
         const hot=c.createRadialGradient(3,100,0,3,100,68);
         hot.addColorStop(0,'#fff892');hot.addColorStop(1,'#ff512500');
         oval(3,100,70,38,hot);
@@ -466,7 +499,7 @@
       const view=Math.max(0,Math.min(camera,rightEdge-w));
       a.world(s,clock,view,w);
       c.save(); c.translate(-view,0);
-      if(t.wheel && Number.isFinite(s.wheelX))oreWheel(s,t.wheel);
+      if(t.wheel && Number.isFinite(s.wheelX))oreWheel(s,t,view);
       if(!s.toy)toy(t);
       if(s.ground!==-1)oval(s.x,s.y+2,31,5,'#371c3688');
       if(s.rolling && !s.braced && s.ground!==-1 && !reduced.matches){

@@ -3,7 +3,7 @@
   R.renderer=function(canvas){
     const c=canvas.getContext('2d'), a=R.art(c);
     const {oval,path,box,ink,cream}=a;
-    const particles=[];
+    const particles=[], wake=[];
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     let clock=0, rebound=0;
     // Fold the legs against the wall, then extend them as the shell pushes off.
@@ -24,9 +24,11 @@
         path([-3,y-8,9,y-7,14,y,7,y+6,-4,y+7],'#ff9e41',ink,2);
         path([0,y-5,7,y-4,9,y-1],'',cream,2);
       }
-      // Scarf drops while hanging. The launch pulls it taut behind Pip.
-      path([-10,1,-19,24,-8,43+lift,-16,53+lift,-29,51+lift,-24,43,-30,22,-22,-2],'#ec3732',ink,3);
-      path([-27,35,-15,32,-13,36,-26,39],cream);
+      // The scarf skims the ground, then streams down as Pip springs upward.
+      c.save();c.translate(-17,0);c.rotate(-push*.96);
+      path([5,1,-17,17,-33,18+lift,-49,11+lift,-43,21+lift,-52,29+lift,-28,32+lift,-14,29,-1,21,7,9],'#ec3732',ink,3);
+      path([-36,18+lift,-32,19+lift,-31,31+lift,-35,30+lift],cream);
+      c.restore();
       oval(-14,0,14,10,'#e32d31',ink,3);
       oval(-4,-25,9,14,'#ffc77d',ink,3);
       oval(-4,-26,4,8,'#da6747');
@@ -35,6 +37,7 @@
       oval(-24,-15,5,7,ink);oval(-26,-17,2,2,'white');
       path([-31,-8,-27,-6,-23,-8],'',ink,2);
       oval(-10,10,9,7,'#ffac53',ink,3);
+      c.beginPath();c.arc(-2,lift*.5,19,-.94,.83);c.strokeStyle='#a5fff5';c.lineWidth=3;c.stroke();
       c.restore();
     }
     function pip(s,c,a,stretch=1){
@@ -60,6 +63,17 @@
           path([-9,-20,-2,-23,6,-21],'',cream,2);
         }
         c.restore();
+        if(s.kicking){
+          // Rim light stays on the side facing the wall, independent of spin.
+          const spill=c.createLinearGradient(2,-7,24,4);
+          spill.addColorStop(0,'#62ffe600');spill.addColorStop(1,'#62ffe6b0');
+          oval(0,0,25,25,spill);
+          c.beginPath();c.arc(0,0,24,-.61,1.17);c.strokeStyle='#bbfff9';c.lineWidth=4;c.stroke();
+          const glint=reduced.matches?0:Math.max(0,1-Math.abs(s.vy)/430);
+          c.save();c.translate(24,3);c.scale(glint,glint);
+          path([0,-15,3,-3,13,0,3,3,0,15,-3,3,-13,0,-3,-3],cream);
+          c.restore();
+        }
         // Pip braces on contact, then reaches for the next landing at the apex.
         const brace=rebound>.23&&!s.dive;
         const reach=s.ground===-1&&!s.dive&&!reduced.matches
@@ -350,6 +364,29 @@
       }
       c.restore();
     }
+    // Replay a short section of the actual flight arc as a tapered streak.
+    function kickWake(s){
+      if(!s.kicking || reduced.matches){wake.length=0;return;}
+      if(!wake.length || wake[wake.length-1].time!==s.time){
+        const speed=Math.hypot(s.vx,s.vy)||1;
+        wake.push({x:s.x,y:s.y-26,time:s.time,nx:s.vy/speed,ny:-s.vx/speed});
+      }
+      while(wake.length && s.time-wake[0].time>.36)wake.shift();
+      if(wake.length<2)return;
+      function ribbon(low,high,color){
+        const edge=[],back=[];
+        for(const p of wake){
+          const u=1-(s.time-p.time)/.36;
+          edge.push(p.x+p.nx*low*u,p.y+p.ny*low*u);
+          back.push(p.y+p.ny*high*u,p.x+p.nx*high*u);
+        }
+        path(edge.concat(back.reverse()),color);
+      }
+      ribbon(-17,16,'#09666dcc');
+      ribbon(-13,13,'#4cf9dc');
+      ribbon(-5,9,cream);
+      ribbon(21,25,'#fffde1');
+    }
     function oreWheel(s,wheel){
       const x=s.wheelX,r=wheel.radius;
       c.save();c.translate(x,wheel.y);
@@ -410,8 +447,8 @@
         // Keep the targeted wall and its landing together until the rebound ends.
         for(const f of t.faces){
           if(s.x>f.x || (!s.kicking && s.y<=f.top))continue;
-          const near=Math.max(0,1-(f.x-s.x)/(s.kicking?155:370));
-          camera-=Math.max(0,320-w*.28)*near*near*(3-2*near);
+          const near=Math.max(0,1-(f.x-s.x)/(s.kicking?165:370));
+          camera-=Math.max(0,320-w*.28)*(s.kicking?near:near*near*(3-2*near));
         }
         const [takeoff]=t.strips[0];
         const approach=Math.max(0,1-Math.abs(s.x-takeoff)/330);
@@ -432,6 +469,7 @@
         }
         c.globalAlpha=1;
       }
+      kickWake(s);
       spray(elapsed,t);
       let stretch=1;
       if(!reduced.matches&&(s.dive||rebound>0)&&s.ground===-1){
@@ -444,6 +482,6 @@
       rebound=Math.max(0,rebound-elapsed);
       c.restore();
     }
-    return {draw,burst,reunion,clear(){particles.length=0;rebound=0;}};
+    return {draw,burst,reunion,clear(){particles.length=wake.length=0;rebound=0;}};
   };
 })(window.RX);

@@ -100,20 +100,34 @@
       const offset=view*.42, steel='#875058';
       for(let j=Math.floor(offset/738)-1;j<=(w+offset)/738;j++){
         const lift=126+72*Math.sin(time*.7+j);
-        c.save();c.translate(j*738+177-offset,78+mod(37*j,69));
+        const head=j*738+177-offset;
+        c.save();c.translate(head,78+mod(37*j,69));
+        if(j%2)c.scale(-.74,.87);
+        else c.scale(.83,1);
         for(const d of [-1,1])path([d*81,390,d*26,67,d*13,-20,0,61],'',steel,12);
         for(let n=0;n<5;n++){
           const a=26+n*9,y=67+n*65;
           path([-a,y,a,y,-a-9,y+65,-a,y,a+9,y+65],'',steel,6);
+        }
+        if(j%2){
+          // Lifting house and sloping conveyor in the far cut.
+          path([-55,63,-412,214,-422,236,42,61],'',steel,6);
+          for(let i=0;i<10;i++)path([-50-i*35,66+i*15,-71-i*35,93+i*15],'',steel,5);
+          box(-62,6,128,64,steel,4);path([-78,9,0,-29,78,9],steel);
+          for(let a=-51;a<=37;a+=22)box(a,21,15,26,'#fbb879');
+          box(29,-34,21,50,steel);box(26,-36,27,9,steel,3);
+          c.restore();continue;
         }
         path([-105,59,-7,-39,245,13,0,69],'',steel,4);
         path([-89,73,-4,73,245,24,244,11,-91,47],steel);
         path([-79,46,243,10],'','#e09b69',4);
         box(-79,22,84,52,steel,5);
         box(-68,30,25,23,'#de9567');box(-35,30,25,23,'#ffcc86');
-        box(232,12,4,lift,steel);box(246,12,4,lift,steel);
+        // Keep the loaded bucket high above the tutorial kick.
+        const drop=27+lift*.19;
+        box(232,12,4,drop,steel);box(246,12,4,drop,steel);
         oval(241,14,15,15,steel);oval(240,13,8,8,'#de9163');
-        c.translate(240,lift+11);
+        c.translate(240,drop+11);
         path([-31,27,0,0,31,27],'',steel,5);
         path([-33,25,-23,11,-9,14,6,7,25,15,34,26,24,62,-23,62],steel);
         box(-35,25,70,6,'#cb8058');
@@ -124,15 +138,26 @@
       box(0,60,w,380,mist);
       box(0,410,w,130,'#a45356');
       for(let k=Math.floor(view*.58/210);k<=(w+view*.58)/210;k++){
-        const a=k*210-view*.58, y=346+19*Math.sin(k);
-        path([a-10,427,a+24,y,a+96,y+9,a+108,y+39,a+175,y+43,a+218,433],'#ac5650');
-        path([a+25,y,a+96,y+9,a+92,y+15,a+22,y+9],'#ffb064');
+        const a=k*210-view*.58, y=349+28*Math.sin(k*5), b=a+76+mod(31*k,50);
+        path([a-10,427,a+24,y,b,y+9,b+12,y+39,a+175,y+43,a+218,433],'#ac5650');
+        path([a+25,y,b,y+9,b-4,y+15,a+22,y+9],'#ffb064');
+        path([b-4,y+15,b+12,y+39,a+175,y+43,a+218,433,b-30,443],'#873d50');
+        path([a+24,y+23,b-29,y+27,a+42,y+32,a+14,y+29],'#d27755');
       }
-      box(0,481,w,59,'#297b8f');
-      for(let i=0;i<w+180;i+=132){
-        const x=i-mod(view+time*54,132);
-        path([x,516,x+68,468,x+66,493,x+134,481,x+155,516],'#51b9be');
-        path([x,510,x+68,468,x+66,483,x+49,486,x+24,504],'#c1e4d6');
+      const river=c.createLinearGradient(0,478,0,540);
+      river.addColorStop(0,'#6ec8bc');river.addColorStop(1,'#12486d');
+      box(0,478,w,62,river);
+      for(let i=0;i<w+720;i+=61){
+        const x=i-mod(view+time*90,610),y=481+mod(i*43,51)+3*Math.sin(time*4+i);
+        path([x,y+8,x+43,y,x+114,y+3,x+71,y+5,x+36,y+4],i%2?'#98ead38a':'#207c9080');
+        box(x+33,y-1,10+mod(37*i,42),3,'#fff8cc96',2);
+      }
+    }
+    function foam(x,y,time){
+      for(let i=0;i<17;i++){
+        const t=mod(time*1.35+i*.31,1),a=x+Math.cos(i*13.2)*33-t*72,b=y-11*Math.sin(t*Math.PI);
+        oval(a,b+i%3*6,17*(1-t)+2,10*(1-t)+2,i%2?'#b7ffeb':'#63c9ca');
+        oval(a+4,b-11-i%5*4,4*(1-t),4*(1-t),cream);
       }
     }
     function tunnel(view,w,time){
@@ -420,10 +445,10 @@
       }
       c.restore();
     }
-    function cart(x,p,s,time,right){
-      const {w,y,lever}=p;
+    function trestle(x,p){
+      const {w,y}=p;
       // Fixed trestle beneath the moving wheels, recessed behind the playable roof.
-      const left=p.x-Math.abs(p.swing), railY=y+173;
+      const left=p.x-Math.abs(p.swing||0), railY=y+173;
       for(let a=left+24;a<left+w+397;a+=172){
         path([a,railY+135,a+145,railY+17,a,railY+17,a+145,railY+135],'','#5c3550',11);
         for(const post of [a,a+145]){
@@ -438,6 +463,10 @@
         oval(a-1,railY+9,1.5,1.5,cream);
       }
       for(const wheel of [52,115,w-115,w-52])oval(x+wheel,railY,34,5,'#291835bb');
+    }
+    function cart(x,p,s,time,right){
+      const {w,y,lever}=p;
+      trestle(x,p);
       train(x,y,w,1,time);
       box(x+3,y-2,w-6,3,'#fff6d1',1);
       box(x+11,y+20,5,106,'#ffd071a3',2);
@@ -476,6 +505,16 @@
     function ledge({x,y,w,kind}){
       const roof=kind==='roof';
       c.save();c.translate(x,y);
+      if(!roof){
+        for(const sign of [1,-1]){
+          const a=sign===1?18:w-18, b=a-sign*45;
+          path([a,8,b,-y],'','#55324b',7);
+          path([a-1,8,b-1,-y],'','#c67548',2);
+          box(a-8,-18,16,30,'#5e4253',4,ink,3);
+          box(a-9,-14,18,5,'#e89b4b');
+          oval(a,-2,5,5,'#f6b849',ink,2);
+        }
+      }
       const steel=c.createLinearGradient(0,6,0,54);
       steel.addColorStop(0,roof?'#fb8440':'#497489');
       steel.addColorStop(1,roof?'#94263b':'#292b48');
@@ -529,6 +568,13 @@
       c.save(); c.translate(-view,0);
       if(!s.index && view<980) depot();
       if(track.wheel)axleGuide(track,s.wheelX,view,w);
+      if(s.index===4){
+        const wall=track.faces[1], post=wall.x+53;
+        box(post-16,wall.bottom-8,32,83,'#843e43',4,ink,4);
+        box(post-12,wall.bottom-6,7,78,'#d48156');
+        foam(post,508,time);
+        foam(track.platforms[2].x+track.platforms[2].w+7,502,time);
+      }
       for(const face of track.faces||[])if(!face.optional||s.kickUnlocked)kicker(face);
       for(const [i,p] of track.platforms.entries()){
         const x=R.left(p,s.time);
@@ -552,6 +598,10 @@
           for(let a=x+14;a<x+p.w;a+=28)box(a,p.y+10,5,20,'#134a62');
         }
         if(p.kind==='train'||p.kind==='mail'){
+          if(track.region==='Pickaxe Mesa'){
+            trestle(x,p);
+            if(s.index===4)foam(p.x-Math.abs(p.swing||0)+28,p.y+219,time);
+          }
           train(x,p.y,p.w,i,time);
           if(p.kind==='mail'){
             const a=x+280,y=p.y;

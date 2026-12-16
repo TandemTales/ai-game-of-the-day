@@ -59,3 +59,7 @@ Build the safe wall kick lesson and canyon crossing in 05, keep the move on repl
 Clearing Junction unlocks wall kicks on new and older saves. The first wall waits for Jump, the second catches a leap across the washout, and a final jump delivers Spike. In 03 Jump at the teal strip for a roof run to Peep or keep the original green route. The map groups stages by region and keeps the Junction portrait. The quarry and rider passes include groundwork for the mine chase. Next wire up 06.
 
 20 focused tests passed. A controlled Edge tour reached 5,000 on all six layouts including local rank before post at desktop, emulated touch, reload and disk play. Inspected the phone ledge, brace, launch and crossing. Initial randomized comparisons favored Donkey Kong Country Tropical Freeze [Cannon Canyon](https://www.mariowiki.com/File:Cannon_Canyon1.png) in environment and [impact](https://www.mariowiki.com/File:Cannon_Canyon2.png) in animation. Our routes and poses read well, but unsupported rails, repetitive water, scarf clipping and weak reflected light need work. Recognizable styles limit blinding. Motion and human play unverified.
+
+### Washout review pass
+
+Added visible rail supports, quarry machinery, foam and surface movement. Lifted the scarf above the landing and used the kick path to draw a tapered wake with reflected color. Both visual reviews remain open pending another comparison.

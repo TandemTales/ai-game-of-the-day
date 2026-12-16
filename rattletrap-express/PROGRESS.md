@@ -49,3 +49,7 @@ Fixed the stage picker dropping a key before the browser dispatched the close ev
 Both reviewers still favored Donkey Kong Country Tropical Freeze overall in rounds two and three ([outdoor](https://www.mariowiki.com/File:Sawmill_Thrill1.jpg) and [indoor](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg) references). The final environment comparison favors Junction for route clarity after recessing the bales, removing the false landing and adding the missing cart trestle. Timber, metal and atmospheric depth still lose. Animation and effects won pose and hit readability with the curled face, scarf, squash, reaching paws, contact flash and plank burst. Material response, reflected light and the paired debris still lose. Stills cannot establish motion timing. Keep both reviews open.
 
 Next implement 05 in Pickaxe Mesa. Teach a persistent wall kick on a safe ledge, bank above the washout and open an earlier roof shortcut. Update the region labels and stage picker, and keep the Junction reunion accessible. Then build 06, the rolling ore wheel and split tunnel. Continue the full checklist before further cosmetic rounds.
+
+### December 15 Pacific · Pickaxe Mesa intent
+
+Build the safe wall kick lesson and canyon crossing in 05, keep the move on replay for an earlier roof route, and carry the Junction reunion into the region picker. Then build the split tunnel chase in 06. Check legal routes, saves, scoring and six browser sizes. Keep the preview on dev.

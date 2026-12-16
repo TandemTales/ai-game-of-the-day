@@ -53,3 +53,9 @@ Next implement 05 in Pickaxe Mesa. Teach a persistent wall kick on a safe ledge,
 ### December 15 Pacific · Pickaxe Mesa intent
 
 Build the safe wall kick lesson and canyon crossing in 05, keep the move on replay for an earlier roof route, and carry the Junction reunion into the region picker. Then build the split tunnel chase in 06. Check legal routes, saves, scoring and six browser sizes. Keep the preview on dev.
+
+### Pickaxe Mesa · 05/20 playable
+
+Clearing Junction unlocks wall kicks on new and older saves. The first wall waits for Jump, the second catches a leap across the washout, and a final jump delivers Spike. In 03 Jump at the teal strip for a roof run to Peep or keep the original green route. The map groups stages by region and keeps the Junction portrait. The quarry and rider passes include groundwork for the mine chase. Next wire up 06.
+
+20 focused tests passed. A controlled Edge tour reached 5,000 on all six layouts including local rank before post at desktop, emulated touch, reload and disk play. Inspected the phone ledge, brace, launch and crossing. Initial randomized comparisons favored Donkey Kong Country Tropical Freeze [Cannon Canyon](https://www.mariowiki.com/File:Cannon_Canyon1.png) in environment and [impact](https://www.mariowiki.com/File:Cannon_Canyon2.png) in animation. Our routes and poses read well, but unsupported rails, repetitive water, scarf clipping and weak reflected light need work. Recognizable styles limit blinding. Motion and human play unverified.

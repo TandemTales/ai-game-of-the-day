@@ -107,12 +107,21 @@ async function run() {
       assert.equal(await read('#score'),'4000');
       await shot('reunion');
       assert.ok(await p.isVisible('#reunion'));
+      await click('#go');await tick(3);
+      assert.equal(await read('#region'),'Pickaxe Mesa');
+      await key('roll',true);await until(690);await shot('brace');
+      await jump();await tick(2);await shot('kick');await tick(26);await shot('bank');
+      await until(1580);await shot('washout');await jump();
+      await until(1960);await shot('hang');await jump();await tick(33);await shot('high');
+      await tick(30);await until(1950);await shot('spike');await jump();
+      await tick(69);await key('roll',false);
+      assert.equal(await read('#score'),'5000');
       await click('#go');await shot('map');
       await click('#map .close');
-      await load();assert.equal(await read('#score'),'4000');
-      assert.equal(await read('#num'),'04');
+      await load();assert.equal(await read('#score'),'5000');
+      assert.equal(await read('#num'),'05');
       await click('#route');assert.ok(await p.isVisible('#passengers'));
-      await click('#routes button:nth-child(2)');await tick(3);
+      await click('#routes button:nth-of-type(2)');await tick(3);
       assert.equal(await read('#num'),'02');
       if(width===1440){
         await click('#sound');await key('roll',true);await until(505);await jump();
@@ -128,8 +137,8 @@ async function run() {
         await click('#rank');await p.fill('#name','Pip');await click('#submit button');
         await p.getByText(/Score posted/).waitFor();
         assert.deepEqual(calls.map(c=>c[0]),['GET','GET','POST']);
-        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'4000'}],
-          ['POST','/api/leaderboard/submit',{gameId:id,score:4000,name:'Pip'}]]);
+        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'5000'}],
+          ['POST','/api/leaderboard/submit',{gameId:id,score:5000,name:'Pip'}]]);
         await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('disabled');}}));
         await load(pathToFileURL(path.join(root,id,'index.html')).href);
         assert.match(await read('#stored'),/without saves/);
@@ -166,7 +175,7 @@ async function run() {
       await page.evaluate(()=>localStorage.setItem('rattletrap-express-v1',
         JSON.stringify({index:1,cards:[{best:1000},{best:1000}]})));
       await page.reload();
-      await page.tap('#route');await page.tap('#routes button:nth-child(3)');
+      await page.tap('#route');await page.tap('#routes button:nth-of-type(3)');
       const cue=text=>page.waitForFunction(text=>document.querySelector('#cue').textContent.startsWith(text),
         text,{timeout:6000});
       for (const stage of [3,4]){

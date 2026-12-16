@@ -19,9 +19,10 @@
   };
   R.note=function(event){
     const kind=event.kind;
-    if(['wall','crate','drum','floor','spring'].includes(kind)){
+    if(['wall','crate','drum','floor','spring','kick'].includes(kind)){
       const n=[220,330,440,660][event.chain];
-      if(kind==='spring')tone(n*.5,n*1.5,.21,.53,'sine');
+      if(kind==='kick')tone(175,790,.18,.43,'triangle');
+      else if(kind==='spring')tone(n*.5,n*1.5,.21,.53,'sine');
       else tone(150,37,.24,.55,'sawtooth');
       if(kind==='floor')tone(97,28,.28,.34,'square',.06);
       tone(n,n,.35,.48,'triangle',.04);

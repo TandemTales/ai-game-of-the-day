@@ -161,3 +161,50 @@ test('Junction rescues persist across replay and a two-stage preview save upgrad
   expect(R.total(restored)).toBe(4000);
   expect(restored.cards.slice(0,4).every(c=>c.toy&&c.chain)).toBe(true);
 });
+
+const washout=(gap=1580,exit=1950)=>s=>({roll:true,
+  jump:s.braced||s.ground===2&&s.x>=gap||s.ground===3&&s.x>=exit});
+test('holding Jump will not kick automatically. The safe lesson waits for a new press',()=>{
+  const {s}=play(4,()=>({roll:true,jump:true}),false,600);
+  expect(s.braced).toBe(true);
+  expect(s.hits[0]).toBe(false);
+  R.step(s,{roll:true});R.step(s,{roll:true,jump:true});
+  expect(s.kicking).toBe(true);
+  expect(s.vx).toBeLessThan(0);
+  expect(s.chain).toBe(1);
+});
+test('bank up twice, cross the washout, deliver Spike and board from both green strips',()=>{
+  for(let x=1540;x<=1640;x+=5){
+    const r=play(4,washout(x,x+360));
+    expect(r.events).toEqual(['kick','land','land','save','crate','jump','kick','land','jump','toy','land','finish']);
+    expect(R.points(r.s)).toBe(1000);
+  }
+  expect(play(4,washout())).toEqual(play(4,washout()));
+});
+test('missing the canyon restarts on solid ground without carrying the chain',()=>{
+  const missed=play(4,s=>({roll:true,jump:s.braced}),false,650).s;
+  expect(missed.falls).toBe(1);
+  expect(missed.checkpoint).toBe(true);
+  expect(missed.ground).toBe(2);
+  const retry=play(4,washout(),true);
+  expect(R.points(retry.s)).toBe(850);
+  expect(retry.s.chain).toBe(0);
+});
+test('a four-stage journal opens the hayloft roof while retaining the original green route',()=>{
+  const cards=Array.from({length:4},()=>({best:1000}));
+  const book=R.journal({index:2,cards});
+  expect(book.kickUnlocked).toBe(true);
+  expect(R.journal({cards:cards.slice(0,3)}).kickUnlocked).toBe(false);
+  expect(R.journal({cards:[null,null,null,cards[3]],kickUnlocked:true}).kickUnlocked).toBe(false);
+  for(const jump of [1540,1650,1660,1750]){
+    const s=R.start(2,false,book.kickUnlocked);
+    let roof=false;
+    for(let i=0;i<850&&!s.done;i++){
+      const keys=loft(530,745,Infinity)(s);
+      R.step(s,{roll:keys.roll,jump:keys.jump||s.ground===1&&s.x>=jump});
+      roof ||= s.ground===2;
+    }
+    expect(roof).toBe(jump<1660);
+    expect(R.points(s)).toBe(1000);
+  }
+});

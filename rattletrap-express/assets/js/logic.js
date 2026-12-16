@@ -15,14 +15,16 @@
     });
     const i = data?.index;
     const index = Number.isInteger(i) && i>0 && i<cards.length && cards[i-1].best ? i : 0;
-    return { index, cards, checkpoint:data?.checkpoint===true };
+    // Completing Junction opens the lesson, even in saves from the four-stage preview.
+    return { index, cards, checkpoint:data?.checkpoint===true, kickUnlocked:!!cards[3].best };
   };
   R.total = book => book.cards.reduce((n,c)=>n+c.best,0);
-  R.start = function (index=0, checkpoint=false) {
+  R.start = function (index=0, checkpoint=false, kickUnlocked=false) {
     const track = R.tracks[index];
     const [x,y,ground] = checkpoint ? track.checkpoint : [track.start,R.surface(track.platforms[0],track.start),0];
     return { index, x,y,ground,checkpoint,time:0,vx:0,vy:0,angle:0,face:1,
       rolling:false,dive:false,jumpHeld:false,rollHeld:false,buffer:0,grace:0,
+      kickUnlocked:kickUnlocked||index>=4,braced:false,kicking:false,
       hits:track.impacts.map(item=>checkpoint && R.propX(track,item,0)<x),
       chain:0,toy:false,done:false,events:[],falls:0 };
   };
@@ -33,6 +35,7 @@
     c.best = Math.max(c.best,R.points(s));
     c.toy ||= s.toy;
     c.chain ||= s.chain===3;
+    if(s.index===3)book.kickUnlocked=true;
     book.checkpoint = false;
   };
   function emit(s,kind,x=s.x,y=s.y) { s.events.push({kind,x,y,chain:s.chain}); }
@@ -50,6 +53,13 @@
     s.vy=-clamp(2*normal-s.vy,695,790);
     s.face=1; s.ground=-1; s.dive=false; s.grace=s.buffer=0;
   }
+  function kick(s,t) {
+    const i=t.impacts.findIndex(item=>item.kind==='kick' && R.propX(t,item,s.time)===s.x);
+    if(i>=0)hit(s,i,t.impacts[i],s.x+26,s.y-25);
+    else emit(s,'kick',s.x+26,s.y-25);
+    s.ground=-1; s.face=-1; s.vx=-240; s.vy=-836;
+    s.buffer=s.grace=0; s.dive=s.braced=false; s.kicking=true;
+  }
   R.step = function (s,keys) {
     s.events.length=0;
     if (s.done) return;
@@ -63,17 +73,35 @@
     if (keys.jump && !s.jumpHeld) s.buffer=.13;
     else s.buffer=Math.max(0,s.buffer-dt);
     s.jumpHeld=!!keys.jump;
+    // A wall catches the shell. Keep the chain while Roll stays held, but
+    // require a second press so the takeoff jump never spends the kick.
+    if(s.braced){
+      s.rolling=s.rollHeld=roll;
+      if(!roll && s.chain<3)s.chain=0;
+      if(s.buffer)kick(s,t);
+      return;
+    }
     s.grace=oldGround ? .095 : Math.max(0,s.grace-dt);
     if (oldGround) {
       s.x+=R.left(oldGround,s.time)-R.left(oldGround,prevTime);
       s.dive=false;
-    } else if (roll && !s.rollHeld && !s.grace) {
+    } else if (roll && !s.rollHeld && !s.grace && !s.kicking) {
       s.vy=880; s.dive=true; emit(s,'dive');
     }
     s.rollHeld=roll;
     s.rolling=roll || s.dive;
-    if (direction) s.face=direction;
-    if (s.rolling) {
+    const shortcut=s.kickUnlocked && oldGround && s.buffer && t.faces?.find(f=>
+      f.optional && s.y===f.bottom && s.x>=f.x-f.before && s.x<=f.x+f.after);
+    if(shortcut) {
+      s.x=shortcut.x;
+      kick(s,t);
+      return;
+    }
+    if (direction && !s.kicking) s.face=direction;
+    if (s.kicking) {
+      // The bank has a fixed arc, independent of held run and roll inputs.
+      s.vx=-240;
+    } else if (s.rolling) {
       const slope=oldGround?.points ? R.surface(oldGround,s.x+1)-R.surface(oldGround,s.x) : 0;
       const target=(direction||s.face)*460;
       if (s.vx*target<0 || Math.abs(s.vx)<460) s.vx=move(s.vx,target,(oldGround?1000:450)*dt);
@@ -90,6 +118,14 @@
       s.x=plats[0].x+plats[0].w-35; s.vx=0;
     }
     if (s.x===35 || s.x===t.end) s.vx=0;
+    const wall=t.faces?.find(f=>!f.optional && x0<=f.x && s.x>=f.x &&
+      s.y>f.top && s.y<=f.bottom);
+    if(wall){
+      s.x=wall.x; s.vx=s.vy=s.grace=0; s.ground=-1;
+      s.dive=false; s.braced=true;
+      if(s.buffer)kick(s,t);
+      return;
+    }
     if (s.chain<3 && s.chain && Math.abs(s.vx)<60) s.chain=0;
     if (s.rolling) s.angle+=s.vx*dt/25;
     if (s.ground!==-1) {
@@ -109,12 +145,16 @@
           const left=R.left(p,s.time);
           if (s.x<left || s.x>left+p.w) return;
           if (p.kind==='loft' && s.hits[panel] && overPanel()) return;
+          if (p.kind==='roof' && !s.kickUnlocked) return;
           const sy=R.surface(p,s.x);
           if (y0<=sy+.1 && s.y>=sy && sy<top) {top=sy; s.ground=i;}
         });
         if (s.ground!==-1) {
           const p=plats[s.ground];
           s.y=top;
+          if(s.kicking){
+            s.kicking=false; s.face=1; s.vx=roll?390:0;
+          }
           if (p.kind==='spring') {
             const i=t.impacts.findIndex(item=>item.on===s.ground);
             hit(s,i,t.impacts[i],s.x,top);
@@ -127,7 +167,7 @@
       }
     }
     t.impacts.forEach((item,i)=>{
-      if (item.kind==='spring') return;
+      if (item.kind==='spring'||item.kind==='kick') return;
       if (item.kind==='floor') {
         if (s.ground===item.on && overPanel() && (s.dive||s.hits[i])) {
           hit(s,i,item,s.x,s.y);
@@ -156,7 +196,7 @@
       s.checkpoint=true; emit(s,'save');
     }
     if (s.y>590) {
-      const fresh=R.start(s.index,s.checkpoint);
+      const fresh=R.start(s.index,s.checkpoint,s.kickUnlocked);
       fresh.falls=s.falls+1;
       Object.assign(s,fresh);
       emit(s,'fall');

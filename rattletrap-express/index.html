@@ -13,9 +13,9 @@
   <header><a href="../index.html">‹ Back to Arcade</a><span>First playable · Full game in development</span>
     <button id="sound" aria-pressed="false">Sound off</button></header>
   <div class="brand"><h1>Rattletrap <em>Express</em></h1></div>
-  <section id="cab" aria-label="Rustbucket Junction">
+  <section id="cab" aria-labelledby="region title">
     <div id="hud">
-      <div class="stage"><span id="num">01</span><div><small>Rustbucket Junction</small><strong id="title"></strong></div></div>
+      <div class="stage"><span id="num">01</span><div><small id="region"></small><strong id="title"></strong></div></div>
       <div class="stat"><small>Chain</small><b id="chain"></b></div>
       <div class="stat"><small>Toy</small><b id="toy"></b></div>
       <button id="retry" title="Restart stage (R)" aria-label="Restart stage">↻</button>
@@ -50,12 +50,13 @@
     <a href="../leaderboard.html?gameId=rattletrap-express">Leaderboard ↗</a>
   </footer>
   <dialog id="map">
-    <small>The camp train · 20 stages</small><h2>Rustbucket Junction</h2>
+    <small>The camp train · 20 stages</small><h2>Route map</h2>
     <p>Catch the runaway train before the campers wake up. Each finish earns 600, a toy adds 250 and three hits without stopping add 150.</p>
     <canvas id="passengers" width="640" height="230" hidden></canvas>
+    <p id="move" hidden>Wall kick unlocked! Jump from the teal strip in 03 to take the roof.</p>
     <div id="routes"></div>
     <p>Hold Roll for speed. Release to brake. Tap Roll in the air to dive. Use ← → or A/D to run, Space to jump and Shift to roll. R restarts and P pauses.</p>
-    <p>Four stages playable. Pickaxe Mesa and the rest of the line are in development.</p>
+    <p><span id="available"></span> stages playable. The rest of the line are in development.</p>
     <button class="close">Close</button>
   </dialog>
   <dialog id="board"><small>Rattletrap Express</small><h2>Tour score</h2>

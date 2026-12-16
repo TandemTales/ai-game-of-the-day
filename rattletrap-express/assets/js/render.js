@@ -6,7 +6,39 @@
     const particles=[];
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     let clock=0, rebound=0;
+    // Fold the legs against the wall, then extend them as the shell pushes off.
+    function bank(s){
+      const push=s.braced?0:Math.min(1,Math.max(0,(s.vy+836)/216));
+      const lift=reduced.matches?0:Math.sin(s.time*5)*2;
+      c.save();c.translate(s.x,s.y-26);
+      for(const d of [-1,1]){
+        const y=d*15,x=21+push*18;
+        path([0,1,x-12,y-6,x,y-4,x,y+5,6,12],'#d55c2d',ink,3);
+        oval(x,y,5,11,'#ffb65c',ink,3);
+        oval(x+1,y-3,2,4,cream);
+      }
+      c.rotate(.25+push*.19);
+      oval(-2,lift*.5,21,25,'#be583a',ink,4);
+      for(let j=-1;j<=1;j++){
+        const y=j*13;
+        path([-3,y-8,9,y-7,14,y,7,y+6,-4,y+7],'#ff9e41',ink,2);
+        path([0,y-5,7,y-4,9,y-1],'',cream,2);
+      }
+      // Scarf drops while hanging. The launch pulls it taut behind Pip.
+      path([-10,1,-19,24,-8,43+lift,-16,53+lift,-29,51+lift,-24,43,-30,22,-22,-2],'#ec3732',ink,3);
+      path([-27,35,-15,32,-13,36,-26,39],cream);
+      oval(-14,0,14,10,'#e32d31',ink,3);
+      oval(-4,-25,9,14,'#ffc77d',ink,3);
+      oval(-4,-26,4,8,'#da6747');
+      path([2,-9,-13,-27,-28,-24,-32,-15,-46,-12,-34,-3,-12,0],'#ffce8e',ink,3);
+      oval(-46,-12,5,5,ink);
+      oval(-24,-15,5,7,ink);oval(-26,-17,2,2,'white');
+      path([-31,-8,-27,-6,-23,-8],'',ink,2);
+      oval(-10,10,9,7,'#ffac53',ink,3);
+      c.restore();
+    }
     function pip(s,c,a,stretch=1){
+      if(s.braced || (s.kicking && s.vy < -620)){bank(s);return;}
       const {oval,path}=a;
       c.save();c.translate(s.x,s.y);c.scale(1/stretch,stretch);c.translate(0,-26);
       if(s.rolling){
@@ -81,6 +113,38 @@
     }
     function plush(a,name){
       const {oval,path}=a;
+      if(name==='Spike'){
+        for(const d of [-1,1]){
+          const arm=[10*d,8,21*d,6,23*d,-4+d*5];
+          path(arm,'',ink,15);path(arm,'','#7ac856',9);
+        }
+        oval(0,-3,16,21,'#52ad67',ink,3);
+        oval(-4,-5,10,16,'#91d864');
+        for(const d of [-1,1]){
+          oval(7*d,-9,2,3,ink);oval(10*d,-4,3,2,'#ff945e');
+          oval(9+d*5,-22,5,6,'#ff4f64',ink,2);
+        }
+        oval(9,-25,5,5,'#ffbe44',ink,2);
+        path([-4,-4,0,-1,4,-4],'',ink,2);
+        path([-15,8,15,8,11,24,-11,24],'#eb7934',ink,3);
+        a.box(-17,7,34,7,'#ffd077',2,ink,3);
+        return;
+      }
+      if(name==='Coal'){
+        for(const d of [-1,1]){
+          path([7*d,3,21*d,-6,34*d,-5,30*d,3,32*d,12,23*d,10,19*d,17,8*d,12],'#8755ae',ink,3);
+          path([4*d,-16,19*d,-29,18*d,-5],'#fe9a9c',ink,3);
+        }
+        oval(0,11,12,14,'#7253a2',ink,3);
+        oval(0,-6,18,14,'#635792',ink,3);
+        for(const d of [-1,1]){
+          oval(8*d,-8,5,6,cream);oval(8*d,-7,3,4,ink);
+          path([2*d,0,8*d,-1,6*d,5],cream);
+        }
+        oval(0,-3,4,3,'#ff8e74',ink,2);
+        path([-8,12,9,19,9,11,-8,20],'#ffa230',ink,2);
+        return;
+      }
       const chick=name==='Peep', scout=name==='Scout';
       const fur=chick?'#ffcd35':scout?'#91a6b4':name==='Teddy'?'#ee9137':'#f2ce94';
       if(chick)path([-6,-17,-11,-28,0,-24,8,-31,6,-17],fur,ink);
@@ -181,6 +245,10 @@
     function burst(e){
       if(reduced.matches)return;
       const floor=e.kind==='floor', spring=e.kind==='spring';
+      if(e.kind==='kick'){
+        particles.push({kick:true,x:e.x,y:e.y,life:.32});
+        return;
+      }
       if(spring){
         rebound=.32;
         particles.push({shock:true,x:e.x,y:e.y,life:.28});
@@ -228,12 +296,31 @@
       path([-57,-3,-35,-12,-44,-34,-17,-19,-8,-53,9,-22,40,-41,31,-14,59,-4],cream);
       path([-29,-4,-21,-18,-8,-11,0,-31,7,-10,29,-21,22,-4],'#ffb939');
     }
+    function ricochet(p){
+      const k=1-p.life/.32;
+      c.translate(p.x,p.y);
+      // One hot edge on the wall. Fragments fan out into open space.
+      const flash=c.createRadialGradient(0,0,0,0,0,90);
+      flash.addColorStop(0,'#ffffcf');flash.addColorStop(.45,'#5effe880');
+      flash.addColorStop(1,'#57ffe400');
+      c.globalAlpha*=(1-k);
+      oval(0,0,90,90,flash);
+      const w=1-k;
+      path([0,-66*w,-13*w,-25*w,-66*w,-39*w,-21*w,-3*w,-51*w,6*w,-18*w,12*w,0,41*w],cream);
+      for(let i=0;i<9;i++){
+        c.save();c.rotate(i*.33-1.27);
+        c.translate(-18-k*(i%2?120:72),0);
+        path([-8,0,7,-4,22,0,6,4],i%2?'#ffbc35':'#a3fff0',ink,2);
+        c.restore();
+      }
+    }
     function spray(elapsed,t){
       for(let i=particles.length-1;i>=0;i--){
         const p=particles[i];p.life-=elapsed;
         if(p.life<=0){particles.splice(i,1);continue;}
         c.save();c.globalAlpha=Math.min(1,p.life/.16);
         if(p.shock)recoil(p,t);
+        else if(p.kick)ricochet(p);
         else if(p.halo){
           const r=99-p.life*270;
           oval(p.x,p.y,r,r*.38,'#ffcc4d25',cream,p.life*32);
@@ -263,6 +350,47 @@
       }
       c.restore();
     }
+    function oreWheel(s,wheel){
+      const x=s.wheelX,r=wheel.radius;
+      c.save();c.translate(x,wheel.y);
+      c.scale(r/104,r/104);
+      oval(-8,104,86,6,'#230d2ab0');
+      const steel=c.createLinearGradient(-35,-94,35,98);
+      for(const [at,color] of [[0,'#ffdc97'],[.2,'#c86835'],[.37,'#8f3737'],[.86,'#60253a'],[1,'#f79542']])
+        steel.addColorStop(at,color);
+      oval(0,0,102,102,steel,ink,5);
+      oval(0,0,90,90,'#4c3c54',ink,5);
+      // Track rotation by distance travelled, including through pauses.
+      c.save();c.rotate(x/r);
+      for(let i=0;i<8;i++){
+        c.rotate(Math.PI/4);
+        path([-27,-77,-12,-88,14,-85,28,-78,10,-29,-12,-26],i%2?'#664a68':'#37324e',ink,3);
+        path([-25,-73,-12,-84,14,-82,5,-69],'#9a7992');
+        path([5,-69,14,-82,24,-76,10,-36],'#38243c');
+        path([-13,-69,-5,-76,2,-71,-3,-52],'#f09c43');
+        path([-13,-69,-5,-76,-3,-66],'#ffea84');
+        path([-36,-81,-21,-87,-5,-27,-20,-24],'#b95430',ink,4);
+        path([-36,-81,-30,-83,-15,-34],'#ffb850');
+        oval(0,-96,4,4,'#ffd584',ink,2);
+      }
+      oval(0,0,39,39,'#c44a28',ink,5);oval(0,0,30,30,'#ffab3a',ink,4);
+      path([0,-22,19,-11,19,11,0,22,-19,11,-19,-11],'#594764',ink,3);
+      path([-18,-10,0,-21,19,-10,11,-5,-9,-3],'#ac8d8b');
+      oval(0,0,8,8,ink);
+      c.restore();
+      c.beginPath();c.arc(0,0,99,-2.6,-1.25);c.lineWidth=4;c.strokeStyle=cream;c.stroke();
+      if(!reduced.matches){
+        const hot=c.createRadialGradient(3,100,0,3,100,68);
+        hot.addColorStop(0,'#fff892');hot.addColorStop(1,'#ff512500');
+        oval(3,100,70,38,hot);
+        for(let i=0;i<11;i++){
+          const age=(Math.abs(x)/168+i*.38)%1;
+          const dx=-age*(88+i*6), y=101-4*age*(1-age)*(10+i%4*12);
+          path([dx,y,dx+29,y+2,dx+20,y+5],i%2?'#ff9624':cream);
+        }
+      }
+      c.restore();
+    }
     function draw(s,elapsed){
       const w=Math.round(540*canvas.clientWidth/canvas.clientHeight);
       if(!Number.isFinite(w)||!w)return;
@@ -277,12 +405,26 @@
       const lead=s.index ? 0 : Math.min(1,Math.max(0,(s.x-1920)/460));
       const ahead=Math.max(0,Math.min(w*.14,558-w*.72))*lead;
       const rightEdge=t.end+(s.index===3?270:85); // keep the coupling visible
-      const view=Math.max(0,Math.min(s.x-w*.28+ahead,rightEdge-w));
+      let camera=s.x-w*.28+ahead;
+      if(s.index===4){
+        // Keep the targeted wall and its landing together until the rebound ends.
+        for(const f of t.faces){
+          if(s.x>f.x || (!s.kicking && s.y<=f.top))continue;
+          const near=Math.max(0,1-(f.x-s.x)/(s.kicking?155:370));
+          camera-=Math.max(0,320-w*.28)*near*near*(3-2*near);
+        }
+        const [takeoff]=t.strips[0];
+        const approach=Math.max(0,1-Math.abs(s.x-takeoff)/330);
+        camera+=Math.max(0,Math.min(w*.14,505-w*.72))*approach;
+      }
+      if(t.wheel)camera-=Math.max(0,Math.min(w*.105,285-w*.28));
+      const view=Math.max(0,Math.min(camera,rightEdge-w));
       a.world(s,clock,view,w);
       c.save(); c.translate(-view,0);
+      if(t.wheel && Number.isFinite(s.wheelX))oreWheel(s,t.wheel);
       if(!s.toy)toy(t);
       if(s.ground!==-1)oval(s.x,s.y+2,31,5,'#371c3688');
-      if(s.rolling && s.ground!==-1 && !reduced.matches){
+      if(s.rolling && !s.braced && s.ground!==-1 && !reduced.matches){
         for(let i=0;i<6;i++){
           const n=(clock*2+i/6)%1;
           c.globalAlpha=.85*(1-n);

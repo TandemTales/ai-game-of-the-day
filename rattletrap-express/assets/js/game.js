@@ -4,7 +4,7 @@
   let raw;
   try { raw=JSON.parse(localStorage.getItem(key)); } catch (_) {}
   const book=R.journal(raw), render=R.renderer($('scene'));
-  let s=R.start(book.index,book.checkpoint), paused=false, sound=false, modal=false;
+  let s=R.start(book.index,book.checkpoint,book.kickUnlocked), paused=false, sound=false, modal=false;
   let last=0, carry=0, toast=0;
   const keyboard=new Set(), pointers=new Map(), taps=new Set();
   const buttons=[...document.querySelectorAll('[data-key]')];
@@ -36,6 +36,8 @@
   function cue(){
     if(s.done)return 'Stage clear  ★  '+R.points(s)+' points';
     if(paused)return 'Paused';
+    if(s.braced)return 'Tap Jump to kick off the wall ↖';
+    if(s.kicking)return 'Hold Roll to run right on landing →';
     if(s.index===0){
       if(s.ground===3)return s.x<2970?'Lower path · Run right to the train':'Jump up onto the carriage!';
       if(!s.hits[0])return 'Hold ROLL to smash the station wall →';
@@ -56,6 +58,9 @@
         if(s.x>=470)return 'Jump from green!';
         return 'Roll to green · Jump, then tap Roll ↓';
       }
+      if(s.ground===2)return 'Roll off the roof for Peep →';
+      const face=R.tracks[2].faces[0];
+      if(s.kickUnlocked && s.ground===1 && s.x>=face.x-face.before && s.x<=face.x+face.after)return 'Jump for the roof shortcut ↖';
       if(s.x<1660)return 'Hold Roll through the crate →';
       return s.ground===1?'Jump now!':'Catch the train →';
     }
@@ -72,6 +77,13 @@
         return s.x<760?'Wait for drum 1…':'Roll now! Dive for Scout ↓';
       }
       return s.hits[2]?'Reach the lever to free the cart →':'Hold Roll to climb the drums →';
+    }
+    if(s.index===4){
+      if(s.ground===0)return 'Hold Roll to reach the striped wall →';
+      if(s.ground===3)return s.x>=1900?'Jump now!':'Roll to green for Spike →';
+      if(s.ground===2)return s.x>=1540?'Jump now!':'Roll to green · Jump to the wall →';
+      if(s.ground===1||s.x<1160)return 'Roll down to the crate →';
+      return s.x<1960?'Keep rolling to grab the wall →':'Land on the train →';
     }
     if(s.ground===4){
       const distance=s.x-R.left(R.tracks[1].platforms[4],s.time)-280;
@@ -90,6 +102,7 @@
   }
   function hud(){
     const t=R.tracks[s.index];
+    label('region',t.region);
     label('num',String(s.index+1).padStart(2,'0'));label('title',t.name);
     label('chain',s.chain+'/3');label('toy',s.toy?'1/1':'0/1');
     label('score',R.total(book));label('count',book.cards.filter(c=>c.best).length+'/20');
@@ -103,7 +116,7 @@
   function start(i){
     if(!R.tracks[i] || (i && !book.cards[i-1].best))return;
     book.index=i;book.checkpoint=false;
-    s=R.start(i);render.clear();resetKeys();toast=0;carry=0;paused=false;last=0;
+    s=R.start(i,false,book.kickUnlocked);render.clear();resetKeys();toast=0;carry=0;paused=false;last=0;
     $('overlay').hidden=true;$('callout').hidden=true;
     save();hud();render.draw(s,0);
   }
@@ -120,10 +133,10 @@
     $('overlay').hidden=!(paused||s.done);
     if($('overlay').hidden)return;
     const next=s.index+1<R.tracks.length;
-    label('stamp',paused?'Rustbucket Junction':R.points(s)+' points · Best '+book.cards[s.index].best);
-    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!'];
+    label('stamp',paused?R.tracks[s.index].region:R.points(s)+' points · Best '+book.cards[s.index].best);
+    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!'];
     const hints=['Jump the baggage cars next.','Next up, dive through the hay.','Climb the drums next.',
-      rescues()+'/4 toys home. Pickaxe Mesa in development.'];
+      rescues()+'/4 toys home. Wall kick unlocked!', 'Try the roof shortcut in 03.'];
     if(!paused && s.index===3)portrait('reunion');
     else $('reunion').hidden=true;
     label('result',paused?'Taking a breather':titles[s.index]);
@@ -140,7 +153,7 @@
   }
   function event(e){
     R.note(e);
-    if(['wall','crate','drum','floor','spring','toy','land','finish'].includes(e.kind))render.burst(e);
+    if(['wall','crate','drum','floor','spring','toy','land','finish','kick'].includes(e.kind))render.burst(e);
     if(e.kind==='toy')message(R.tracks[s.index].toy+' found!');
     if(e.kind==='save'){book.checkpoint=true;save();}
     if(e.kind==='fall'){render.clear();message(s.checkpoint?'Checkpoint · Try again!':'Jump at the edge!');}
@@ -210,7 +223,14 @@
   function open(id){resetKeys();modal=true;$(id).showModal();}
   $('route').onclick=()=>{
     $('routes').replaceChildren();
+    $('move').hidden=!book.kickUnlocked;
+    label('available',R.tracks.length);
     R.tracks.forEach((t,i)=>{
+      if(t.region!==R.tracks[i-1]?.region){
+        const heading=document.createElement('h3');
+        heading.textContent=t.region;
+        $('routes').appendChild(heading);
+      }
       const b=document.createElement('button'), card=book.cards[i];
       b.disabled=i>0&&!book.cards[i-1].best;
       b.textContent=(i+1)+' · '+t.name+(b.disabled?' · Locked':card.best?' · '+card.best:'')+

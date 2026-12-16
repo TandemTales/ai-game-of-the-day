@@ -41,10 +41,12 @@
     },
     {
       name:'Hayloft dive', region:'Rustbucket Junction', toy:'Peep',
+      faces:[{x:1620,top:255,bottom:452,optional:true,before:85,after:35}],
       start:110, end:2370, pickup:[1885,260], checkpoint:[1220,452,1],
       platforms:[
         {kind:'loft', x:-80, w:1480, y:245},
         {kind:'rail', x:500, w:1290, y:452},
+        {kind:'roof', x:1410, w:550, y:255},
         {kind:'train', x:1980, w:470, y:360, swing:38, rate:1.9}
       ],
       impacts:[
@@ -63,6 +65,24 @@
         {kind:'cart', x:1920, w:405, y:210, swing:38, rate:2, lever:155}
       ],
       impacts:[2,3,4].map(on=>({kind:'spring',on,offset:106,h:10}))
+    },
+    {
+      name:'Washout wall', region:'Pickaxe Mesa', toy:'Spike',
+      start:110, end:2650, pickup:[2165,77], checkpoint:[1160,450,2],
+      faces:[{x:690,top:260,bottom:450},{x:1960,top:260,bottom:480}],
+      strips:[[1540,450,100],[1900,260,110]],
+      platforms:[
+        {kind:'bank',x:-80,w:800,y:450},
+        {kind:'shelf',x:415,w:495,y:260},
+        {kind:'bank',x:800,w:850,y:450},
+        {kind:'shelf',x:1685,w:355,y:260},
+        {kind:'train',x:2300,w:440,y:300,swing:28,rate:1.4}
+      ],
+      impacts:[
+        {kind:'kick',on:0,offset:770},
+        {kind:'crate',on:2,offset:530,h:64},
+        {kind:'kick',on:3,offset:275}
+      ]
     }
   ];
   R.left = (p, time) => p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);

@@ -83,6 +83,24 @@
         {kind:'crate',on:2,offset:530,h:64},
         {kind:'kick',on:3,offset:275}
       ]
+    },
+    {
+      name:'Ore rush', region:'Pickaxe Mesa', toy:'Coal',
+      start:110, end:3340, pickup:[815,266], checkpoint:[1330,444,2],
+      wheel:{radius:104,y:340,speed:465},
+      strips:[[400,444,125],[775,444,65],[1870,444,135],[2610,444,80]],
+      platforms:[
+        {kind:'rail',x:-80,w:930,y:444},
+        {kind:'shelf',x:670,w:315,y:302},
+        {kind:'rail',x:1040,w:980,y:444},
+        {kind:'rail',x:2220,w:480,y:444},
+        {kind:'train',x:2930,w:480,y:365,swing:32,rate:2.1}
+      ],
+      impacts:[
+        {kind:'crate',on:0,offset:380,h:60},
+        {kind:'crate',on:2,offset:535,h:60},
+        {kind:'crate',on:3,offset:210,h:60}
+      ]
     }
   ];
   R.left = (p, time) => p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);

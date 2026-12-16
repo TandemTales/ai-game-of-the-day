@@ -98,12 +98,12 @@
       }
       // Working derricks. The drum pays out cable on the same cycle as the bucket.
       const offset=view*.42, steel='#875058';
-      for(let j=Math.floor(offset/738)-1;j<=(w+offset)/738;j++){
+      for(let j=Math.floor(offset/825)-1;j<=(w+offset+300)/825;j++){
         const lift=126+72*Math.sin(time*.7+j);
-        const head=j*738+177-offset;
-        c.save();c.translate(head,78+mod(37*j,69));
-        if(j%2)c.scale(-.74,.87);
-        else c.scale(.83,1);
+        const head=j*825+61-offset;
+        c.save();c.translate(head,52+mod(37*j,69));
+        if(j%2){c.scale(.67,.94);c.globalAlpha=.54;}
+        else c.scale(.77,1);
         for(const d of [-1,1])path([d*81,390,d*26,67,d*13,-20,0,61],'',steel,12);
         for(let n=0;n<5;n++){
           const a=26+n*9,y=67+n*65;
@@ -113,6 +113,8 @@
           // Lifting house and sloping conveyor in the far cut.
           path([-55,63,-412,214,-422,236,42,61],'',steel,6);
           for(let i=0;i<10;i++)path([-50-i*35,66+i*15,-71-i*35,93+i*15],'',steel,5);
+          path([-408,220,-442,346,-373,293,-433,280,-371,345,-393,220],'',steel,10);
+          box(-433,201,61,32,steel,4);
           box(-62,6,128,64,steel,4);path([-78,9,0,-29,78,9],steel);
           for(let a=-51;a<=37;a+=22)box(a,21,15,26,'#fbb879');
           box(29,-34,21,50,steel);box(26,-36,27,9,steel,3);
@@ -134,10 +136,10 @@
         c.restore();
       }
       const mist=c.createLinearGradient(0,60,0,422);
-      mist.addColorStop(0,'#fecea212');mist.addColorStop(1,'#ffdaadbb');
+      mist.addColorStop(0,'#fecea217');mist.addColorStop(.62,'#ffdaa88e');mist.addColorStop(1,'#ffdaadbb');
       box(0,60,w,380,mist);
       box(0,410,w,130,'#a45356');
-      for(let k=Math.floor(view*.58/210);k<=(w+view*.58)/210;k++){
+      for(let k=Math.floor(view*.58/210)-1;k<=(w+view*.58)/210;k++){
         const a=k*210-view*.58, y=349+28*Math.sin(k*5), b=a+76+mod(31*k,50);
         path([a-10,427,a+24,y,b,y+9,b+12,y+39,a+175,y+43,a+218,433],'#ac5650');
         path([a+25,y,b,y+9,b-4,y+15,a+22,y+9],'#ffb064');
@@ -147,8 +149,9 @@
       const river=c.createLinearGradient(0,478,0,540);
       river.addColorStop(0,'#6ec8bc');river.addColorStop(1,'#12486d');
       box(0,478,w,62,river);
-      for(let i=0;i<w+720;i+=61){
-        const x=i-mod(view+time*90,610),y=481+mod(i*43,51)+3*Math.sin(time*4+i);
+      const current=view+time*90;
+      for(let i=Math.floor(current/61)-2;i<=(w+current)/61;i++){
+        const x=i*61-current,y=481+mod(i*43,51)+3*Math.sin(time*4+i);
         path([x,y+8,x+43,y,x+114,y+3,x+71,y+5,x+36,y+4],i%2?'#98ead38a':'#207c9080');
         box(x+33,y-1,10+mod(37*i,42),3,'#fff8cc96',2);
       }

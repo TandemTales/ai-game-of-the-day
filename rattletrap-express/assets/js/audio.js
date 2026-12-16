@@ -29,6 +29,7 @@
     }else if(kind==='finish'||kind==='toy'){
       [523,659,784,1047].slice(0,kind==='toy'?2:4).forEach((n,i)=>tone(n,n,.35,.42,'triangle',i*.09));
     }else if(kind==='jump'||kind==='launch')tone(230,615,.24,.32);
+    else if(kind==='caught')tone(118,28,.44,.38,'sawtooth');
     else if(kind==='fall')tone(290,82,.36,.32);
     else if(kind==='land'||kind==='dive')tone(102,43,.14,.31);
   };
@@ -38,6 +39,7 @@
     if(timer<=0){
       timer=.27-Math.min(.09,Math.abs(s.vx)*.00015);
       const f=[110,165,110,185,110,196,165,147][beat++%8];
+      if(s.wheelSpeed)tone(68,36,.17,.18,'sawtooth',.06);
       tone(f,f,.19,.24);tone(85,41,.08,.18,'square');
     }
   };

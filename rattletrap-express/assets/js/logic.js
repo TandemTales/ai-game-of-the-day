@@ -25,6 +25,7 @@
     return { index, x,y,ground,checkpoint,time:0,vx:0,vy:0,angle:0,face:1,
       rolling:false,dive:false,jumpHeld:false,rollHeld:false,buffer:0,grace:0,
       kickUnlocked:kickUnlocked||index>=4,braced:false,kicking:false,
+      wheelX:track.wheel?x-160:null,wheelSpeed:0,
       hits:track.impacts.map(item=>checkpoint && R.propX(track,item,0)<x),
       chain:0,toy:false,done:false,events:[],falls:0 };
   };
@@ -195,11 +196,19 @@
     if (!s.checkpoint && s.ground===t.checkpoint[2] && s.x>=t.checkpoint[0]) {
       s.checkpoint=true; emit(s,'save');
     }
-    if (s.y>590) {
+    // Wait for the player to move after a restart. The wheel runs on a
+    // separate guide through the gaps. Losing the race above it also counts.
+    if(t.wheel){
+      if(s.vx || s.wheelSpeed)s.wheelSpeed=Math.min(t.wheel.speed,s.wheelSpeed+800*dt);
+      s.wheelX+=dt*s.wheelSpeed;
+    }
+    const caught=t.wheel && (s.wheelX>=s.x ||
+      Math.hypot(s.x-s.wheelX,s.y-25-t.wheel.y)<t.wheel.radius+24);
+    if (s.y>590 || caught) {
       const fresh=R.start(s.index,s.checkpoint,s.kickUnlocked);
       fresh.falls=s.falls+1;
       Object.assign(s,fresh);
-      emit(s,'fall');
+      emit(s,caught?'caught':'fall');
       return;
     }
     if (s.ground===plats.length-1) {

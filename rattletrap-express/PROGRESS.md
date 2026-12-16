@@ -63,3 +63,9 @@ Clearing Junction unlocks wall kicks on new and older saves. The first wall wait
 ### Washout review pass
 
 Added visible rail supports, quarry machinery, foam and surface movement. Lifted the scarf above the landing and used the kick path to draw a tapered wake with reflected color. Both visual reviews remain open pending another comparison.
+
+### Pickaxe Mesa · 06/20 playable
+
+The wheel accelerates from rest at the first move, pursues along an axle guide across gaps and resets with the safe checkpoint. First green takes the shelf for Coal. A later jump clears the low gap. The routes merge for two more jumps and a moving train. Keep Roll held in flight. The high route earns 1,000 and the lower run can retain all three impacts for 750. Corrected a misleading jump cue on approach to Coal.
+
+23 focused tests pass including both forks, misses, a wheel catch, saved unlock and score. The controlled six-size tour reached 6,000, reloaded, took the roof back in 03 and checked local ranking. 05 rounds two and three win directional clarity, but both still lose to Cannon Canyon in materials and particle depth after the bucket, mill and spark adjustments. 06 first comparison loses environment and effects to [Crumble Cavern](https://www.mariowiki.com/File:CrumbleCavern.png) and [Sawmill Thrill](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg). Repeated lamps and the wheel throwing sparks above gaps need another pass.

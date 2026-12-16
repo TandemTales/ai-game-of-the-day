@@ -85,6 +85,17 @@
       if(s.ground===1||s.x<1160)return 'Roll down to the crate →';
       return s.x<1960?'Keep rolling to grab the wall →':'Land on the train →';
     }
+    if(s.index===5){
+      if(s.ground===0){
+        if(s.x<400)return 'Hold Roll! First green goes high →';
+        if(s.x<=525)return 'Jump now for Coal ↗';
+        return s.x<775?'Low road · Jump at green →':'Jump now!';
+      }
+      if(s.ground===1)return 'Hold Roll off the shelf →';
+      if(s.ground<0)return s.x>2700?'Land on the train →':'Keep rolling →';
+      if((s.ground===2 && s.x>=1870) || (s.ground===3 && s.x>=2610))return 'Jump now!';
+      return 'Outrun the wheel · Jump at green →';
+    }
     if(s.ground===4){
       const distance=s.x-R.left(R.tracks[1].platforms[4],s.time)-280;
       if(!s.rolling && Math.abs(s.vx)<45)return distance>0?'Walk left to the mail sack ←':'Walk right to the mail sack →';
@@ -134,9 +145,9 @@
     if($('overlay').hidden)return;
     const next=s.index+1<R.tracks.length;
     label('stamp',paused?R.tracks[s.index].region:R.points(s)+' points · Best '+book.cards[s.index].best);
-    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!'];
+    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!','Outran the wheel!'];
     const hints=['Jump the baggage cars next.','Next up, dive through the hay.','Climb the drums next.',
-      rescues()+'/4 toys home. Wall kick unlocked!', 'Try the roof shortcut in 03.'];
+      rescues()+'/4 toys home. Wall kick unlocked!', 'Race the ore wheel next.', 'Try the roof shortcut in 03.'];
     if(!paused && s.index===3)portrait('reunion');
     else $('reunion').hidden=true;
     label('result',paused?'Taking a breather':titles[s.index]);
@@ -156,6 +167,7 @@
     if(['wall','crate','drum','floor','spring','toy','land','finish','kick'].includes(e.kind))render.burst(e);
     if(e.kind==='toy')message(R.tracks[s.index].toy+' found!');
     if(e.kind==='save'){book.checkpoint=true;save();}
+    if(e.kind==='caught'){render.clear();message('Caught! Hold Roll to race again');}
     if(e.kind==='fall'){render.clear();message(s.checkpoint?'Checkpoint · Try again!':'Jump at the edge!');}
     if(e.kind==='finish'){R.file(book,s);save();resetKeys();overlay();}
   }

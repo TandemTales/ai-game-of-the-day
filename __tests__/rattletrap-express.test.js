@@ -208,3 +208,50 @@ test('a four-stage journal opens the hayloft roof while retaining the original g
     expect(R.points(s)).toBe(1000);
   }
 });
+
+const chase=(fork=445,pit=1910,train=2650)=>s=>({roll:true,
+  jump:[fork,pit,train].some(x=>s.x>=x&&s.x<x+22)});
+test('split tunnel offers a high rescue and a low sprint, both earning the three hits',()=>{
+  for(const fork of [400,525,775,840]){
+    for(const pit of [1870,2005]){
+      for(const train of [2610,2690]){
+        const r=play(5,chase(fork,pit,train));
+        expect(R.points(r.s)).toBe(fork<600?1000:750);
+        expect(r.s.chain).toBe(3);
+        expect(r.s.falls).toBe(0);
+      }
+    }
+  }
+  expect(play(5,chase())).toEqual(play(5,chase()));
+});
+test('the wheel waits on spawn, catches a slowing rider and resets behind the checkpoint',()=>{
+  const s=R.start(5);
+  for(let i=0;i<900;i++)R.step(s,{});
+  expect(s.wheelSpeed).toBe(0);
+  const before=play(5,()=>({right:true}),false,240);
+  expect(before.events).toContain('caught');
+  expect(before.s.checkpoint).toBe(false);
+  const after=play(5,s=>s.x<1400?chase()(s):{},false,394);
+  expect(after.events).toContain('caught');
+  expect(after.s.checkpoint).toBe(true);
+  expect(after.s.toy).toBe(false);
+  expect(after.s.chain).toBe(0);
+  expect(after.s.wheelSpeed).toBe(0);
+  expect(after.s.wheelX).toBeLessThan(after.s.x);
+  expect(play(5,()=>({roll:true}),false,320).events).toContain('fall');
+  const retry=play(5,chase(),true);
+  expect(R.points(retry.s)).toBe(600);
+  expect(retry.s.falls).toBe(0);
+});
+test('Junction to Mesa to replay keeps six independent scores and the wall kick',()=>{
+  const book=R.journal({cards:Array(4).fill({best:1000}),index:4});
+  R.file(book,play(4,washout()).s);
+  book.index=5;
+  R.file(book,play(5,chase()).s);
+  R.file(book,play(5,chase(810)).s);
+  book.index=0;
+  const restored=R.journal(JSON.parse(JSON.stringify(book)));
+  expect(restored.kickUnlocked).toBe(true);
+  expect(R.total(restored)).toBe(6000);
+  expect(restored.cards[5].toy).toBe(true);
+});

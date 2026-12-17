@@ -64,6 +64,13 @@
           path([-9,-20,-2,-23,6,-21],'',cream,2);
         }
         c.restore();
+        if((s.index===7 && s.hits[2]) || (s.index===6 && s.x>1870)){
+          const light=s.index===7?'#ffe897':'#ffc95a';
+          const sky=c.createLinearGradient(0,-29,-5,-6);
+          sky.addColorStop(0,light);sky.addColorStop(1,light+'00');
+          oval(0,0,27,27,sky);
+          c.beginPath();c.arc(0,0,27,-2.76,-1.16);c.strokeStyle=cream;c.lineWidth=3;c.stroke();
+        }
         if(Number.isFinite(s.wheelX)){
           const distance=Math.hypot(s.x-s.wheelX,s.y-26-R.tracks[s.index].wheel.y);
           c.save();c.globalAlpha=Math.max(0,Math.min(1,(290-distance)/120));
@@ -331,12 +338,12 @@
         if(!roof)rebound=.32;
         particles.push({flare:e.kind,x:e.x,y:e.y,life:.36});
         if(roof){
-          // Break outward from the point where the shell punched through.
-          for(let i=0;i<21;i++){
-            const side=i%2?-1:1, k=i*2.4;
-            particles.push({x:e.x+side*(18+38*Math.abs(Math.cos(k))),y:e.y,
-              vx:side*(125+180*Math.abs(Math.sin(k))),vy:-245-237*Math.abs(Math.cos(k)),
-              life:.62+i%5*.07,angle:k,plank:i<3?side:0,floor:true,
+          // The leading fragments must outrun Pip so his silhouette stays clear.
+          for(let i=0;i<17;i++){
+            const right=i%3===1, side=right?1:-1, k=i*2.4;
+            particles.push({x:e.x+side*(60+22*Math.abs(Math.cos(k))),y:e.y,
+              vx:right?490+Math.sin(k)*73:-125+142*Math.cos(k),vy:-90-428*Math.abs(Math.cos(k)),
+              life:.44+i%5*.07,angle:k,plank:i<2?side:0,floor:true,spin:side*(3+i%5),
               color:i%3?'#ffbb39':cream});
           }
         }
@@ -433,9 +440,22 @@
       oval(0,0,112,112,glow);
       c.restore();
       // Metal throws short, hot sparks. The ramp sweeps them backwards.
+      if(roof||launch){
+        for(let i=0;i<12;i++){
+          const u=i/12, radius=(13+8*Math.cos(4*i))*(1+.45*k);
+          const x=launch?-93*u+k*28:Math.sin(i*7)*k*79;
+          const y=launch?-8+72*u-k*(44+27*Math.sin(i*4)):-k*(123*u+22);
+          oval(x,y,radius,radius,'#9b55354c');
+          oval(x,y-4,radius*.94,radius*.9,'#ffedbba6');
+          oval(x+radius*.25,y-8,radius*.68,radius*.63,'#fffaed9b');
+          for(let j=0;j<3;j++){
+            oval(x+28*Math.sin(i+j*5),y+21*Math.cos(2*i+j*7),1+j,1+j,cream);
+          }
+        }
+      }
       const n=roof?5:12;
       for(let i=0;i<n;i++){
-        const angle=launch?.24+i*.075:.26+(i+.27*Math.sin(i*7))*2.62/(n-1);
+        const angle=launch ? -.1+i*.094 : .26+(i+.27*Math.sin(i*7))*2.62/(n-1);
         const reach=22+k*(80+Math.cos(i*4)*52),length=(1-k)*(17+8*Math.sin(i*5));
         c.save();c.translate(-reach*Math.cos(angle),-reach*Math.sin(angle)+k*k*24);
         c.rotate(angle-.37*k);
@@ -457,7 +477,7 @@
           const r=99-p.life*270;
           oval(p.x,p.y,r,r*.38,'#ffcc4d25',cream,p.life*32);
         } else {
-          p.x+=p.vx*elapsed;p.y+=p.vy*elapsed;p.vy+=970*elapsed;p.angle+=elapsed*6;
+          p.x+=p.vx*elapsed;p.y+=p.vy*elapsed;p.vy+=970*elapsed;p.angle+=elapsed*(p.spin||6);
           c.translate(p.x,p.y);c.scale(p.plank||1,1);c.rotate(p.angle);
           if(p.plank){
             path([-35,-9,31,-9,31,9,-34,9,-17,3,-27,0,-13,-3],'#cf7330',ink,3);
@@ -604,7 +624,22 @@
         ? R.surface(support,s.x,s)-R.surface(support,s.x-1,s) : 0;
       if(support){
         c.save();c.translate(s.x,s.y);c.rotate(Math.atan(slope));
+        if(['skip','ramp','bucket'].includes(support.kind)){
+          const glow=c.createRadialGradient(0,0,0,0,0,72);
+          glow.addColorStop(0,support.kind==='bucket'?'#acfaff':'#ffed94');
+          glow.addColorStop(1,'#ffc72100');
+          c.save();c.scale(1,.31);oval(0,0,72,72,glow);c.restore();
+          oval(-4,4,34,8,'#321a3d73');
+        }
         oval(0,2,31,5,'#371c3688');c.restore();
+      }else if(s.index===6 && s.hits[1]){
+        const ramp=t.platforms.find(p=>p.kind==='ramp');
+        const edge=ramp.x+ramp.w, dx=s.x-edge;
+        if(dx>0 && dx<130){
+          c.save();c.translate(edge,R.surface(ramp,edge,s));c.rotate(-.76);
+          c.globalAlpha=1-dx/130;
+          oval(-28,5,28,8,'#2d1839a0');c.restore();
+        }
       }
       if(s.rolling && !s.braced && s.ground!==-1 && !reduced.matches){
         for(let i=0;i<6;i++){

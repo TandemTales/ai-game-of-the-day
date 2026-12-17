@@ -99,3 +99,7 @@ A simulated late jump from the flat rail reached the train without both tips and
 ### Mesa review · environment pass
 
 Separated the two gold landing zones, copper engaged surfaces and green takeoff arrows. Anchored the shaft to the shelf, removed the hinge crossing the rider and added an irregular lit rim after the boards break. First pass at 320 confirms the color change and clear exit. All 30 focused tests passed.
+
+### Mesa review · effects pass
+
+Added reflected light on the shell, a contact shadow, smoke on takeoff and a wider plume of splinters and dust. All 30 focused tests passed. Round two still loses both comparisons. Copper improves the takeoff cue and the shards clear Pip's face. The rock below the exit looks landable, cables cross the launch arc and the smoke needs more variation.

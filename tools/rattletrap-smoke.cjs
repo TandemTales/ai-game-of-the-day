@@ -152,6 +152,18 @@ async function run() {
       await tick(96);await key('roll',false);
       assert.ok(await p.evaluate(()=>rider.done&&RX.points(rider)===1000));
       if(width===390 || width===1440){
+        for(const [stage,steps,save,score] of [[7,[455,1090],1760,600],[8,[495,1050],1470,850]]){
+          await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
+          await key('roll',true);
+          for(const x of steps){await until(x);await jump();}
+          await until(save+10);await key('roll',false);await load();
+          assert.ok(await p.evaluate(x=>rider.checkpoint && rider.x===x && rider.chain===0,save));
+          await key('roll',true);
+          if(stage===8){await until(1760);await jump();}
+          await tick(120);await key('roll',false);
+          assert.equal(await p.evaluate(()=>RX.points(rider)),score);
+          assert.equal(await read('#score'),'8000');
+        }
         await click('#route');await click('#routes button:nth-of-type(6)');await tick(3);
         await key('roll',true);await until(790);await shot('low');await jump();
         await until(1400);await key('roll',false);await tick(55);

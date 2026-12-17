@@ -104,7 +104,7 @@
     },
     {
       name:'Tip the skips', region:'Pickaxe Mesa', toy:'Gizmo',
-      start:110, end:2890, pickup:[1270,175], checkpoint:[1760,426,3],
+      start:110, end:2890, pickup:[1240,170], checkpoint:[1760,426,3],
       strips:[[395,380,135],[1050,380,105]],
       platforms:[
         {kind:'rail',x:-80,w:665,y:380},
@@ -112,7 +112,7 @@
         {kind:'skip',x:1210,w:450,y:365,mark:1,tilt:.27},
         {kind:'ramp',x:1660,w:480,y:426,launch:true,
           points:[[1660,426],[1880,426],[1980,403],[2070,357],[2140,290]]},
-        {kind:'train',x:2450,w:490,y:304,swing:32,rate:1.9}
+        {kind:'train',x:2410,w:530,y:215,swing:32,rate:1.9}
       ],
       impacts:[
         {kind:'tip',on:1,offset:100},

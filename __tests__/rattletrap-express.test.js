@@ -266,6 +266,7 @@ test('either edge of each green strip tips opposite halves, raises the rail and 
     expect(s.falls).toBe(0);
     expect(R.points(s)).toBe(1000);
   }
+  expect(R.points(play(6,green(455,1190)).s)).toBe(750);
   expect(play(6,green(455,1090))).toEqual(play(6,green(455,1090)));
 });
 test('the deck rotates under Pip, without changing a second run or the authored terrain',()=>{
@@ -285,6 +286,10 @@ test('missing either gold half keeps the ramp down. Only two correct landings sa
     expect(s.checkpoint).toBe(false);
     expect(s.tips).toEqual([0,0]);
   }
+  // A jump from the locked rail used to strand Pip on an inactive train.
+  const bypass=play(6,green(580,1100,2135),false,730);
+  expect(bypass.events).toContain('fall');
+  expect(bypass.s.done).toBe(false);
   const retry=play(6,green(),true);
   expect(retry.events).toContain('launch');
   expect(R.points(retry.s)).toBe(600);
@@ -308,6 +313,13 @@ test('missing the bucket or rolling off it never saves a shortcut through the bo
   }
   expect(R.points(play(7,green(1760),true).s)).toBe(850);
   expect(R.points(play(7,green(495,1050,1900)).s)).toBe(750);
+});
+test('jumping uncurled bumps the boards and cannot file a finish',()=>{
+  const {s,events}=play(7,s=>({...green(495,1050)(s),roll:s.x<1050}),false,410);
+  expect(events).toContain('catch');
+  expect(events).not.toContain('skylight');
+  expect(events).toContain('fall');
+  expect(s.checkpoint).toBe(false);
 });
 test('six-stage saves upgrade and both reunion groups survive replay, even with a missed toy',()=>{
   const book=R.journal({cards:Array(6).fill({best:1000}),index:6});

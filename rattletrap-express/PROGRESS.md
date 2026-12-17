@@ -107,3 +107,7 @@ Added reflected light on the shell, a contact shadow, smoke on takeoff and a wid
 ### Flight paths
 
 Raised the cable and empty buckets above Gizmo and the launch, and lowered the fractured rock behind the actual landing. Inspected revised frames at 320, 390, 844, 768 and 1440. The runner now clears both silhouettes. 30 focused checks passed.
+
+### Smoke and splinters
+
+Tapered the ramp plume, varied spark size and depth, moved the forward board up and out. All 30 focused checks passed. Round three environment comparison against both Cannon Canyon stills and Sawmill Thrill favors our route clarity. Cliff and timber detail, repeated silhouettes, shadows and surface lighting still lose overall. No glaring readability blocker in sampled frames.

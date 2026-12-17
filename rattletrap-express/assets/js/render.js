@@ -341,8 +341,9 @@
           // The leading fragments must outrun Pip so his silhouette stays clear.
           for(let i=0;i<17;i++){
             const right=i%3===1, side=right?1:-1, k=i*2.4;
-            particles.push({x:e.x+side*(60+22*Math.abs(Math.cos(k))),y:e.y,
-              vx:right?490+Math.sin(k)*73:-125+142*Math.cos(k),vy:-90-428*Math.abs(Math.cos(k)),
+            particles.push({x:e.x+side*(60+22*Math.abs(Math.cos(k)))+(i===1?53:0),y:e.y,
+              vx:right?510+Math.sin(k)*73:-125+142*Math.cos(k),vy:i===1?-620:-90-428*Math.abs(Math.cos(k)),
+              depth:i===0 ? 1.04 : i===1 ? .81 : .32+.48*Math.abs(Math.sin(i*9)),
               life:.44+i%5*.07,angle:k,plank:i<2?side:0,floor:true,spin:side*(3+i%5),
               color:i%3?'#ffbb39':cream});
           }
@@ -439,12 +440,25 @@
       c.save();c.globalCompositeOperation='screen';
       oval(0,0,112,112,glow);
       c.restore();
-      // Metal throws short, hot sparks. The ramp sweeps them backwards.
-      if(roof||launch){
+      if(launch){
+        // A shaded curl peels off the lip and stretches into sunlit motes.
+        c.save();c.rotate(-.69);
+        for(let i=0;i<20;i++){
+          const u=i/20, f=1-u, x=12-(99+72*k)*u;
+          const y=-6-k*(24+38*u)+Math.sin(i*4.5)*(7+u*20);
+          const r=(12+Math.sin(i*7)*5)*f*f*(1+k);
+          const light=c.createLinearGradient(x,y-r,x,y+r);
+          light.addColorStop(0,'#fffdddce');light.addColorStop(.44,'#ffce8994');
+          light.addColorStop(1,'#87304944');
+          oval(x,y,r*1.55,r,light);
+          oval(x+r*.2,y-r*.68,r*.85,r*.24,'#fff9d79e');
+          path([x-8*f,y-12,x+2*f,y-14,x+6*f,y-12,x,y-11],i%3?cream:'#f99a40');
+        }
+        c.restore();
+      }else if(roof){
         for(let i=0;i<12;i++){
           const u=i/12, radius=(13+8*Math.cos(4*i))*(1+.45*k);
-          const x=launch?-93*u+k*28:Math.sin(i*7)*k*79;
-          const y=launch?-8+72*u-k*(44+27*Math.sin(i*4)):-k*(123*u+22);
+          const x=Math.sin(i*7)*k*79, y=-k*(123*u+22);
           oval(x,y,radius,radius,'#9b55354c');
           oval(x,y-4,radius*.94,radius*.9,'#ffedbba6');
           oval(x+radius*.25,y-8,radius*.68,radius*.63,'#fffaed9b');
@@ -453,11 +467,14 @@
           }
         }
       }
+      // Hot flecks follow the metal impact. Near sparks have a bolder edge.
       const n=roof?5:12;
       for(let i=0;i<n;i++){
         const angle=launch ? -.1+i*.094 : .26+(i+.27*Math.sin(i*7))*2.62/(n-1);
         const reach=22+k*(80+Math.cos(i*4)*52),length=(1-k)*(17+8*Math.sin(i*5));
         c.save();c.translate(-reach*Math.cos(angle),-reach*Math.sin(angle)+k*k*24);
+        const depth=.38+.72*Math.abs(Math.sin(4*i));
+        c.scale(depth,depth);c.globalAlpha*=Math.min(1,depth+.16);
         c.rotate(angle-.37*k);
         path([-length,0,0,-4,length,0,1,4],cool?'#78ffeb':'#ffbf20',ink,1.5);
         path([-length*.8,0,0,-2,length*.55,0,0,2],cream);
@@ -479,6 +496,10 @@
         } else {
           p.x+=p.vx*elapsed;p.y+=p.vy*elapsed;p.vy+=970*elapsed;p.angle+=elapsed*(p.spin||6);
           c.translate(p.x,p.y);c.scale(p.plank||1,1);c.rotate(p.angle);
+          if(p.depth){
+            c.scale(p.depth,p.depth);
+            c.globalAlpha*=Math.min(1,p.depth+.25);
+          }
           if(p.plank){
             path([-35,-9,31,-9,31,9,-34,9,-17,3,-27,0,-13,-3],'#cf7330',ink,3);
             box(-13,-7,42,4,'#ffd37c');oval(23,2,3,3,ink);
@@ -646,7 +667,13 @@
           const n=(clock*2+i/6)%1;
           c.globalAlpha=.85*(1-n);
           const dx=-s.face*(28+n*99);
-          oval(s.x+dx,s.y+dx*slope-5-n*22,6+n*11,5+n*9,cream);
+          if(support.kind==='ramp'){
+            const y=R.surface(support,s.x+dx,s)-8-25*n;
+            const r=11*(1-n)+1;
+            oval(s.x+dx,y,r*1.75,r,'#ffce85');
+            oval(s.x+dx+3,y-3,r*1.45,r*.72,cream);
+            oval(s.x+dx-5,y-12,3,2,cream);
+          }else oval(s.x+dx,s.y+dx*slope-5-n*22,6+n*11,5+n*9,cream);
         }
         c.globalAlpha=1;
       }

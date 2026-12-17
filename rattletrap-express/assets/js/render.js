@@ -139,6 +139,40 @@
     }
     function plush(a,name){
       const {oval,path}=a;
+      if(name==='Gizmo'){
+        const {box}=a;
+        path([0,-15,0,-27],'',ink,4);
+        oval(0,-26,5,5,'#f35345',ink,2);
+        for(const d of [-1,1]){
+          oval(19*d,-8,5,8,'#ec8442',ink,3);
+          oval(10*d,20,8,5,'#35a4bd',ink,3);
+          oval(17*d,9,6,6,'#ffc053',ink,3);
+        }
+        box(-13,0,26,20,'#49bfc4',5,ink);
+        box(-18,-20,36,25,'#87ece5',7,ink);
+        box(-14,-16,28,14,ink,5);
+        for(const d of [-1,1])oval(7*d,-9,3,4,'#ffeb7a');
+        path([-7,9,0,11,7,9,6,14,0,17,-6,14],'#ff6254',ink,2);
+        return;
+      }
+      if(name==='Sunny'){
+        for(const d of [-1,1]){
+          path([0,23,8*d,12,21*d,10,17*d,22,0,25],'#62c04f',ink,3);
+          path([0,22,14*d,16],'','#2b654e',2);
+        }
+        for(let i=0;i<9;i++){
+          const k=i*Math.PI*2/9,x=Math.sin(k)*18,y=-5-Math.cos(k)*18;
+          oval(x,y,9,9,'#ffb426',ink,2.5);
+          oval(x-2,y-2,5,5,'#ffe654');
+        }
+        oval(0,-5,15,15,'#ad482a',ink,3);
+        for(const d of [-1,1]){
+          oval(6*d,-8,2,3,cream);
+          oval(10*d,-3,3,2,'#ff8560');
+        }
+        path([-5,-2,0,1,5,-2],'',cream,2);
+        return;
+      }
       if(name==='Spike'){
         for(const d of [-1,1]){
           const arm=[10*d,8,21*d,6,23*d,-4+d*5];
@@ -201,27 +235,41 @@
       c.restore();
     }
     // Paint the passenger book from saved rescues, including toys found on replay.
-    function reunion(canvas,book){
+    function reunion(canvas,book,first=0){
       const ctx=canvas.getContext('2d'), art=R.art(ctx);
       const {box,oval,path}=art;
+      const mesa=first===4;
       ctx.save();ctx.setTransform(canvas.width/640,0,0,canvas.height/230,0,0);ctx.lineJoin='round';
       const sky=ctx.createLinearGradient(0,0,0,156);
-      sky.addColorStop(0,'#2295ae');sky.addColorStop(1,'#ffda7a');
+      sky.addColorStop(0,mesa?'#bf4661':'#2295ae');sky.addColorStop(1,mesa?'#ffdc6d':'#ffda7a');
       box(0,0,640,230,sky);
-      oval(82,69,52,52,'#ffecad');
-      for(let i=0;i<9;i++)oval(86*i,108,59,32+i%3*20,'#fff0c9');
-      box(0,82,640,148,'#c83e29');
-      box(0,86,640,12,'#863035');
+      if(mesa){
+        oval(312,61,53,53,'#ffef99');
+        path([0,67,0,45,99,33,120,45,135,22,183,22,193,51,271,56,310,68,
+          357,49,428,47,452,15,503,15,510,32,640,20,640,67],'#81334a');
+        path([0,1,207,22,410,27,640,2],'',ink,4);
+        for(const [x,y] of [[63,8],[236,23],[399,27]]){
+          path([x,y,x-17,y+17,x+17,y+17,x,y],'',ink,3);
+          path([x-22,y+15,x+22,y+15,x+16,y+32,x-16,y+32],'#f28e28',ink,3);
+          box(x-20,y+17,40,4,'#ffda60');
+        }
+      }else{
+        oval(82,69,52,52,'#ffecad');
+        for(let i=0;i<9;i++)oval(86*i,108,59,32+i%3*20,'#fff0c9');
+      }
+      box(0,82,640,148,mesa?'#148889':'#c83e29');
+      box(0,86,640,12,mesa?'#15576a':'#863035');
       box(-8,64,656,22,'#34536a',6,ink,5);box(0,65,640,6,cream);
       box(0,190,640,12,'#ffb638');box(0,202,640,28,'#752a38');
       // Four passenger windows. Shut the blind for any missing toy.
       for(let i=0;i<4;i++){
-        const rescued=book.cards[i].toy;
+        const rescued=book.cards[first+i].toy;
         ctx.save();ctx.translate(184+i*88,143);
         box(-37,-41,74,82,rescued?'#ffda74':'#315063',12,ink,4);
         box(-32,-36,64,14,rescued?'#ffa443':'#267785',7);
         if(rescued){
-          ctx.scale(1.23,1.23);plush(art,R.tracks[i].toy);
+          const scale=mesa?1.06:1.23;
+          ctx.scale(scale,scale);plush(art,R.tracks[first+i].toy);
         } else {
           oval(0,0,13,13,'#1c354a');
           path([-7,0,7,0],'','#87a0a7',4);
@@ -247,10 +295,18 @@
       oval(-12,4,10,7,ink);
       path([-23,16,-15,21,-7,21,0,15],'',ink,4);
       ctx.rotate(-.16);
-      path([-39,-29,-60,-62,-2,-80,56,-62,38,-29],'#184968',ink,5);
-      box(-42,-44,84,13,'#ffbc37',4,ink,3);
-      oval(-16,-29,55,8,ink);oval(0,-55,11,11,'#ffca46',ink);
-      oval(3,-57,4,4,cream);
+      if(mesa){
+        oval(0,-49,44,36,'#ffba21',ink,5);
+        box(-61,-46,112,14,'#ffda46',7,ink,4);
+        oval(-15,-60,19,19,'#556578',ink,4);
+        oval(-15,-60,12,12,'#ffffad',ink,3);
+        oval(-18,-64,5,5,'white');
+      }else{
+        path([-39,-29,-60,-62,-2,-80,56,-62,38,-29],'#184968',ink,5);
+        box(-42,-44,84,13,'#ffbc37',4,ink,3);
+        oval(-16,-29,55,8,ink);oval(0,-55,11,11,'#ffca46',ink);
+        oval(3,-57,4,4,cream);
+      }
       ctx.restore();
       for(const sign of [-1,1]){
         const x=564+sign*53;
@@ -263,13 +319,29 @@
       box(0,206,640,24,'#673338');box(0,206,640,8,'#ee9a45',2,ink,4);
       for(let i=0;i<12;i++){
         const x=i*41+4,y=29*Math.sin(i*Math.PI/12);
-        path([x,y,x+41,29*Math.sin((i+1)*Math.PI/12),x+17,y+26],['#ffdc43','#ea4e33','#1a9f97'][i%3],ink,3);
+        if(!mesa)path([x,y,x+41,29*Math.sin((i+1)*Math.PI/12),x+17,y+26],['#ffdc43','#ea4e33','#1a9f97'][i%3],ink,3);
         oval(x+31,222,4,4,'#efae5c',ink,2);
       }
       ctx.restore();
     }
     function burst(e){
       if(reduced.matches)return;
+      if(['tip','catch','launch','skylight'].includes(e.kind)){
+        const roof=e.kind==='skylight';
+        if(!roof)rebound=.32;
+        particles.push({flare:e.kind,x:e.x,y:e.y,life:.36});
+        if(roof){
+          // Break outward from the point where the shell punched through.
+          for(let i=0;i<21;i++){
+            const side=i%2?-1:1, k=i*2.4;
+            particles.push({x:e.x+side*(18+38*Math.abs(Math.cos(k))),y:e.y,
+              vx:side*(125+180*Math.abs(Math.sin(k))),vy:-245-237*Math.abs(Math.cos(k)),
+              life:.62+i%5*.07,angle:k,plank:i<3?side:0,floor:true,
+              color:i%3?'#ffbb39':cream});
+          }
+        }
+        return;
+      }
       const floor=e.kind==='floor', spring=e.kind==='spring';
       if(e.kind==='kick'){
         particles.push({kick:true,x:e.x,y:e.y,life:.32});
@@ -348,12 +420,38 @@
         c.restore();
       }
     }
+    function flare(p){
+      const k=1-p.life/.36,launch=p.flare==='launch',roof=p.flare==='skylight';
+      const cool=p.flare==='catch';
+      c.translate(p.x,p.y);
+      c.globalAlpha*=1-k*k;
+      const glow=c.createRadialGradient(0,0,0,0,0,112);
+      glow.addColorStop(0,'#ffffca');
+      glow.addColorStop(.38,cool?'#56fff894':'#ffb92894');
+      glow.addColorStop(1,'#ffb92800');
+      c.save();c.globalCompositeOperation='screen';
+      oval(0,0,112,112,glow);
+      c.restore();
+      // Metal throws short, hot sparks. The ramp sweeps them backwards.
+      const n=roof?5:12;
+      for(let i=0;i<n;i++){
+        const angle=launch?.24+i*.075:.26+(i+.27*Math.sin(i*7))*2.62/(n-1);
+        const reach=22+k*(80+Math.cos(i*4)*52),length=(1-k)*(17+8*Math.sin(i*5));
+        c.save();c.translate(-reach*Math.cos(angle),-reach*Math.sin(angle)+k*k*24);
+        c.rotate(angle-.37*k);
+        path([-length,0,0,-4,length,0,1,4],cool?'#78ffeb':'#ffbf20',ink,1.5);
+        path([-length*.8,0,0,-2,length*.55,0,0,2],cream);
+        if(i%3)oval(12+length,0,3,2,cream);
+        c.restore();
+      }
+    }
     function spray(elapsed,t){
       for(let i=particles.length-1;i>=0;i--){
         const p=particles[i];p.life-=elapsed;
         if(p.life<=0){particles.splice(i,1);continue;}
         c.save();c.globalAlpha=Math.min(1,p.life/.16);
         if(p.shock)recoil(p,t);
+        else if(p.flare)flare(p);
         else if(p.kick)ricochet(p);
         else if(p.halo){
           const r=99-p.life*270;
@@ -501,12 +599,19 @@
       c.save(); c.translate(-view,0);
       if(t.wheel && Number.isFinite(s.wheelX))oreWheel(s,t,view);
       if(!s.toy)toy(t);
-      if(s.ground!==-1)oval(s.x,s.y+2,31,5,'#371c3688');
+      const support=t.platforms[s.ground];
+      const slope=support && (support.kind==='skip'||support.kind==='ramp')
+        ? R.surface(support,s.x,s)-R.surface(support,s.x-1,s) : 0;
+      if(support){
+        c.save();c.translate(s.x,s.y);c.rotate(Math.atan(slope));
+        oval(0,2,31,5,'#371c3688');c.restore();
+      }
       if(s.rolling && !s.braced && s.ground!==-1 && !reduced.matches){
         for(let i=0;i<6;i++){
           const n=(clock*2+i/6)%1;
           c.globalAlpha=.85*(1-n);
-          oval(s.x-s.face*(28+n*99),s.y-5-n*22,6+n*11,5+n*9,cream);
+          const dx=-s.face*(28+n*99);
+          oval(s.x+dx,s.y+dx*slope-5-n*22,6+n*11,5+n*9,cream);
         }
         c.globalAlpha=1;
       }

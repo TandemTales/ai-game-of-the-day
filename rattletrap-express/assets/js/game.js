@@ -96,6 +96,20 @@
       if((s.ground===2 && s.x>=1870) || (s.ground===3 && s.x>=2610))return 'Jump now!';
       return 'Outrun the wheel · Jump at green →';
     }
+    if(s.index===6){
+      if(s.ground===0)return s.x>=395?'Jump now! Aim for the left half':'Roll to green · Land on the left half';
+      if(!s.hits[0] && s.x>=1000)return 'Jump onto the left half of skip 1 ←';
+      if(s.ground===1)return s.x>=1050?'Jump now! Aim for the right half':'Roll to green · Land on the right half';
+      if(!s.hits[1] && s.ground>=2)return 'Jump onto the right half of skip 2';
+      if(s.hits[1])return s.x>2140?'Catch the train →':'Ramp up! Hold Roll to launch →';
+      return s.hits[0]?'Land on the right half →':'Land on the left half →';
+    }
+    if(s.index===7){
+      if(s.ground===0)return s.x>=455?'Jump now! Catch the bucket':'Hold Roll · Jump at green for the bucket';
+      if(s.ground===1)return s.x>=1010?'Jump now! Keep Roll held to smash ↑':'Hold Roll · Jump at green to break out ↑';
+      if(s.ground===2)return s.x>=1710?'Jump now!':'Roll to green for Sunny →';
+      return s.hits[2] && s.x>1710?'Catch the train →':'Keep Roll held →';
+    }
     if(s.ground===4){
       const distance=s.x-R.left(R.tracks[1].platforms[4],s.time)-280;
       if(!s.rolling && Math.abs(s.vx)<45)return distance>0?'Walk left to the mail sack ←':'Walk right to the mail sack →';
@@ -131,24 +145,25 @@
     $('overlay').hidden=true;$('callout').hidden=true;
     save();hud();render.draw(s,0);
   }
-  function portrait(id){
+  function portrait(id,first=0){
     const picture=$(id);
-    picture.hidden=!book.cards[3].best;
+    picture.hidden=!book.cards[first+3].best;
     if(!picture.hidden){
-      render.reunion(picture,book);
-      picture.setAttribute('aria-label','Junction reunion · '+rescues()+' of 4 toys returned');
+      render.reunion(picture,book,first);
+      picture.setAttribute('aria-label',R.tracks[first].region+' reunion · '+rescues(first)+' of 4 toys returned');
     }
   }
-  const rescues=()=>book.cards.slice(0,4).filter(c=>c.toy).length;
+  const rescues=(first=0)=>book.cards.slice(first,first+4).filter(c=>c.toy).length;
   function overlay(){
     $('overlay').hidden=!(paused||s.done);
     if($('overlay').hidden)return;
     const next=s.index+1<R.tracks.length;
     label('stamp',paused?R.tracks[s.index].region:R.points(s)+' points · Best '+book.cards[s.index].best);
-    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!','Outran the wheel!'];
+    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!','Outran the wheel!','Ramp raised!','Out of the quarry!'];
     const hints=['Jump the baggage cars next.','Next up, dive through the hay.','Climb the drums next.',
-      rescues()+'/4 toys home. Wall kick unlocked!', 'Race the ore wheel next.', 'Try the roof shortcut in 03.'];
-    if(!paused && s.index===3)portrait('reunion');
+      rescues()+'/4 toys home. Wall kick unlocked!', 'Race the ore wheel next.', 'Tip the skips next.',
+      'Catch the ore bucket next.',rescues(4)+'/4 Mesa toys home. Try the roof in 03.'];
+    if(!paused && s.index%4===3)portrait('reunion',s.index-3);
     else $('reunion').hidden=true;
     label('result',paused?'Taking a breather':titles[s.index]);
     label('summary',paused?'Hold Roll to speed up. Release to brake.':
@@ -164,11 +179,11 @@
   }
   function event(e){
     R.note(e);
-    if(['wall','crate','drum','floor','spring','toy','land','finish','kick'].includes(e.kind))render.burst(e);
+    if(['wall','crate','drum','floor','spring','toy','land','finish','kick','tip','catch','skylight'].includes(e.kind) || (s.index===6 && e.kind==='launch'))render.burst(e);
     if(e.kind==='toy')message(R.tracks[s.index].toy+' found!');
     if(e.kind==='save'){book.checkpoint=true;save();}
     if(e.kind==='caught'){render.clear();message('Caught! Hold Roll to race again');}
-    if(e.kind==='fall'){render.clear();message(s.checkpoint?'Checkpoint · Try again!':'Jump at the edge!');}
+    if(e.kind==='fall'){render.clear();message(s.checkpoint?'Checkpoint · Try again!':s.index>=6?'Try again · Jump at green':'Jump at the edge!');}
     if(e.kind==='finish'){R.file(book,s);save();resetKeys();overlay();}
   }
   function frame(now){
@@ -252,6 +267,7 @@
       $('routes').appendChild(b);
     });
     portrait('passengers');
+    portrait('mesa',4);
     open('map');
   };
   $('rank').onclick=async()=>{

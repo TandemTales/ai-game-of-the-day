@@ -101,10 +101,47 @@
         {kind:'crate',on:2,offset:535,h:60},
         {kind:'crate',on:3,offset:210,h:60}
       ]
+    },
+    {
+      name:'Tip the skips', region:'Pickaxe Mesa', toy:'Gizmo',
+      start:110, end:2890, pickup:[1270,175], checkpoint:[1760,426,3],
+      strips:[[395,380,135],[1050,380,105]],
+      platforms:[
+        {kind:'rail',x:-80,w:665,y:380},
+        {kind:'skip',x:800,w:400,y:380,mark:0,tilt:-.27},
+        {kind:'skip',x:1210,w:450,y:365,mark:1,tilt:.27},
+        {kind:'ramp',x:1660,w:480,y:426,launch:true,
+          points:[[1660,426],[1880,426],[1980,403],[2070,357],[2140,290]]},
+        {kind:'train',x:2450,w:490,y:304,swing:32,rate:1.9}
+      ],
+      impacts:[
+        {kind:'tip',on:1,offset:100},
+        {kind:'tip',on:2,offset:338},
+        {kind:'crate',on:3,offset:210,h:60}
+      ]
+    },
+    {
+      name:'Sky high', region:'Pickaxe Mesa', toy:'Sunny',
+      start:110, end:2500, pickup:[1970,128], checkpoint:[1470,312,2],
+      strips:[[455,425,110],[1010,425,95],[1710,312,135]],
+      platforms:[
+        {kind:'rail',x:-80,w:735,y:425},
+        {kind:'bucket',x:800,w:380,y:425,swing:65,rate:2.3},
+        {kind:'shelf',x:1315,w:580,y:312},
+        {kind:'train',x:2050,w:520,y:245,swing:27,rate:1.8}
+      ],
+      impacts:[
+        {kind:'crate',on:0,offset:380,h:60},
+        {kind:'catch',on:1,offset:190},
+        {kind:'skylight',on:0,offset:1260,y:267,w:410}
+      ]
     }
   ];
   R.left = (p, time) => p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);
-  R.surface = function (p, x) {
+  R.rampReady = s => s.hits[0] && s.hits[1];
+  R.surface = function (p, x, s) {
+    if (p.kind==='skip') return p.y+(x-p.x-p.w/2)*p.tilt*s.tips[p.mark];
+    if (p.kind==='ramp' && !R.rampReady(s)) return p.y;
     if (!p.points) return p.y;
     for (let i=1;i<p.points.length;i++) {
       const [a,ay] = p.points[i-1], [b,by] = p.points[i];

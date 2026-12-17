@@ -25,6 +25,7 @@
     return { index, x,y,ground,checkpoint,time:0,vx:0,vy:0,angle:0,face:1,
       rolling:false,dive:false,jumpHeld:false,rollHeld:false,buffer:0,grace:0,
       kickUnlocked:kickUnlocked||index>=4,braced:false,kicking:false,
+      tips:checkpoint?[1,1]:[0,0], bucketJump:false,
       wheelX:track.wheel?x-160:null,wheelSpeed:0,
       hits:track.impacts.map(item=>checkpoint && R.propX(track,item,0)<x),
       chain:0,toy:false,done:false,events:[],falls:0 };
@@ -69,6 +70,9 @@
     const overPanel=()=>Math.abs(s.x-R.propX(t,t.impacts[panel],s.time))<=t.impacts[panel].w/2;
     const oldGround=plats[s.ground], x0=s.x, y0=s.y;
     s.time+=dt;
+    // Rotate each skip around its axle over 0.22s. Keep the rider on the deck.
+    for (const p of plats) if(p.kind==='skip' && s.hits[p.mark])
+      s.tips[p.mark]=Math.min(1,s.tips[p.mark]+dt/.22);
     const direction = (keys.right?1:0)-(keys.left?1:0);
     const roll = !!keys.roll;
     if (keys.jump && !s.jumpHeld) s.buffer=.13;
@@ -103,7 +107,7 @@
       // The bank has a fixed arc, independent of held run and roll inputs.
       s.vx=-240;
     } else if (s.rolling) {
-      const slope=oldGround?.points ? R.surface(oldGround,s.x+1)-R.surface(oldGround,s.x) : 0;
+      const slope=(oldGround?.points || oldGround?.kind==='skip') ? R.surface(oldGround,s.x+1,s)-R.surface(oldGround,s.x,s) : 0;
       const target=(direction||s.face)*460;
       if (s.vx*target<0 || Math.abs(s.vx)<460) s.vx=move(s.vx,target,(oldGround?1000:450)*dt);
       s.vx=clamp(s.vx+slope*1050*dt,-610,610);
@@ -111,6 +115,7 @@
       s.vx=move(s.vx,direction*305,(oldGround ? 2450 : direction ? 820 : 300)*dt);
     }
     if (s.buffer && s.grace && !s.dive) {
+      s.bucketJump=oldGround?.kind==='bucket';
       s.vy=-720; s.ground=-1; s.grace=s.buffer=0; emit(s,'jump');
     }
     s.x=clamp(s.x+s.vx*dt,35,t.end);
@@ -133,10 +138,10 @@
       const left=R.left(oldGround,s.time);
       if (s.x<left || s.x>left+oldGround.w) {
         s.ground=-1;
-        if (oldGround.launch && s.x>left+oldGround.w && s.rolling) {
+        if (oldGround.launch && (oldGround.kind!=='ramp' || R.rampReady(s)) && s.x>left+oldGround.w && s.rolling) {
           s.vy=-630; s.vx=Math.max(s.vx,505); s.grace=0; emit(s,'launch');
         }
-      } else s.y=R.surface(oldGround,s.x);
+      } else s.y=R.surface(oldGround,s.x,s);
     }
     if (s.ground===-1) {
       s.vy+=1540*dt; s.y+=s.vy*dt;
@@ -147,12 +152,20 @@
           if (s.x<left || s.x>left+p.w) return;
           if (p.kind==='loft' && s.hits[panel] && overPanel()) return;
           if (p.kind==='roof' && !s.kickUnlocked) return;
-          const sy=R.surface(p,s.x);
+          const sy=R.surface(p,s.x,s);
           if (y0<=sy+.1 && s.y>=sy && sy<top) {top=sy; s.ground=i;}
         });
         if (s.ground!==-1) {
           const p=plats[s.ground];
           s.y=top;
+          s.bucketJump=false;
+          if(p.kind==='skip' && (s.x<p.x+p.w/2)===(p.tilt<0)){
+            hit(s,p.mark,t.impacts[p.mark],s.x,top);
+          }
+          if(p.kind==='bucket'){
+            const i=t.impacts.findIndex(item=>item.kind==='catch');
+            hit(s,i,t.impacts[i],s.x,top);
+          }
           if(s.kicking){
             s.kicking=false; s.face=1; s.vx=roll?390:0;
           }
@@ -168,7 +181,15 @@
       }
     }
     t.impacts.forEach((item,i)=>{
-      if (item.kind==='spring'||item.kind==='kick') return;
+      if (['spring','kick','tip','catch'].includes(item.kind)) return;
+      if (item.kind==='skylight') {
+        const under=Math.abs(s.x-R.propX(t,item,s.time))<=item.w/2;
+        if(!s.hits[i] && under && s.vy<0 && y0-46>=item.y && s.y-46<=item.y){
+          if(s.bucketJump && s.rolling)hit(s,i,item,s.x,item.y);
+          else {s.y=item.y+46; s.vy=0;}
+        }
+        return;
+      }
       if (item.kind==='floor') {
         if (s.ground===item.on && overPanel() && (s.dive||s.hits[i])) {
           hit(s,i,item,s.x,s.y);
@@ -177,7 +198,7 @@
         return;
       }
       if (s.hits[i] && item.kind!=='drum') return;
-      const x=R.propX(t,item,s.time), y=R.surface(plats[item.on],x);
+      const x=R.propX(t,item,s.time), y=R.surface(plats[item.on],x,s);
       if (item.kind==='drum') {
         if (Math.abs(s.x-x)<42 && s.ground===item.on && s.rolling && s.vx>0) {
           hit(s,i,item,x,y);
@@ -193,7 +214,8 @@
     if (!s.toy && Math.hypot(s.x-t.pickup[0],s.y-25-t.pickup[1])<44) {
       s.toy=true; emit(s,'toy');
     }
-    if (!s.checkpoint && s.ground===t.checkpoint[2] && s.x>=t.checkpoint[0]) {
+    const open=t.impacts.every((item,i)=>!['tip','skylight'].includes(item.kind)||s.hits[i]);
+    if (open && !s.checkpoint && s.ground===t.checkpoint[2] && s.x>=t.checkpoint[0]) {
       s.checkpoint=true; emit(s,'save');
     }
     // Wait for the player to move after a restart. The wheel runs on a
@@ -211,7 +233,7 @@
       emit(s,caught?'caught':'fall');
       return;
     }
-    if (s.ground===plats.length-1) {
+    if (open && s.ground===plats.length-1) {
       const roof=R.left(plats[s.ground],s.time);
       const goal=plats[s.ground];
       if (goal.kind==='train' ||

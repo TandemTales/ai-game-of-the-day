@@ -85,3 +85,9 @@ Next implement 07 with opposite-end landings tipping the mine skips into a ramp.
 ### December 16 Pacific · Mesa intent
 
 Build the paired tipping skips in 07 and the moving bucket and breakable skylight in 08. Keep both passenger reunions accessible. Check replay, checkpoint recovery, scoring and responsive controls on dev.
+
+### Pickaxe Mesa · 08/20 playable
+
+Land on the gold left and right halves of two pivoting skips to raise the launch rail. In 08 catch the swinging bucket, jump while rolling to shatter the skylight, then jump again to board the train. Added Gizmo, Sunny, synthesized hit sounds, a second reunion and both portraits in the map. Earlier ledge and train positions dropped some jumps from green. A sweep after moving both caught all 1,188 sampled bucket and jump timings. All 29 focused tests pass, including misses, checkpoint restarts and separate stamps. First responsive preview reached 8,000 at 320 through 1440. Final browser checks pending.
+
+Both first randomized visual comparisons favor Donkey Kong Country Tropical Freeze. [Cannon Canyon](https://www.mariowiki.com/File:Cannon_Canyon1.png) wins the environment, particularly the materials around the exit. Separate the green jump prompt from the engaged skip and ground the shelf in the quarry. [Sawmill Thrill](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg) wins effects. Splinters cover Pip, missing reflected light and impact shadow. Recognizable styles limit blinding.

@@ -261,9 +261,47 @@
         }
       }
     }
+    function tipYard(view,w,time){
+      const g=c.createLinearGradient(0,0,0,410);
+      g.addColorStop(0,'#574976');g.addColorStop(.48,'#fc8b64');g.addColorStop(1,'#ffdda0');
+      box(0,0,w,540,g);
+      const sun=w*.72-view*.081;
+      oval(sun,115,72,72,'#fff3b5');
+      for(let i=0;i<5;i++)cloud(mod(i*425-view*.14+time*6,2125)-103,46+i%3*46,.87,'#ffc89395');
+      canyon(view,w,sun,time);
+      // Empty skips on the return rope, travelling uphill towards the mill.
+      const dx=view*.49, a=655-dx;
+      c.save();c.translate(a,87);
+      for(const d of [-1,1])path([d*75,339,d*15,-19,0,-37],'','#7d3851',15);
+      for(let j=0;j<4;j++){
+        const b=j*73+26,n=24+j*13;
+        path([-n,b,n,b,-n-13,b+73,n+13,b+73,-n,b],'','#7d3851',6);
+      }
+      for(const d of [-1,1]){
+        c.save();c.scale(d,1);
+        path([0,2,1900,202,1900,222,0,22],'','#70354f',4);
+        for(let j=0;j<5;j++){
+          const x=mod(j*374-d*time*33,1870),y=x*200/1900;
+          oval(x,y+2,7,7,'#733752');
+          path([x-36,y+43,x,y+3,x+36,y+43],'','#733752',5);
+          path([x-42,y+42,x+42,y+42,x+26,y+74,x-26,y+74],'#824059');
+          box(x-45,y+39,90,6,'#ad5356');
+        }
+        c.restore();
+      }
+      box(-45,-12,90,47,'#693555',3);
+      path([-56,-10,0,-57,56,-10],'#693555');
+      for(let i=0;i<3;i++)box(-36+i*26,-4,19,21,'#ff9e68');
+      c.restore();
+      const haze=c.createLinearGradient(0,40,0,425);
+      haze.addColorStop(0,'#ffc06804');haze.addColorStop(1,'#ffbd908f');
+      box(0,40,w,385,haze);
+    }
     function sky(view,w,s,time){
       if(s.index===4)return quarry(view,w,time);
       if(s.index===5)return tunnel(view,w,time);
+      if(s.index===6)return tipYard(view,w,time);
+      if(s.index===7)return quarry(view,w,time);
       const g=c.createLinearGradient(0,0,0,365);
       const dusk=s.index===3;
       g.addColorStop(0,dusk?'#584b8c':s.index?'#387faf':'#279bb1');
@@ -637,12 +675,154 @@
       box(5,h-13,w-10,3,cream);
       c.restore();
     }
+    function medallion(x,y,i){
+      path([x,y-23,x+23,y,x,y+23,x-23,y],'#ffc33e',ink,3);
+      text(String(i+1),x,y,24,ink,'');
+    }
+    function axle(x,y,r){
+      oval(x,y,r,r,'#385475',ink,4);
+      oval(x,y,r*.71,r*.71,'#be7332',ink,3);
+      oval(x,y-1,r*.55,r*.45,sand);
+      oval(x,y,r*.3,r*.3,ink);
+      oval(x-r*.41,y-r*.38,r*.13,r*.12,cream);
+    }
+    function bin(p,x,s){
+      const {y,w}=p, half=w/2, mid=x+half, skip=p.kind==='skip';
+      const slope=skip?(R.surface(p,x+w,s)-R.surface(p,x,s))/w:0;
+      const on=s.hits[p.mark];
+      if(skip){
+        path([mid-94,554,mid-20,y+20,mid+20,y+20,mid+94,554],'#7b3c46',ink,6);
+        path([mid-74,540,mid-14,y+34,mid+3,y+40,mid-44,540],'#cf6840');
+        path([mid-21,540,mid,y+92,mid+24,540],'#43293d');
+      }else{
+        const left=p.x-p.swing, right=p.x+w+p.swing;
+        box(left-75,y+84,right-left+158,16,'#475973',5,ink,5);
+        box(left-75,y+85,right-left+158,4,'#869caa');
+        for(const a of [left,right]){
+          box(a-10,y+94,20,75,'#6b4654',3,ink);
+          axle(a,y+91,16);
+        }
+        for(const a of [x+77,x+w-77])axle(a,y+88,21);
+      }
+      c.save();c.translate(x,y-slope*half);c.transform(1,slope,0,1,0,0);
+      const tin=c.createLinearGradient(0,14,0,95);
+      tin.addColorStop(0,'#322e47');tin.addColorStop(.39,skip?'#cf6232':'#5687a0');
+      tin.addColorStop(.93,skip?'#772539':'#29506a');tin.addColorStop(1,'#1c2943');
+      path([3,11,w-3,11,w-51,88,47,88],tin,ink,6);
+      path([18,23,36,23,70,82,57,82],skip?'#ffa144':'#9ed2d9');
+      path([w-21,19,w-55,82,w-124,82,w-56,42],'#241e365c');
+      for(let i=1;i<6;i++){
+        const a=Math.round(w*i/6);
+        box(a-10,21,20,65,'#32263b',4);
+        box(a-8,23,12,58,skip?'#ab4935':'#46718b',3);
+        oval(a-2,69,4,4,sand,ink,2);
+      }
+      box(0,0,w,30,'#35607c',6,ink,5);
+      box(1,2,w-2,5,cream,2);
+      if(skip){
+        const a=p.mark?half:0;
+        box(a,0,half,30,on?'#00a59b':'#ffb726',4,ink,4);
+        box(a+3,2,half-6,6,on?'#97ffe1':'#fff3ad',2);
+        for(let i=0;i<5;i++){
+          const b=a+(i+.5)*half/5;
+          path([b-10,11,b,20,b+10,11],'',on?cream:'#713037',5);
+        }
+        if(!on){
+          glow(a+half/2,0,100,'#ffda498c');
+          medallion(a+half/2,-33,p.mark);
+        }
+        axle(half,45,31);
+      }
+      c.restore();
+    }
+    function launchRail(p,s){
+      const up=R.rampReady(s);
+      for(let x=p.x+34;x<p.x+p.w;x+=105){
+        const y=R.surface(p,x,s);
+        box(x-18,y+12,36,540-y,'#644052',3,ink,4);
+        box(x-13,y+12,8,540-y,'#c1795e');
+        box(x-24,y+41,48,18,'#48607b',3,ink,4);
+        axle(x,y+44,12);
+      }
+      for(let j=1;j<p.points.length;j++){
+        const x=p.points[j-1][0],y=R.surface(p,x,s),end=p.points[j][0],w=end-x;
+        c.save();c.translate(x,y);c.transform(1,(R.surface(p,end,s)-y)/w,0,1,0,0);
+        box(0,0,w,35,ink);
+        box(0,3,w,25,up?'#087b8f':'#7a4148');
+        box(0,1,w,6,cream);
+        for(let a=18;a<w-7;a+=29)path([a-6,10,a+4,18,a-6,26],'',up?'#85ffe2':'#d67c5e',6);
+        c.restore();
+      }
+      if(up){
+        const x=p.x+p.w, y=R.surface(p,x,s);
+        for(let j=1;j<=7;j++)oval(x+j*31,y-j*34+j*j*2.85,5,5,cream,'#b34839',2);
+      }
+    }
+    function skylight(track,s,time){
+      const i=track.impacts.findIndex(item=>item.kind==='skylight'), item=track.impacts[i];
+      const x=R.propX(track,item,s.time),{y,w}=item,left=x-w/2,right=x+w/2;
+      // The shaft is cut into the canyon. Keep the same world-space rim in both states.
+      c.save();
+      path([-80,0,left-111,0,left-65,94,left-101,163,left,y,right,y,right+135,540,-80,540],'#202841');
+      c.clip();
+      for(let a=-75;a<right;a+=139){
+        const b=133+Math.sin(a)*63;
+        path([a,0,a+143,0,a+118,b,a+89,b+110,a+32,b+36,a-7,405],'#344b66');
+        path([a+42,0,a+143,0,a+118,b,a+89,b+110,a+72,b-48],'#2c3850');
+        path([a+118,b,a+89,b+110,a+169,b-26],'#455978');
+      }
+      oreSeam(313);
+      box(-80,0,right+80,540,'#24152c56');
+      for(let a=44;a<left-64;a+=377){
+        box(a,0,32,540,'#483343');
+        box(a+27,0,6,540,'#795056');
+        path([a-93,0,a+17,122,a+104,0],'','#5e3c41',21);
+        box(a+159,0,4,130,ink);
+        glow(a+161,128,101,'#ff8329cc');
+        box(a+149,110,24,46,'#d65927',7,ink,4);
+        box(a+155,118,12,32,'#ffec98',6);
+      }
+      c.restore();
+      path([left-110,0,left-65,94,left-101,163,left,y],'','#40546d',22);
+      path([left-105,0,left-61,94,left-96,163,left+6,y],'','#7fbdbe',6);
+      path([left-63,92,left-71,42,left-53,72,left-57,116],'#b7f5de');
+      path([left-79,176,left-45,201,left-21,246],'#98e9e2');
+      const beam=c.createLinearGradient(0,y,0,540);
+      beam.addColorStop(0,s.hits[i]?'#fff6cdaa':'#83ebf654');beam.addColorStop(1,'#61dfff00');
+      path([left,y,right,y,right-68,540,left-211,540],beam);
+      for(let j=0;j<26;j++){
+        const b=mod(j*57+time*16,215);
+        oval(left+mod(j*93,w)-b*.38+Math.sin(j+time)*8,y+b,2,2,'#c5ffff8c');
+      }
+      for(const a of [left,right]){
+        box(a-24,y-20,48,44,'#496781',6,ink,5);axle(a,y+2,16);
+      }
+      if(s.hits[i]){
+        glow(x,y,224,'#fff6b888');
+        return;
+      }
+      for(let j=0;j<2;j++){
+        const b=y-22+j*23;
+        box(left+11,b,w-22,22,'#c55a28',3,ink,4);
+        box(left+12,b+1,w-24,6,'#ffbe54');
+        for(let a=left+34;a<right-38;a+=95){
+          path([a,b+14,a+34,b+10,a+66,b+15,a+31,b+13],'#8d3327');
+          oval(a,b+10,4,4,'#adc6b9',ink,2);
+        }
+      }
+      for(let a=left+55;a<right-25;a+=65){
+        path([a-17,y+11,a,y-10,a+17,y+11],'',ink,11);
+        path([a-17,y+11,a,y-10,a+17,y+11],'',cream,6);
+      }
+      medallion(x,y,i);
+    }
     function world(s,time,view,w){
       const track=R.tracks[s.index];
       sky(view,w,s,time);
       c.save(); c.translate(-view,0);
       if(!s.index && view<980) depot();
       if(track.wheel)axleGuide(track,s.wheelX,view,w);
+      if(s.index===7)skylight(track,s,time);
       if(s.index===4){
         const wall=track.faces[1], post=wall.x+53;
         box(post-16,wall.bottom-8,32,83,'#843e43',4,ink,4);
@@ -655,6 +835,8 @@
         const x=R.left(p,s.time);
         if(x>view+w+30 || x+p.w<view-30)continue;
         if(['hill','path','bank'].includes(p.kind)) earth(p,w,view);
+        if(p.kind==='skip'||p.kind==='bucket')bin(p,x,s);
+        if(p.kind==='ramp')launchRail(p,s);
         if(p.kind==='shelf'||(p.kind==='roof'&&s.kickUnlocked))ledge(p);
         if(p.kind==='loft')loft(p,s,time);
         if(p.kind==='rail')rail(x,p.y,p.w);
@@ -695,7 +877,14 @@
           }
         }
       }
-      for(const strip of track.strips||[])jumpStrip(...strip);
+      for(const strip of track.strips||[]){
+        const [x,,width]=strip;
+        const skip=track.platforms.find(p=>p.kind==='skip'&&x>=p.x&&x<p.x+p.w);
+        if(!skip){jumpStrip(...strip);continue;}
+        const y=R.surface(skip,x,s);
+        c.save();c.translate(x,y);c.transform(1,(R.surface(skip,x+width,s)-y)/width,0,1,0,0);
+        jumpStrip(0,0,width);c.restore();
+      }
       if(s.kickUnlocked)for(const f of track.faces||[]){
         if(!f.optional)continue;
         const x=f.x-f.before,y=f.bottom,width=f.before+f.after;
@@ -713,7 +902,9 @@
       }
       for(const [i,item] of track.impacts.entries()){
         if(s.hits[i]&&item.kind!=='drum')continue;
-        const x=R.propX(track,item,s.time), y=R.surface(track.platforms[item.on],x);
+        const x=R.propX(track,item,s.time), y=R.surface(track.platforms[item.on],x,s);
+        if(item.kind==='tip'||item.kind==='skylight')continue;
+        if(item.kind==='catch'){medallion(x,y-36,i);continue;}
         if(item.kind==='kick'){
           const a=x+50,b=track.faces.find(f=>f.x===x).bottom-52;
           path([a,b-23,a+23,b,a,b+23,a-23,b],'#ffc33e',ink,3);
@@ -732,8 +923,7 @@
         }
         if(!s.hits[i]){
           const b=item.kind==='wall'?y-116:item.kind==='floor'?y+21:item.kind==='spring'?y+39:y-item.h-27;
-          path([x,b-23,x+23,b,x,b+23,x-23,b],'#ffc33e',ink,3);
-          text(String(i+1),x,b,24,ink,'');
+          medallion(x,b,i);
         }
       }
       c.restore();

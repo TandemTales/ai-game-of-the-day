@@ -255,3 +255,69 @@ test('Junction to Mesa to replay keeps six independent scores and the wall kick'
   expect(R.total(restored)).toBe(6000);
   expect(restored.cards[5].toy).toBe(true);
 });
+
+const green=(...marks)=>s=>({roll:true,jump:marks.some(x=>s.x>=x&&s.x<x+18)});
+test('either edge of each green strip tips opposite halves, raises the rail and launches',()=>{
+  for(const a of [395,530])for(const b of [1050,1155]){
+    const {s,events}=play(6,green(a,b));
+    expect(events.filter(e=>e==='tip')).toHaveLength(2);
+    expect(events).toContain('launch');
+    expect(s.tips).toEqual([1,1]);
+    expect(s.falls).toBe(0);
+    expect(R.points(s)).toBe(1000);
+  }
+  expect(play(6,green(455,1090))).toEqual(play(6,green(455,1090)));
+});
+test('the deck rotates under Pip, without changing a second run or the authored terrain',()=>{
+  const s=R.start(6), other=R.start(6), deck=R.tracks[6].platforms[1];
+  while(s.x<935 && !s.falls)R.step(s,green(455)(s));
+  expect(s.tips[0]).toBeGreaterThan(0);
+  expect(s.tips[0]).toBeLessThan(1);
+  expect(s.y).toBe(R.surface(deck,s.x,s));
+  expect(s.y).toBeGreaterThan(deck.y);
+  expect(R.surface(deck,s.x,other)).toBe(deck.y);
+});
+test('missing either gold half keeps the ramp down. Only two correct landings save it',()=>{
+  for(const [a,b] of [[580,1100],[420,975]]){
+    const {s,events}=play(6,green(a,b),false,680);
+    expect(events).toContain('fall');
+    expect(events).not.toContain('launch');
+    expect(s.checkpoint).toBe(false);
+    expect(s.tips).toEqual([0,0]);
+  }
+  const retry=play(6,green(),true);
+  expect(retry.events).toContain('launch');
+  expect(R.points(retry.s)).toBe(600);
+});
+test('catch a moving bucket, break the boards from below and reach Sunny across bucket phases',()=>{
+  for(const delay of [0,55,110,165,220,275])for(const a of [455,565])
+    for(const b of [1010,1105])for(const c of [1710,1845]){
+      const {s,events}=play(7,(s,i)=>i<delay?{}:green(a,b,c)(s));
+      expect(events.filter(e=>['crate','catch','skylight'].includes(e))).toEqual(['crate','catch','skylight']);
+      expect(s.falls).toBe(0);
+      expect(R.points(s)).toBe(1000);
+    }
+  expect(play(7,green(495,1050,1760))).toEqual(play(7,green(495,1050,1760)));
+});
+test('missing the bucket or rolling off it never saves a shortcut through the boards',()=>{
+  for(const route of [green(),green(495)]){
+    const {s,events}=play(7,route,false,410);
+    expect(events).toContain('fall');
+    expect(events).not.toContain('skylight');
+    expect(s.checkpoint).toBe(false);
+  }
+  expect(R.points(play(7,green(1760),true).s)).toBe(850);
+  expect(R.points(play(7,green(495,1050,1900)).s)).toBe(750);
+});
+test('six-stage saves upgrade and both reunion groups survive replay, even with a missed toy',()=>{
+  const book=R.journal({cards:Array(6).fill({best:1000}),index:6});
+  R.file(book,play(6,green(455,1090)).s);
+  book.index=7;
+  R.file(book,play(7,green(495,1050,1900)).s);
+  expect(book.cards[7]).toEqual({best:750,toy:false,chain:true});
+  R.file(book,play(7,green(1760),true).s);
+  const restored=R.journal(JSON.parse(JSON.stringify(book)));
+  expect(restored.cards.every(c=>c.toy && c.chain)).toBe(true);
+  expect(R.total(restored)).toBe(7850);
+  expect(restored.index).toBe(7);
+});

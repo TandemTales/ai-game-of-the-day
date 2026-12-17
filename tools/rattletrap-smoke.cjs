@@ -123,11 +123,27 @@ async function run() {
       await until(1910);await shot('wheel');await jump();
       await until(2650);await shot('escape');await jump();await tick(65);
       await key('roll',false);assert.equal(await read('#score'),'6000');
+      await click('#go');await tick(3);
+      await key('roll',true);await until(455);await shot('skips');await jump();
+      await until(955);await shot('pivot');await until(1090);await shot('tilt');await jump();
+      await until(1300);await shot('gizmo');await until(1560);await shot('tip');
+      await until(1950);await shot('ramp');await until(2220);await shot('soar');
+      await tick(58);await key('roll',false);
+      assert.equal(await read('#score'),'7000');
+      await click('#go');await tick(3);
+      await key('roll',true);await until(495);await shot('quarry');await jump();
+      await until(955);await shot('bucket');await until(1050);await jump();
+      await until(1185);await shot('break');await until(1330);await shot('daylight');
+      await until(1760);await shot('sunny');await jump();await tick(65);await key('roll',false);
+      assert.equal(await read('#score'),'8000');
+      await shot('mesa');
+      assert.match(await p.getAttribute('#reunion','aria-label'),/Pickaxe Mesa reunion · 4 of 4/);
       await click('#go');await shot('map');
       await click('#map .close');
-      await load();assert.equal(await read('#score'),'6000');
-      assert.equal(await read('#num'),'06');
+      await load();assert.equal(await read('#score'),'8000');
+      assert.equal(await read('#num'),'08');
       await click('#route');assert.ok(await p.isVisible('#passengers'));
+      assert.ok(await p.isVisible('#mesa'));
       await click('#routes button:nth-of-type(3)');await tick(3);
       await key('roll',true);await until(530);await jump();
       await until(625);await key('roll',false);await until(745);await key('roll',true);
@@ -144,7 +160,7 @@ async function run() {
         await key('roll',true);await until(1910);await jump();await until(2650);await jump();
         await tick(66);await key('roll',false);
         assert.ok(await p.evaluate(()=>rider.done && RX.points(rider)===600));
-        assert.equal(await read('#score'),'6000');
+        assert.equal(await read('#score'),'8000');
       }
       await click('#route');await click('#routes button:nth-of-type(2)');await tick(3);
       assert.equal(await read('#num'),'02');
@@ -162,8 +178,8 @@ async function run() {
         await click('#rank');await p.fill('#name','Pip');await click('#submit button');
         await p.getByText(/Score posted/).waitFor();
         assert.deepEqual(calls.map(c=>c[0]),['GET','GET','POST']);
-        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'6000'}],
-          ['POST','/api/leaderboard/submit',{gameId:id,score:6000,name:'Pip'}]]);
+        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'8000'}],
+          ['POST','/api/leaderboard/submit',{gameId:id,score:8000,name:'Pip'}]]);
         await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('disabled');}}));
         await load(pathToFileURL(path.join(root,id,'index.html')).href);
         assert.match(await read('#stored'),/without saves/);
@@ -219,7 +235,8 @@ async function run() {
       }
       console.log('Live-clock Junction dive cues and 4,000 after preview save upgrade passed');
       for(const prompts of [['Tap Jump','Jump now!','Tap Jump','Jump now!'],
-        ['Jump now for Coal','Jump now!','Jump now!']]){
+        ['Jump now for Coal','Jump now!','Jump now!'],
+        ['Jump now!','Jump now!'],['Jump now!','Jump now!','Jump now!']]){
         await page.tap('#go');
         await page.keyboard.down('Shift');
         for(const prompt of prompts){
@@ -230,8 +247,8 @@ async function run() {
         await page.waitForSelector('#overlay:not([hidden])',{timeout:5000});
         await page.keyboard.up('Shift');
       }
-      assert.equal(await page.locator('#score').textContent(),'6000');
-      console.log('Live-clock Mesa kicks and ore chase passed with 6,000');
+      assert.equal(await page.locator('#score').textContent(),'8000');
+      console.log('Live-clock Mesa through the skylight passed with 8,000');
     }
   } finally {await browser.close();}
 }

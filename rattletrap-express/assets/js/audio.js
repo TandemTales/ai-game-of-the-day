@@ -19,9 +19,14 @@
   };
   R.note=function(event){
     const kind=event.kind;
-    if(['wall','crate','drum','floor','spring','kick'].includes(kind)){
+    if(['wall','crate','drum','floor','spring','kick','tip','catch','skylight'].includes(kind)){
       const n=[220,330,440,660][event.chain];
-      if(kind==='kick')tone(175,790,.18,.43,'triangle');
+      if(kind==='tip'||kind==='catch'){
+        tone(124,58,.21,.4,'triangle');
+        tone(n*3,n*2,.26,.19,'sine',.045);
+      }else if(kind==='skylight'){
+        for(let i=0;i<4;i++)tone(300+i*93,65,.13,.19,'sawtooth',i*.028);
+      }else if(kind==='kick')tone(175,790,.18,.43,'triangle');
       else if(kind==='spring')tone(n*.5,n*1.5,.21,.53,'sine');
       else tone(150,37,.24,.55,'sawtooth');
       if(kind==='floor')tone(97,28,.28,.34,'square',.06);

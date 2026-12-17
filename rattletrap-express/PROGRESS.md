@@ -5,7 +5,7 @@
 The user explicitly chose #1 on the replacement platformer slate. Begin the full design contract, then make the first descent immediately playable. Prioritize the feel of rolling down the hill, smashing through the station and catching the moving caboose. Add a safe recovery, a toy, a three-impact route, score, resume, desktop and phone controls. Feature the game on dev only after verifying the playable. The first eligible release Saturday is December 26 Pacific.
 
 - [x] Rustbucket Junction 01–04 · station, baggage gaps, hayloft dive, drum ascent
-- [ ] Pickaxe Mesa 05–08 · wall bank, ore chase, mine skips, bucket escape
+- [x] Pickaxe Mesa 05–08 · wall bank, ore chase, mine skips, bucket escape
 - [ ] Honeycomb Heights 09–12 · sticky walls, wax, beetles, falling hive
 - [ ] Highwire Pass 13–16 · hooks, wind, broken trestle, handcar race
 - [ ] Redline Summit 17–20 · boarding, roof, vents, three brakes and station reunion
@@ -111,3 +111,13 @@ Raised the cable and empty buckets above Gizmo and the launch, and lowered the f
 ### Smoke and splinters
 
 Tapered the ramp plume, varied spark size and depth, moved the forward board up and out. All 30 focused checks passed. Round three environment comparison against both Cannon Canyon stills and Sawmill Thrill favors our route clarity. Cliff and timber detail, repeated silhouettes, shadows and surface lighting still lose overall. No glaring readability blocker in sampled frames.
+
+### December 16 Pacific · 08/20 handoff
+
+Arcade Jest passed 785/785 in 33 suites. Final focused rerun passed 30/30 with the two-region save check scoped to the first eight cards. The Edge tour reached 8,000 points under a controlled clock at six sizes from 320×568 to 3840×2160. No game console errors or horizontal overflow. Verified keyboard and emulated touch, checkpoint scores, file mode, rejected rank and local rank before submit. Real-time keyboard cues passed. Repeated 07 and 08 at all six sizes on final art and inspected PNGs across those sizes.
+
+Hosted dev matched all ten checked files. Featured Play reached 1,000 and resumed at 02. A two-stage preview save then ran through 03–08 in real time with emulated 390×844 touch, both reunions and 8,000 after reload. No public score posted. Physical phones, human first play, listening, performance and independent shipping review remain open.
+
+The final separate effects review compared 15 randomized pairs at 320, 390 and 844 against [Cannon Canyon](https://www.mariowiki.com/File:Cannon_Canyon2.png) and Sawmill Thrill. Poses and routes read clearly but smoke depth, light on debris and weight on contact still lose. No AAA pass. Stills cannot establish timing.
+
+Next build 09 in Honeycomb Heights. Unlock sticky rebound after Mesa for fresh and upgraded journals. Teach a safe stick and spring before thorns and open an earlier return route. Then 10 needs rolling over wax drums to skim sticky patches. Preserve all eight routes and both passenger portraits. Twelve stages and the finale remain. Keep FIRST PLAYABLE on dev.

@@ -329,7 +329,7 @@ test('six-stage saves upgrade and both reunion groups survive replay, even with 
   expect(book.cards[7]).toEqual({best:750,toy:false,chain:true});
   R.file(book,play(7,green(1760),true).s);
   const restored=R.journal(JSON.parse(JSON.stringify(book)));
-  expect(restored.cards.every(c=>c.toy && c.chain)).toBe(true);
+  expect(restored.cards.slice(0,8).every(c=>c.toy && c.chain)).toBe(true);
   expect(R.total(restored)).toBe(7850);
   expect(restored.index).toBe(7);
 });

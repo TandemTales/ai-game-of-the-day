@@ -615,12 +615,13 @@
         oval(a,y,15,15,'#506077',ink,5);oval(a,y,6,6,'#ffae49',ink);
       }
     }
-    function ledge({x,y,w,kind}){
+    function ledge({x,y,w,kind},bracket=false){
       const roof=kind==='roof';
       c.save();c.translate(x,y);
       if(!roof){
         for(const sign of [1,-1]){
           const a=sign===1?18:w-18, b=a-sign*45;
+          if(sign===1&&bracket)continue;
           path([a,8,b,-y],'','#55324b',7);
           path([a-1,8,b-1,-y],'','#c67548',2);
           box(a-8,-18,16,30,'#5e4253',4,ink,3);
@@ -711,18 +712,28 @@
       path([3,11,w-3,11,w-51,88,47,88],tin,ink,6);
       path([18,23,36,23,70,82,57,82],skip?'#ffa144':'#9ed2d9');
       path([w-21,19,w-55,82,w-124,82,w-56,42],'#241e365c');
+      // A travelling reflection under the lip. The bucket runs through the skylight beam.
+      const glint=skip?half+slope*w:1015-x;
+      const shine=c.createLinearGradient(glint-80,0,glint+90,45);
+      shine.addColorStop(0,'#ffefab00');shine.addColorStop(.46,'#ffefab52');
+      shine.addColorStop(.5,'#ffefab16');shine.addColorStop(.58,'#fff8bb56');shine.addColorStop(1,'#ffefab00');
+      path([10,17,w-10,17,w-51,82,51,82],shine);
+      path([28,31,w-21,31,w-34,47,33,41],'#21143777');
       for(let i=1;i<6;i++){
         const a=Math.round(w*i/6);
+        path([a+4,32,a+27,32,a+16,82,a+4,83],'#33192876');
         box(a-10,21,20,65,'#32263b',4);
         box(a-8,23,12,58,skip?'#ab4935':'#46718b',3);
+        box(a-7,31,3,31,skip?'#ff9c4a':'#88bdcb',2);
         oval(a-2,69,4,4,sand,ink,2);
+        oval(a-3,67,1.4,1.4,cream);
       }
       box(0,0,w,30,'#35607c',6,ink,5);
       box(1,2,w-2,5,cream,2);
       if(skip){
         const a=p.mark?half:0;
-        box(a,0,half,30,on?'#00a59b':'#ffb726',4,ink,4);
-        box(a+3,2,half-6,6,on?'#97ffe1':'#fff3ad',2);
+        box(a,0,half,30,on?'#a74429':'#ffb726',4,ink,4);
+        box(a+3,2,half-6,6,on?cream:'#fff3ad',2);
         for(let i=0;i<5;i++){
           const b=a+(i+.5)*half/5;
           path([b-10,11,b,20,b+10,11],'',on?cream:'#713037',5);
@@ -731,9 +742,12 @@
           glow(a+half/2,0,100,'#ffda498c');
           medallion(a+half/2,-33,p.mark);
         }
-        axle(half,45,31);
       }
       c.restore();
+      if(skip){
+        oval(mid+6,y+52,33,32,'#3d15257a');
+        axle(mid,y+45,31);
+      }
     }
     function launchRail(p,s){
       const up=R.rampReady(s);
@@ -763,7 +777,9 @@
       const x=R.propX(track,item,s.time),{y,w}=item,left=x-w/2,right=x+w/2;
       // The shaft is cut into the canyon. Keep the same world-space rim in both states.
       c.save();
-      path([-80,0,left-111,0,left-65,94,left-101,163,left,y,right,y,right+135,540,-80,540],'#202841');
+      const rim=s.hits[i]?[left,y,left+32,y+36,left+44,y+32,left+93,y+68,
+        x+8,y+77,x+25,y+59,x+68,y+50,x+94,y+19,right-73,y+30,right-15,y]:[left,y,right,y];
+      path([-80,0,left-111,0,left-65,94,left-101,163,...rim,right+135,540,-80,540],'#202841');
       c.clip();
       for(let a=-75;a<right;a+=139){
         const b=133+Math.sin(a)*63;
@@ -787,6 +803,16 @@
       path([left-105,0,left-61,94,left-96,163,left+6,y],'','#7fbdbe',6);
       path([left-63,92,left-71,42,left-53,72,left-57,116],'#b7f5de');
       path([left-79,176,left-45,201,left-21,246],'#98e9e2');
+      // Carry the right hinge and suspended deck on a single iron bracket.
+      path([right-9,y-3,right+35,y+12,right+72,y+88,right+59,y+134,right+144,540,
+        right-108,540,right-82,y+114],'#353957');
+      path([right-10,y,right+12,y+12,right-40,y+194,right-99,540,right-65,y+85],'#506486');
+      path([right+64,y+74,right+60,y+134,right+144,540,right-13,482],'#24233c');
+      path([right-44,540,right-15,417,right+41,454,right+24,505],'#41425f');
+      path([right+36,437,right+76,427,right+121,540,right+65,490],'#634860');
+      path([right+11,y+10,right+14,y+45,right-36,y+45],'#6c4960',ink,4);
+      path([right+11,y+28,right-14,y+128,right-67,y+161],'','#1d2135',14);
+      path([right+10,y+29,right-15,y+128,right-68,y+161],'','#b06a4a',5);
       const beam=c.createLinearGradient(0,y,0,540);
       beam.addColorStop(0,s.hits[i]?'#fff6cdaa':'#83ebf654');beam.addColorStop(1,'#61dfff00');
       path([left,y,right,y,right-68,540,left-211,540],beam);
@@ -795,9 +821,21 @@
         oval(left+mod(j*93,w)-b*.38+Math.sin(j+time)*8,y+b,2,2,'#c5ffff8c');
       }
       for(const a of [left,right]){
+        if(a===right&&s.hits[i])continue;
         box(a-24,y-20,48,44,'#496781',6,ink,5);axle(a,y+2,16);
       }
       if(s.hits[i]){
+        path(rim,'','#4b707d',11);
+        path(rim,'','#a6e6da',4);
+        path([left+50,y+44,left+93,y+68,x+8,y+77,x-94,y+87],'#6498a9');
+        path([x+8,y+77,x+24,y+59,x+69,y+50,x+41,y+74,x+11,y+108],'#85c5c8');
+        path([left+18,y+12,left+59,y-1,left+45,y+12,left+78,y+10,left+45,y+25,left+18,y+22],'#d68141',ink,3);
+        path([left+18,y+11,left+58,y+1,left+27,y+16],cream);
+        path([right-14,y-2,right+28,y+6,right+41,y+42,right+80,y+74,right-42,y+63,right-72,y+36,right-27,y+39],'#49647d');
+        path([right-15,y-2,right+28,y+6,right+39,y+41,right+14,y+16],'#bce7cd');
+        path([right-72,y+36,right-24,y+36,right-43,y+44],'#9debd8');
+        path([right-112,y+34,right-66,y+26,right-88,y+12,right-54,y+18,right-42,y+41,right-97,y+44],'#a25938',ink,3);
+        path([right-108,y+34,right-67,y+26,right-56,y+30],cream);
         glow(x,y,224,'#fff6b888');
         return;
       }
@@ -810,7 +848,7 @@
           oval(a,b+10,4,4,'#adc6b9',ink,2);
         }
       }
-      for(let a=left+55;a<right-25;a+=65){
+      for(const a of [x-143,x-78,x+78,x+143]){
         path([a-17,y+11,a,y-10,a+17,y+11],'',ink,11);
         path([a-17,y+11,a,y-10,a+17,y+11],'',cream,6);
       }
@@ -837,7 +875,7 @@
         if(['hill','path','bank'].includes(p.kind)) earth(p,w,view);
         if(p.kind==='skip'||p.kind==='bucket')bin(p,x,s);
         if(p.kind==='ramp')launchRail(p,s);
-        if(p.kind==='shelf'||(p.kind==='roof'&&s.kickUnlocked))ledge(p);
+        if(p.kind==='shelf'||(p.kind==='roof'&&s.kickUnlocked))ledge(p,s.index===7);
         if(p.kind==='loft')loft(p,s,time);
         if(p.kind==='rail')rail(x,p.y,p.w);
         if(p.kind==='spring')spring(p,s.hits[track.impacts.findIndex(item=>item.on===i)],track.platforms[1].y);

@@ -95,3 +95,7 @@ Both first randomized visual comparisons favor Donkey Kong Country Tropical Free
 ### Missed jump and rescue checks
 
 A simulated late jump from the flat rail reached the train without both tips and stranded Pip there. Raised the train so only the lifted ramp has the height. Moved Gizmo to reward the green jump while allowing a late 750-point finish. Added a regression for the blocked route and uncurled jumps into the boards. All 30 focused tests pass. Extended the browser tour to reload both checkpoints at phone and desktop sizes.
+
+### Mesa review · environment pass
+
+Separated the two gold landing zones, copper engaged surfaces and green takeoff arrows. Anchored the shaft to the shelf, removed the hinge crossing the rider and added an irregular lit rim after the boards break. First pass at 320 confirms the color change and clear exit. All 30 focused tests passed.

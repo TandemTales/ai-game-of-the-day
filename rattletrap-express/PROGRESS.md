@@ -103,3 +103,7 @@ Separated the two gold landing zones, copper engaged surfaces and green takeoff 
 ### Mesa review · effects pass
 
 Added reflected light on the shell, a contact shadow, smoke on takeoff and a wider plume of splinters and dust. All 30 focused tests passed. Round two still loses both comparisons. Copper improves the takeoff cue and the shards clear Pip's face. The rock below the exit looks landable, cables cross the launch arc and the smoke needs more variation.
+
+### Flight paths
+
+Raised the cable and empty buckets above Gizmo and the launch, and lowered the fractured rock behind the actual landing. Inspected revised frames at 320, 390, 844, 768 and 1440. The runner now clears both silhouettes. 30 focused checks passed.

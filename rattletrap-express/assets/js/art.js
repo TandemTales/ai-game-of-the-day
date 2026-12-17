@@ -271,26 +271,26 @@
       canyon(view,w,sun,time);
       // Empty skips on the return rope, travelling uphill towards the mill.
       const dx=view*.49, a=655-dx;
-      c.save();c.translate(a,87);
-      for(const d of [-1,1])path([d*75,339,d*15,-19,0,-37],'','#7d3851',15);
+      c.save();c.translate(a,39);
+      for(const d of [-1,1])path([d*84,391,d*15,-19,0,-26],'','#7d3851',15);
       for(let j=0;j<4;j++){
         const b=j*73+26,n=24+j*13;
         path([-n,b,n,b,-n-13,b+73,n+13,b+73,-n,b],'','#7d3851',6);
       }
       for(const d of [-1,1]){
-        c.save();c.scale(d,1);
-        path([0,2,1900,202,1900,222,0,22],'','#70354f',4);
+        c.save();c.scale(d,.6);
+        path([0,2,1900,28,1900,48,0,22],'','#70354f',5);
         for(let j=0;j<5;j++){
-          const x=mod(j*374-d*time*33,1870),y=x*200/1900;
+          const x=mod(j*374-d*time*33,1870),y=x*26/1900;
           oval(x,y+2,7,7,'#733752');
-          path([x-36,y+43,x,y+3,x+36,y+43],'','#733752',5);
-          path([x-42,y+42,x+42,y+42,x+26,y+74,x-26,y+74],'#824059');
-          box(x-45,y+39,90,6,'#ad5356');
+          path([x-23,y+43,x,y+3,x+23,y+43],'','#733752',5);
+          path([x-26,y+42,x+26,y+42,x+16,y+74,x-16,y+74],'#824059');
+          box(x-30,y+39,60,6,'#ad5356');
         }
         c.restore();
       }
       box(-45,-12,90,47,'#693555',3);
-      path([-56,-10,0,-57,56,-10],'#693555');
+      path([-56,-10,0,-34,56,-10],'#693555');
       for(let i=0;i<3;i++)box(-36+i*26,-4,19,21,'#ff9e68');
       c.restore();
       const haze=c.createLinearGradient(0,40,0,425);
@@ -775,10 +775,10 @@
     function skylight(track,s,time){
       const i=track.impacts.findIndex(item=>item.kind==='skylight'), item=track.impacts[i];
       const x=R.propX(track,item,s.time),{y,w}=item,left=x-w/2,right=x+w/2;
-      // The shaft is cut into the canyon. Keep the same world-space rim in both states.
+      // When the boards give way the broken hinge sinks behind the landing.
       c.save();
       const rim=s.hits[i]?[left,y,left+32,y+36,left+44,y+32,left+93,y+68,
-        x+8,y+77,x+25,y+59,x+68,y+50,x+94,y+19,right-73,y+30,right-15,y]:[left,y,right,y];
+        x+8,y+107,x+25,y+89,x+68,y+106,x+94,y+88,right-73,y+92,right-15,y+67]:[left,y,right,y];
       path([-80,0,left-111,0,left-65,94,left-101,163,...rim,right+135,540,-80,540],'#202841');
       c.clip();
       for(let a=-75;a<right;a+=139){
@@ -804,6 +804,11 @@
       path([left-63,92,left-71,42,left-53,72,left-57,116],'#b7f5de');
       path([left-79,176,left-45,201,left-21,246],'#98e9e2');
       // Carry the right hinge and suspended deck on a single iron bracket.
+      c.save();
+      if(s.hits[i]){
+        const deck=track.platforms.find(p=>p.kind==='shelf');
+        c.beginPath();c.rect(right-130,deck.y+8,290,540);c.clip();
+      }
       path([right-9,y-3,right+35,y+12,right+72,y+88,right+59,y+134,right+144,540,
         right-108,540,right-82,y+114],'#353957');
       path([right-10,y,right+12,y+12,right-40,y+194,right-99,540,right-65,y+85],'#506486');
@@ -813,6 +818,7 @@
       path([right+11,y+10,right+14,y+45,right-36,y+45],'#6c4960',ink,4);
       path([right+11,y+28,right-14,y+128,right-67,y+161],'','#1d2135',14);
       path([right+10,y+29,right-15,y+128,right-68,y+161],'','#b06a4a',5);
+      c.restore();
       const beam=c.createLinearGradient(0,y,0,540);
       beam.addColorStop(0,s.hits[i]?'#fff6cdaa':'#83ebf654');beam.addColorStop(1,'#61dfff00');
       path([left,y,right,y,right-68,540,left-211,540],beam);
@@ -825,17 +831,12 @@
         box(a-24,y-20,48,44,'#496781',6,ink,5);axle(a,y+2,16);
       }
       if(s.hits[i]){
-        path(rim,'','#4b707d',11);
-        path(rim,'','#a6e6da',4);
-        path([left+50,y+44,left+93,y+68,x+8,y+77,x-94,y+87],'#6498a9');
-        path([x+8,y+77,x+24,y+59,x+69,y+50,x+41,y+74,x+11,y+108],'#85c5c8');
+        path(rim,'','#4b707d',9);
+        path(rim,'','#8db9bb',3);
+        path([left+50,y+44,left+93,y+68,x+8,y+107,x-94,y+87],'#6498a9');
+        path([x+8,y+107,x+24,y+89,x+69,y+106,x+41,y+110,x+11,y+138],'#85c5c8');
         path([left+18,y+12,left+59,y-1,left+45,y+12,left+78,y+10,left+45,y+25,left+18,y+22],'#d68141',ink,3);
         path([left+18,y+11,left+58,y+1,left+27,y+16],cream);
-        path([right-14,y-2,right+28,y+6,right+41,y+42,right+80,y+74,right-42,y+63,right-72,y+36,right-27,y+39],'#49647d');
-        path([right-15,y-2,right+28,y+6,right+39,y+41,right+14,y+16],'#bce7cd');
-        path([right-72,y+36,right-24,y+36,right-43,y+44],'#9debd8');
-        path([right-112,y+34,right-66,y+26,right-88,y+12,right-54,y+18,right-42,y+41,right-97,y+44],'#a25938',ink,3);
-        path([right-108,y+34,right-67,y+26,right-56,y+30],cream);
         glow(x,y,224,'#fff6b888');
         return;
       }

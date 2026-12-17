@@ -81,3 +81,7 @@ Final randomized comparisons of 05 and 06 still lose both disciplines. Route and
 Arcade Jest passed 778/778 across 33 suites. The final focused run passed 23/23. Repeated the six-size controlled Edge tour on the final art, including touch emulation and keyboard, 6,000 points, local rank GET before POST, file play, and no game console errors or horizontal overflow. Inspected PNGs from 320×568 through 3840×2160. The hosted dev preview matched all ten checked files after propagation. In a fresh 390×844 Edge context, Featured Play reached 1,000 and resumed at 02. Using a two-stage preview save, real-time emulated touch followed cues through 03–06, verified the Junction portrait, and reloaded at 06 with 6,000. No public scores posted. Physical devices, first-time human play, listening, performance and independent shipping review remain open.
 
 Next implement 07 with opposite-end landings tipping the mine skips into a ramp. Then 08 needs a moving ore bucket, boarded skylight and the Mesa passenger reunion. Keep the first reunion accessible. Fourteen stages, later progression, sticky rebound routes, and the finale remain. Keep FIRST PLAYABLE on dev. No release tonight.
+
+### December 16 Pacific · Mesa intent
+
+Build the paired tipping skips in 07 and the moving bucket and breakable skylight in 08. Keep both passenger reunions accessible. Check replay, checkpoint recovery, scoring and responsive controls on dev.

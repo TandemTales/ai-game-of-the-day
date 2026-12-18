@@ -131,3 +131,17 @@ Build 09 with a safe sticky rebound lesson and an earlier replay shortcut, then 
 09 introduces a honey wall on a safe deck. Pip can wait on the face, then spring forward with a fresh Jump. The second face leads over thorns to Nectar and the train. In 10 rolling across three wax drums skims sticky patches that slow a walking Pip. Jump the two gaps for Buttons. Each stage can earn 1,000, and a checkpoint retry can still deliver the toy for 850. Completing Mesa unlocks the move in existing journals. The amber strip in 05 opens a honey route to the rooftop, and the map retains both reunion portraits.
 
 The focused suite covers the two routes, a held Jump, falling past thorns, wax drag, checkpoint scores and the unlock on replay. Next build 11 around rising beetles and a hanging carriage, then 12 around the falling hive, wax plugs and the Heights reunion. Keep FIRST PLAYABLE while the ten later stages and the finale are in development.
+
+### Honeycomb Heights visual review
+
+The independent reviewer inspected nine randomized environment pairs and thirteen effects pairs, including actual keyboard play. Canopy Chaos and Windmill Hills from Donkey Kong Country: Tropical Freeze still lead on depth, environmental variety and hardware anchoring. Muted the hanging nests, separated the wax drum from the puddle and emphasized individual thorn tips. Comparing motion poses with Sawmill Thrill still favored the reference for grounded contact glints and reflected light. The revised amber wax spray reads clearly and stays close to the rail. Add more contact light and a clearer release at the honey face in a future effects pass. Recognizable styles limit blinding, and stills leave motion timing open.
+
+References are [Canopy Chaos](https://www.mariowiki.com/File:CanopyChaos.jpg), [Windmill Hills](https://www.mariowiki.com/File:Windmill_Hills1.jpg) and [Sawmill Thrill](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg).
+
+### December 17 Pacific · 10/20 handoff
+
+The focused Jest suite passed 33/33. All 21 sampled takeoffs in 09 and all 210 paired takeoff windows in 10 earned 1,000. The full controlled Edge tour reached 10,000 at six screen sizes with keyboard and emulated touch, clean game console, disk play and loopback rank before submit. Repeated 09 and 10 on the final art at all six sizes and inspected the captures. At 390 and 1440 the final pass also reloaded each new checkpoint for an 850-point retry and used the honey rooftop shortcut in 05 while retaining the original score.
+
+The first real-time catalog check used the wrong text for the Nectar cue and missed the takeoff. Updated that test to follow the text on screen and report the stage and cue on failure. The live-clock keyboard rerun reached 10,000 through the two new stages. The Cloudflare dev preview matched all ten checked files. A controlled 390×844 touch replay from Featured finished the opener, then upgraded an eight-stage journal, checked both reunions, played 09 and 10, and reloaded with 10,000. The initial live-clock hosted opener timed out. All score submission checks used loopback.
+
+Physical phones, first-time player feedback, listening, sustained performance and independent shipping review remain open.

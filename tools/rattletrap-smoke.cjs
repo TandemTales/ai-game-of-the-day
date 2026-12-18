@@ -283,11 +283,17 @@ async function run() {
       for(const prompts of [['Tap Jump','Jump now!','Tap Jump','Jump now!'],
         ['Jump now for Coal','Jump now!','Jump now!'],
         ['Jump now!','Jump now!'],['Jump now!','Jump now!','Jump now!'],
-        ['Tap Jump','Tap Jump','Jump now!'],['Jump now!','Jump now!']]){
+        ['Tap Jump','Tap Jump','Jump now for Nectar!'],['Jump now!','Jump now!']]){
         await page.tap('#go');
         await page.keyboard.down('Shift');
         for(const prompt of prompts){
-          await cue(prompt);
+          try{
+            await cue(prompt);
+          }catch(error){
+            const stage=await page.locator('#num').textContent();
+            const shown=await page.locator('#cue').textContent();
+            throw Error('Stage '+stage+' waited for '+prompt+' and showed '+shown,{cause:error});
+          }
           await page.keyboard.press('Space');
           await page.waitForFunction(text=>!document.querySelector('#cue').textContent.startsWith(text),prompt);
         }

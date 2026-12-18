@@ -125,3 +125,9 @@ Next build 09 in Honeycomb Heights. Unlock sticky rebound after Mesa for fresh a
 ### December 17 Pacific · Honeycomb Heights intent
 
 Build 09 with a safe sticky rebound lesson and an earlier replay shortcut, then 10 with wax drum skims. Check older saves, checkpoint retries, the original routes and both reunions before updating the preview.
+
+### Honeycomb Heights · 10/20 playable
+
+09 introduces a honey wall on a safe deck. Pip can wait on the face, then spring forward with a fresh Jump. The second face leads over thorns to Nectar and the train. In 10 rolling across three wax drums skims sticky patches that slow a walking Pip. Jump the two gaps for Buttons. Each stage can earn 1,000, and a checkpoint retry can still deliver the toy for 850. Completing Mesa unlocks the move in existing journals. The amber strip in 05 opens a honey route to the rooftop, and the map retains both reunion portraits.
+
+The focused suite covers the two routes, a held Jump, falling past thorns, wax drag, checkpoint scores and the unlock on replay. Next build 11 around rising beetles and a hanging carriage, then 12 around the falling hive, wax plugs and the Heights reunion. Keep FIRST PLAYABLE while the ten later stages and the finale are in development.

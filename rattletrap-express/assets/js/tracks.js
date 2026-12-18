@@ -70,12 +70,14 @@
       name:'Washout wall', region:'Pickaxe Mesa', toy:'Spike',
       start:110, end:2650, pickup:[2165,77], checkpoint:[1160,450,2],
       faces:[{x:690,top:260,bottom:450},{x:1960,top:260,bottom:480}],
+      honeyFaces:[{x:1400,top:280,bottom:450,optional:true,before:72,after:22}],
       strips:[[1540,450,100],[1900,260,110]],
       platforms:[
         {kind:'bank',x:-80,w:800,y:450},
         {kind:'shelf',x:415,w:495,y:260},
         {kind:'bank',x:800,w:850,y:450},
         {kind:'shelf',x:1685,w:355,y:260},
+        {kind:'honeyroof',x:1630,w:305,y:210},
         {kind:'train',x:2300,w:440,y:300,swing:28,rate:1.4}
       ],
       impacts:[
@@ -134,6 +136,41 @@
         {kind:'crate',on:0,offset:380,h:60},
         {kind:'catch',on:1,offset:190},
         {kind:'skylight',on:0,offset:1260,y:267,w:410}
+      ]
+    },
+    {
+      name:'Honey wall high', region:'Honeycomb Heights', toy:'Nectar',
+      start:110, end:2490, pickup:[1940,-30], checkpoint:[1150,288,1],
+      honeyFaces:[{x:625,top:275,bottom:425},{x:1190,top:135,bottom:288}],
+      thorns:[[1250,150,482],[1840,235,482]],
+      strips:[[1715,145,100]],
+      platforms:[
+        {kind:'hive',x:-80,w:810,y:425},
+        {kind:'hive',x:780,w:470,y:288},
+        {kind:'hive',x:1400,w:440,y:145},
+        {kind:'train',x:2075,w:460,y:228,swing:27,rate:1.8}
+      ],
+      impacts:[
+        {kind:'honey',on:0,offset:705},
+        {kind:'crate',on:1,offset:335,h:56},
+        {kind:'honey',on:1,offset:410}
+      ]
+    },
+    {
+      name:'Wax drum run', region:'Honeycomb Heights', toy:'Buttons',
+      start:110, end:2500, pickup:[1930,245], checkpoint:[1175,410,1],
+      wax:[[330,198,420],[650,208,420],[1500,198,410]],
+      thorns:[[990,130,485],[1830,205,485]],
+      strips:[[905,420,75],[1760,410,65]],
+      platforms:[
+        {kind:'rail',x:-80,w:1070,y:420},
+        {kind:'rail',x:1120,w:710,y:410},
+        {kind:'train',x:2035,w:520,y:335,swing:24,rate:2}
+      ],
+      impacts:[
+        {kind:'waxdrum',on:0,offset:390},
+        {kind:'waxdrum',on:0,offset:710},
+        {kind:'waxdrum',on:1,offset:360}
       ]
     }
   ];

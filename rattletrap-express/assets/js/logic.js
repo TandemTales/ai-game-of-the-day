@@ -15,16 +15,18 @@
     });
     const i = data?.index;
     const index = Number.isInteger(i) && i>0 && i<cards.length && cards[i-1].best ? i : 0;
-    // Completing Junction opens the lesson, even in saves from the four-stage preview.
-    return { index, cards, checkpoint:data?.checkpoint===true, kickUnlocked:!!cards[3].best };
+    // Region clears also unlock moves in journals created before those moves existed.
+    return { index, cards, checkpoint:data?.checkpoint===true,
+      kickUnlocked:!!cards[3].best, honeyUnlocked:!!cards[7].best };
   };
   R.total = book => book.cards.reduce((n,c)=>n+c.best,0);
-  R.start = function (index=0, checkpoint=false, kickUnlocked=false) {
+  R.start = function (index=0, checkpoint=false, kickUnlocked=false, honeyUnlocked=false) {
     const track = R.tracks[index];
     const [x,y,ground] = checkpoint ? track.checkpoint : [track.start,R.surface(track.platforms[0],track.start),0];
     return { index, x,y,ground,checkpoint,time:0,vx:0,vy:0,angle:0,face:1,
       rolling:false,dive:false,jumpHeld:false,rollHeld:false,buffer:0,grace:0,
       kickUnlocked:kickUnlocked||index>=4,braced:false,kicking:false,
+      honeyUnlocked:honeyUnlocked||index>=8,stuck:null,stickyFlight:false,draggingWax:false,
       tips:checkpoint?[1,1]:[0,0], bucketJump:false,
       wheelX:track.wheel?x-160:null,wheelSpeed:0,
       hits:track.impacts.map(item=>checkpoint && R.propX(track,item,0)<x),
@@ -38,6 +40,7 @@
     c.toy ||= s.toy;
     c.chain ||= s.chain===3;
     if(s.index===3)book.kickUnlocked=true;
+    if(s.index===7)book.honeyUnlocked=true;
     book.checkpoint = false;
   };
   function emit(s,kind,x=s.x,y=s.y) { s.events.push({kind,x,y,chain:s.chain}); }
@@ -62,6 +65,13 @@
     s.ground=-1; s.face=-1; s.vx=-240; s.vy=-836;
     s.buffer=s.grace=0; s.dive=s.braced=false; s.kicking=true;
   }
+  function springFromHoney(s,t) {
+    const i=t.impacts.findIndex(item=>item.kind==='honey' && R.propX(t,item,s.time)===s.x);
+    if(i>=0 && !s.hits[i])hit(s,i,t.impacts[i],s.x,s.y-22);
+    else emit(s,'honey',s.x,s.y-22);
+    s.face=1; s.vx=s.rolling?460:420; s.vy=-880;
+    s.stickyFlight=true; s.stuck=null; s.buffer=0;
+  }
   R.step = function (s,keys) {
     s.events.length=0;
     if (s.done) return;
@@ -69,6 +79,7 @@
     const panel=t.impacts.findIndex(item=>item.kind==='floor');
     const overPanel=()=>Math.abs(s.x-R.propX(t,t.impacts[panel],s.time))<=t.impacts[panel].w/2;
     const oldGround=plats[s.ground], x0=s.x, y0=s.y;
+    s.draggingWax=!!oldGround && !!t.wax?.some(([x,w,y])=>oldGround.y===y && x0>=x && x0<x+w);
     s.time+=dt;
     // Rotate each skip around its axle over 0.22s. Keep the rider on the deck.
     for (const p of plats) if(p.kind==='skip' && s.hits[p.mark])
@@ -78,6 +89,12 @@
     if (keys.jump && !s.jumpHeld) s.buffer=.13;
     else s.buffer=Math.max(0,s.buffer-dt);
     s.jumpHeld=!!keys.jump;
+    if(s.stuck){
+      s.rolling=s.rollHeld=roll;
+      if(!roll && s.chain<3)s.chain=0;
+      if(s.buffer)springFromHoney(s,t);
+      return;
+    }
     // A wall catches the shell. Keep the chain while Roll stays held, but
     // require a second press so the takeoff jump never spends the kick.
     if(s.braced){
@@ -90,7 +107,7 @@
     if (oldGround) {
       s.x+=R.left(oldGround,s.time)-R.left(oldGround,prevTime);
       s.dive=false;
-    } else if (roll && !s.rollHeld && !s.grace && !s.kicking) {
+    } else if (roll && !s.rollHeld && !s.grace && !s.kicking && !s.stickyFlight) {
       s.vy=880; s.dive=true; emit(s,'dive');
     }
     s.rollHeld=roll;
@@ -114,7 +131,15 @@
     } else {
       s.vx=move(s.vx,direction*305,(oldGround ? 2450 : direction ? 820 : 300)*dt);
     }
-    if (s.buffer && s.grace && !s.dive) {
+    // A safe lesson rebound carries Pip to the next deck even if Roll is released.
+    if(s.stickyFlight)s.vx=Math.max(s.vx,420);
+    if(s.draggingWax){
+      s.vx=clamp(s.vx,-135,135);
+      if(s.chain<3)s.chain=0;
+    }
+    const honeyShortcut=s.honeyUnlocked && oldGround && s.buffer && t.honeyFaces?.find(f=>
+      f.optional && s.y===f.bottom && s.x>=f.x-f.before && s.x<=f.x+f.after);
+    if (s.buffer && s.grace && !s.dive && !honeyShortcut) {
       s.bucketJump=oldGround?.kind==='bucket';
       s.vy=-720; s.ground=-1; s.grace=s.buffer=0; emit(s,'jump');
     }
@@ -124,6 +149,14 @@
       s.x=plats[0].x+plats[0].w-35; s.vx=0;
     }
     if (s.x===35 || s.x===t.end) s.vx=0;
+    const honey=honeyShortcut || (s.honeyUnlocked && t.honeyFaces?.find(f=>
+      !f.optional && x0<f.x && s.x>=f.x && s.y>f.top && s.y<=f.bottom));
+    if(honey){
+      s.x=honey.x; s.vx=s.vy=s.grace=s.buffer=0; s.ground=-1;
+      s.dive=false; s.stickyFlight=false; s.stuck=honey;
+      emit(s,'stick',s.x,s.y-22);
+      return;
+    }
     const wall=t.faces?.find(f=>!f.optional && x0<=f.x && s.x>=f.x &&
       s.y>f.top && s.y<=f.bottom);
     if(wall){
@@ -152,6 +185,7 @@
           if (s.x<left || s.x>left+p.w) return;
           if (p.kind==='loft' && s.hits[panel] && overPanel()) return;
           if (p.kind==='roof' && !s.kickUnlocked) return;
+          if (p.kind==='honeyroof' && !s.honeyUnlocked) return;
           const sy=R.surface(p,s.x,s);
           if (y0<=sy+.1 && s.y>=sy && sy<top) {top=sy; s.ground=i;}
         });
@@ -159,6 +193,7 @@
           const p=plats[s.ground];
           s.y=top;
           s.bucketJump=false;
+          s.stickyFlight=false;
           if(p.kind==='skip' && (s.x<p.x+p.w/2)===(p.tilt<0)){
             hit(s,p.mark,t.impacts[p.mark],s.x,top);
           }
@@ -181,7 +216,7 @@
       }
     }
     t.impacts.forEach((item,i)=>{
-      if (['spring','kick','tip','catch'].includes(item.kind)) return;
+      if (['spring','kick','tip','catch','honey'].includes(item.kind)) return;
       if (item.kind==='skylight') {
         const under=Math.abs(s.x-R.propX(t,item,s.time))<=item.w/2;
         if(!s.hits[i] && under && s.vy<0 && y0-46>=item.y && s.y-46<=item.y){
@@ -197,8 +232,15 @@
         }
         return;
       }
-      if (s.hits[i] && item.kind!=='drum') return;
+      if (s.hits[i] && item.kind!=='drum' && item.kind!=='waxdrum') return;
       const x=R.propX(t,item,s.time), y=R.surface(plats[item.on],x,s);
+      if(item.kind==='waxdrum'){
+        if(Math.abs(s.x-x)<42 && s.ground===item.on && s.rolling && s.vx>0){
+          hit(s,i,item,x,y-10);
+          s.vy=-455; s.vx=535; s.ground=-1; s.grace=0;
+        }
+        return;
+      }
       if (item.kind==='drum') {
         if (Math.abs(s.x-x)<42 && s.ground===item.on && s.rolling && s.vx>0) {
           hit(s,i,item,x,y);
@@ -226,8 +268,9 @@
     }
     const caught=t.wheel && (s.wheelX>=s.x ||
       Math.hypot(s.x-s.wheelX,s.y-25-t.wheel.y)<t.wheel.radius+24);
-    if (s.y>590 || caught) {
-      const fresh=R.start(s.index,s.checkpoint,s.kickUnlocked);
+    const pricked=t.thorns?.some(([x,w,top])=>s.x>=x && s.x<x+w && s.y>=top);
+    if (s.y>590 || caught || pricked) {
+      const fresh=R.start(s.index,s.checkpoint,s.kickUnlocked,s.honeyUnlocked);
       fresh.falls=s.falls+1;
       Object.assign(s,fresh);
       emit(s,caught?'caught':'fall');

@@ -333,3 +333,65 @@ test('six-stage saves upgrade and both reunion groups survive replay, even with 
   expect(R.total(restored)).toBe(7850);
   expect(restored.index).toBe(7);
 });
+
+const honeyCourse=(target=1750)=>s=>({
+  roll:true,
+  jump:s.stuck ? !s.jumpHeld : s.ground===2 && s.x>=target
+});
+test('the opening honey wall catches Pip safely until a fresh Jump, then both rebounds reach the train',()=>{
+  const held=play(8,()=>({roll:true,jump:true}),false,500);
+  expect(held.s.stuck).toBe(R.tracks[8].honeyFaces[0]);
+  expect(held.s.falls).toBe(0);
+  expect(held.events).not.toContain('honey');
+  const release=play(8,s=>({roll:s.x<625,jump:!!s.stuck}),false,500);
+  expect(release.s.ground).toBe(1);
+  expect(release.s.falls).toBe(0);
+  for(const x of [1715,1750,1780]){
+    const {s,events}=play(8,honeyCourse(x));
+    expect(events.filter(e=>e==='honey')).toHaveLength(2);
+    expect(R.points(s)).toBe(1000);
+  }
+  expect(R.points(play(8,honeyCourse(),true).s)).toBe(850);
+  const missed=play(8,honeyCourse(Infinity),true);
+  expect(missed.events).toContain('fall');
+  expect(missed.s.checkpoint).toBe(true);
+});
+
+test('an eight-stage save unlocks the opt-in honey shortcut on the Mesa without changing earlier bests',()=>{
+  const cards=Array(8).fill({best:1000});
+  const book=R.journal({cards,index:4});
+  expect(book.honeyUnlocked).toBe(true);
+  expect(R.journal({cards:cards.slice(0,7),honeyUnlocked:true}).honeyUnlocked).toBe(false);
+  const s=R.start(4,true,book.kickUnlocked,book.honeyUnlocked);
+  let shortcut=false;
+  for(let i=0;i<650&&!s.done;i++){
+    R.step(s,{roll:true,jump:s.stuck ? !s.jumpHeld :
+      s.ground===2 && s.x>=1350 && s.x<1370 ||
+      R.tracks[4].platforms[s.ground]?.kind==='honeyroof' && s.x>=1880});
+    shortcut ||= R.tracks[4].platforms[s.ground]?.kind==='honeyroof';
+  }
+  expect(shortcut).toBe(true);
+  expect(s.done).toBe(true);
+  R.file(book,s);
+  expect(R.total(R.journal(book))).toBe(8000);
+});
+
+test('three wax drum skims carry a full chain, while a sticky crossing slows an uncurled runner',()=>{
+  const {s,events}=play(9,green(925,1765));
+  expect(events.filter(e=>e==='waxdrum')).toHaveLength(3);
+  expect(R.points(s)).toBe(1000);
+  expect(R.points(play(9,green(1765),true).s)).toBe(850);
+  const sticky=R.start(9);
+  let crossed=false;
+  for(let i=0;i<500;i++){
+    R.step(sticky,{right:true});
+    if(sticky.draggingWax){
+      expect(sticky.vx).toBeLessThanOrEqual(135);
+      crossed=true;
+      break;
+    }
+  }
+  expect(crossed).toBe(true);
+  expect(sticky.chain).toBe(0);
+  expect(play(9,green(1765)).events).toContain('fall');
+});

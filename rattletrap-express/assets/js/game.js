@@ -4,7 +4,7 @@
   let raw;
   try { raw=JSON.parse(localStorage.getItem(key)); } catch (_) {}
   const book=R.journal(raw), render=R.renderer($('scene'));
-  let s=R.start(book.index,book.checkpoint,book.kickUnlocked), paused=false, sound=false, modal=false;
+  let s=R.start(book.index,book.checkpoint,book.kickUnlocked,book.honeyUnlocked), paused=false, sound=false, modal=false;
   let last=0, carry=0, toast=0;
   const keyboard=new Set(), pointers=new Map(), taps=new Set();
   const buttons=[...document.querySelectorAll('[data-key]')];
@@ -36,6 +36,8 @@
   function cue(){
     if(s.done)return 'Stage clear  ★  '+R.points(s)+' points';
     if(paused)return 'Paused';
+    if(s.stuck)return 'Tap Jump to spring off the honey ↗';
+    if(s.stickyFlight)return 'Keep Roll held · Land on the ledge →';
     if(s.braced)return 'Tap Jump to kick off the wall ↖';
     if(s.kicking)return 'Hold Roll to run right on landing →';
     if(s.index===0){
@@ -80,7 +82,9 @@
     }
     if(s.index===4){
       if(s.ground===0)return 'Hold Roll to reach the striped wall →';
+      if(R.tracks[4].platforms[s.ground]?.kind==='honeyroof')return s.x>=1880?'Jump now for Spike ↗':'Roll to the roof edge →';
       if(s.ground===3)return s.x>=1900?'Jump now!':'Roll to green for Spike →';
+      if(s.honeyUnlocked && s.ground===2 && s.x<=1422)return s.x>=1328?'Jump for the honey shortcut ↗':'Optional honey shortcut ahead →';
       if(s.ground===2)return s.x>=1540?'Jump now!':'Roll to green · Jump to the wall →';
       if(s.ground===1||s.x<1160)return 'Roll down to the crate →';
       return s.x<1960?'Keep rolling to grab the wall →':'Land on the train →';
@@ -109,6 +113,17 @@
       if(s.ground===1)return s.x>=1010?'Jump now! Keep Roll held to smash ↑':'Hold Roll · Jump at green to break out ↑';
       if(s.ground===2)return s.x>=1710?'Jump now!':'Roll to green for Sunny →';
       return s.hits[2] && s.x>1710?'Catch the train →':'Keep Roll held →';
+    }
+    if(s.index===8){
+      if(s.ground===2)return s.x>=1715?'Jump now for Nectar!':'Roll to green for Nectar →';
+      if(s.x>=1840)return 'Land on the train →';
+      return s.ground<0?'Keep Roll held →':'Hold Roll to stick to the honey →';
+    }
+    if(s.index===9){
+      if(s.draggingWax)return 'Sticky patch · Hold Roll to keep moving →';
+      if((s.ground===0 && s.x>=905) || (s.ground===1 && s.x>=1760))return 'Jump now!';
+      if(s.ground<0 && s.x>=1830)return 'Land on the train →';
+      return s.ground<0?'Hold Roll through the skim →':'Hold Roll over the wax drums →';
     }
     if(s.ground===4){
       const distance=s.x-R.left(R.tracks[1].platforms[4],s.time)-280;
@@ -141,7 +156,7 @@
   function start(i){
     if(!R.tracks[i] || (i && !book.cards[i-1].best))return;
     book.index=i;book.checkpoint=false;
-    s=R.start(i,false,book.kickUnlocked);render.clear();resetKeys();toast=0;carry=0;paused=false;last=0;
+    s=R.start(i,false,book.kickUnlocked,book.honeyUnlocked);render.clear();resetKeys();toast=0;carry=0;paused=false;last=0;
     $('overlay').hidden=true;$('callout').hidden=true;
     save();hud();render.draw(s,0);
   }
@@ -159,10 +174,11 @@
     if($('overlay').hidden)return;
     const next=s.index+1<R.tracks.length;
     label('stamp',paused?R.tracks[s.index].region:R.points(s)+' points · Best '+book.cards[s.index].best);
-    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!','Outran the wheel!','Ramp raised!','Out of the quarry!'];
+    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!','Outran the wheel!','Ramp raised!','Out of the quarry!','Above the thorns!','Through the wax!'];
     const hints=['Jump the baggage cars next.','Next up, dive through the hay.','Climb the drums next.',
       rescues()+'/4 toys home. Wall kick unlocked!', 'Race the ore wheel next.', 'Tip the skips next.',
-      'Catch the ore bucket next.',rescues(4)+'/4 Mesa toys home. Try the roof in 03.'];
+      'Catch the ore bucket next.',rescues(4)+'/4 Mesa toys home. Sticky rebound unlocked!',
+      'Skim the wax drums next.', 'Replay 05 to try the honey shortcut.'];
     if(!paused && s.index%4===3)portrait('reunion',s.index-3);
     else $('reunion').hidden=true;
     label('result',paused?'Taking a breather':titles[s.index]);
@@ -179,7 +195,7 @@
   }
   function event(e){
     R.note(e);
-    if(['wall','crate','drum','floor','spring','toy','land','finish','kick','tip','catch','skylight'].includes(e.kind) || (s.index===6 && e.kind==='launch'))render.burst(e);
+    if(['wall','crate','drum','floor','spring','toy','land','finish','kick','tip','catch','skylight','stick','honey','waxdrum'].includes(e.kind) || (s.index===6 && e.kind==='launch'))render.burst(e);
     if(e.kind==='toy')message(R.tracks[s.index].toy+' found!');
     if(e.kind==='save'){book.checkpoint=true;save();}
     if(e.kind==='caught'){render.clear();message('Caught! Hold Roll to race again');}
@@ -251,6 +267,7 @@
   $('route').onclick=()=>{
     $('routes').replaceChildren();
     $('move').hidden=!book.kickUnlocked;
+    $('honey-move').hidden=!book.honeyUnlocked;
     label('available',R.tracks.length);
     R.tracks.forEach((t,i)=>{
       if(t.region!==R.tracks[i-1]?.region){

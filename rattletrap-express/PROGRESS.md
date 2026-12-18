@@ -121,3 +121,7 @@ Hosted dev matched all ten checked files. Featured Play reached 1,000 and resume
 The final separate effects review compared 15 randomized pairs at 320, 390 and 844 against [Cannon Canyon](https://www.mariowiki.com/File:Cannon_Canyon2.png) and Sawmill Thrill. Poses and routes read clearly but smoke depth, light on debris and weight on contact still lose. No AAA pass. Stills cannot establish timing.
 
 Next build 09 in Honeycomb Heights. Unlock sticky rebound after Mesa for fresh and upgraded journals. Teach a safe stick and spring before thorns and open an earlier return route. Then 10 needs rolling over wax drums to skim sticky patches. Preserve all eight routes and both passenger portraits. Twelve stages and the finale remain. Keep FIRST PLAYABLE on dev.
+
+### December 17 Pacific · Honeycomb Heights intent
+
+Build 09 with a safe sticky rebound lesson and an earlier replay shortcut, then 10 with wax drum skims. Check older saves, checkpoint retries, the original routes and both reunions before updating the preview.

@@ -156,10 +156,18 @@ Beetle Backstairs uses three moving beetles as a staircase. Rolling landings aut
 
 In Drop the Hive the first two wax plugs open the checkpoint. The third lowers the hive deck toward the train. Jumping to the train with the deck latched or without riding it sends Pip back to the checkpoint. Pollen is on the marked exit jump. The map saves a third reunion portrait with each recovered Heights toy alongside the Junction and Mesa reunions.
 
-The fixed-step grid passed 13,248 fresh routes for 1,000 and 8,496 checkpoint routes for 850 across sampled movement phases and takeoff points. All 38 focused Jest tests passed. The 320×568 Edge tour reached 12,000 after adjusting the capture window for the longer beetle bounce. The six-size tour and comparison review are in progress.
+The fixed-step grid passed 13,248 fresh routes for 1,000 and 8,496 checkpoint routes for 850 across sampled movement phases and takeoff points. All 38 focused Jest tests passed.
 
 ### Heights review · descent framing
 
 The independent critic inspected randomized pairs against Donkey Kong Country: Tropical Freeze. Rattletrap’s green takeoffs and goal flags read clearly on the small viewports. Tropical Freeze led across the pairs on environmental depth, rigging, shadows and contact lighting. The game artwork was recognizable. Still images did not establish motion or sound quality. References were [Canopy Chaos](https://www.mariowiki.com/File:CanopyChaos.jpg), [Windmill Hills](https://www.mariowiki.com/File:Windmill_Hills1.jpg) and [Sawmill Thrill](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg).
 
-Pulled the stage 12 camera back to keep more of the lower train in frame with Pollen and the takeoff strip. Added contact glints and an offset shadow to the falling guide shoe. Shortened the beetle contact flash and muted wing highlights after a bounce while retaining the numbered destinations. Final captures pending.
+Pulled the stage 12 camera back to keep more of the lower train in frame with Pollen and the takeoff strip. Added contact glints and an offset shadow to the falling guide shoe. Shortened the beetle contact flash and muted wing highlights after a bounce while retaining the numbered destinations. The follow-up critic saw the train windows, gap, takeoff strip and toy together on the three smallest screens. Sawmill Thrill still led on cast shadows, material detail and impact lighting.
+
+### December 18 Pacific · 12/20 handoff
+
+Arcade Jest passed 793/793 across 33 suites, with 38 Rattletrap checks. The controlled Edge tour reached 12,000 across six sizes from 320×568 to 3840×2160. Emulated touch and real keyboard input passed. Inspected the new region captures at all six sizes. The 390 and 1440 checkpoint reloads returned 850 on each new stage and preserved the earlier 1,000-point bests. The full browser sweep also checked file play, old routes, the honey shortcut and loopback rank before submit. A separate real-time keyboard run followed the visible cues through all twelve stages and reached 12,000.
+
+The Cloudflare dev preview matched all ten files. Emulated 390×844 touch cleared the Featured opener, upgraded a ten-stage journal, cleared stages 11 and 12 and reloaded at 12,000 with the Heights reunion. The first hosted readiness check stalled because its polling used the paused game clock. The retry used timer polling. Score submission checks used loopback only.
+
+Next build Highwire Pass 13 around swaying freight hooks, then 14 around the gust and inverted wind tunnel. Keep FIRST PLAYABLE while eight authored stages and the finale remain. Physical device play, first-time player feedback, listening, performance and independent shipping review remain open.

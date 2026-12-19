@@ -45,7 +45,7 @@ footer strong{display:inline;color:var(--yellow)}
 #stored{margin-right:auto}
 #overlay{position:absolute;inset:0;background:#10263680;display:grid;place-items:center}
 .ticket,dialog{border:3px solid var(--ink);border-radius:.8em;background:#fff0c7;color:var(--ink);text-align:center;padding:1em 1.5em;box-shadow:0 5px var(--ink),inset 0 0 0 4px #ffc558;width:min(95%,26em)}
-#reunion,#passengers,#mesa{display:block;width:100%;height:auto;border-radius:.4em;margin:.3em auto}
+#reunion,#passengers,#mesa,#heights{display:block;width:100%;height:auto;border-radius:.4em;margin:.3em auto}
 #reunion{max-width:min(32svh,64vw)}
 .ticket:has(#reunion:not([hidden])){padding:.45em .7em;font-size:clamp(12px,1.7svh,18px)}
 .ticket:has(#reunion:not([hidden])) p{margin:.3em auto}

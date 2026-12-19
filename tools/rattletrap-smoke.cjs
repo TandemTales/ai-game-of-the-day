@@ -151,12 +151,45 @@ async function run() {
       await until(925);await jump();await until(1765);await shot('wax-exit');await jump();
       await tick(70);await key('roll',false);
       assert.equal(await read('#score'),'10000');
+      async function heightsStage(stage,retry=false) {
+        const [first,second] = await p.evaluate(stage=>{
+          const t=RX.tracks[stage-1], drop=t.platforms.find(p=>p.kind==='hivedrop');
+          return [t.strips[0][0]+15,
+            drop?drop.x+drop.strip[0]+15:t.strips[1][0]+15];
+        },stage);
+        await key('roll',true);
+        if(stage===12 || !retry){
+          await until(first);
+          if(!retry)await shot(stage===11?'beetle-takeoff':'hive-takeoff');
+          await jump();
+        }
+        if(!retry){
+          await until(stage===11?1320:1530);await shot(stage===11?'beetle-rise':'hive-release');
+        }
+        await until(second);
+        if(!retry)await shot(stage===11?'beetle-shelf':'lowered-hive');
+        await jump();
+        if(!retry){
+          await until(stage===11?2130:2110);await shot(stage===11?'beetle-carriage':'hive-train');
+        }
+        await tick(105);await key('roll',false);
+        assert.equal(await p.evaluate(()=>RX.points(rider)),retry?850:1000,
+          'Stage '+stage+' final state: '+await p.evaluate(()=>JSON.stringify(rider)));
+        if(!retry)assert.equal(await read('#score'),String(stage*1000));
+      }
+      await click('#go');await tick(3);
+      await heightsStage(11);
+      await click('#go');await tick(3);
+      await heightsStage(12);
+      await shot('heights-reunion');
+      assert.match(await p.getAttribute('#reunion','aria-label'),/Honeycomb Heights reunion · 4 of 4/);
       await click('#go');await shot('map');
       await click('#map .close');
-      await load();assert.equal(await read('#score'),'10000');
-      assert.equal(await read('#num'),'10');
+      await load();assert.equal(await read('#score'),'12000');
+      assert.equal(await read('#num'),'12');
       await click('#route');assert.ok(await p.isVisible('#passengers'));
       assert.ok(await p.isVisible('#mesa'));
+      assert.ok(await p.isVisible('#heights'));
       assert.ok(await p.isVisible('#honey-move'));
       await click('#routes button:nth-of-type(3)');await tick(3);
       await key('roll',true);await until(530);await jump();
@@ -166,6 +199,22 @@ async function run() {
       await tick(96);await key('roll',false);
       assert.ok(await p.evaluate(()=>rider.done&&RX.points(rider)===1000));
       if(width===390 || width===1440){
+        for(const stage of [11,12]){
+          await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
+          const [takeoff,save]=await p.evaluate(stage=>{
+            const t=RX.tracks[stage-1];return [t.strips[0][0]+15,t.checkpoint[0]];
+          },stage);
+          await key('roll',true);
+          if(stage===11){await until(takeoff);await jump();}
+          await p.evaluate(()=>{
+            for(let i=0;i<220&&!rider.checkpoint&&!rider.done;i++)advance();
+            if(!rider.checkpoint)throw Error('No Heights checkpoint at '+JSON.stringify(rider));
+          });
+          await key('roll',false);await load();
+          assert.ok(await p.evaluate(x=>rider.checkpoint && rider.x===x && rider.chain===0,save));
+          await heightsStage(stage,true);
+          assert.equal(await read('#score'),'12000');
+        }
         for(const [stage,mark,save] of [[9,625,1150],[10,925,1175]]){
           await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
           await key('roll',true);await until(mark);await jump();
@@ -175,7 +224,7 @@ async function run() {
           if(stage===9){await until(1190);await jump();}
           await until(stage===9?1750:1765);await jump();await tick(85);await key('roll',false);
           assert.equal(await p.evaluate(()=>RX.points(rider)),850);
-          assert.equal(await read('#score'),'10000');
+          assert.equal(await read('#score'),'12000');
         }
         await click('#route');await click('#routes button:nth-of-type(5)');await tick(3);
         await key('roll',true);await until(690);await jump();
@@ -185,7 +234,7 @@ async function run() {
         assert.equal(await p.evaluate(()=>RX.tracks[4].platforms[rider.ground].kind),'honeyroof');
         await jump();await tick(85);await key('roll',false);
         assert.ok(await p.evaluate(()=>rider.done && rider.toy));
-        assert.equal(await read('#score'),'10000');
+        assert.equal(await read('#score'),'12000');
         for(const [stage,steps,save,score] of [[7,[455,1090],1760,600],[8,[495,1050],1470,850]]){
           await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
           await key('roll',true);
@@ -196,7 +245,7 @@ async function run() {
           if(stage===8){await until(1760);await jump();}
           await tick(120);await key('roll',false);
           assert.equal(await p.evaluate(()=>RX.points(rider)),score);
-          assert.equal(await read('#score'),'10000');
+          assert.equal(await read('#score'),'12000');
         }
         await click('#route');await click('#routes button:nth-of-type(6)');await tick(3);
         await key('roll',true);await until(790);await shot('low');await jump();
@@ -206,7 +255,7 @@ async function run() {
         await key('roll',true);await until(1910);await jump();await until(2650);await jump();
         await tick(66);await key('roll',false);
         assert.ok(await p.evaluate(()=>rider.done && RX.points(rider)===600));
-        assert.equal(await read('#score'),'10000');
+        assert.equal(await read('#score'),'12000');
       }
       await click('#route');await click('#routes button:nth-of-type(2)');await tick(3);
       assert.equal(await read('#num'),'02');
@@ -224,8 +273,8 @@ async function run() {
         await click('#rank');await p.fill('#name','Pip');await click('#submit button');
         await p.getByText(/Score posted/).waitFor();
         assert.deepEqual(calls.map(c=>c[0]),['GET','GET','POST']);
-        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'10000'}],
-          ['POST','/api/leaderboard/submit',{gameId:id,score:10000,name:'Pip'}]]);
+        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'12000'}],
+          ['POST','/api/leaderboard/submit',{gameId:id,score:12000,name:'Pip'}]]);
         await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('disabled');}}));
         await load(pathToFileURL(path.join(root,id,'index.html')).href);
         assert.match(await read('#stored'),/without saves/);

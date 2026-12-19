@@ -125,6 +125,23 @@
       if(s.ground<0 && s.x>=1830)return 'Land on the train →';
       return s.ground<0?'Hold Roll through the skim →':'Hold Roll over the wax drums →';
     }
+    if(s.index===10){
+      const t=R.tracks[s.index], support=t.platforms[s.ground];
+      if(s.ground===0)return s.x>=t.strips[0][0]?'Jump now! Aim for the first beetle':'Roll to green for the first beetle →';
+      if(s.ground===t.checkpoint[2])return s.x>=t.strips[1][0]?'Jump now! Aim for the last beetle':'Roll to green for the last beetle →';
+      if(support?.kind==='beetle')return 'Hold Roll to bounce from the beetle →';
+      return s.hits[2]?'Land on the hanging carriage →':'Hold Roll to bounce on the beetles →';
+    }
+    if(s.index===11){
+      const t=R.tracks[s.index], support=t.platforms[s.ground];
+      if(s.ground===0)return s.x>=t.strips[0][0]?'Jump now! Land on the hive':'Roll through the wax plugs →';
+      if(support?.kind==='hivedrop'){
+        if(s.hiveReleasedAt===null)return 'Roll through the last wax plug →';
+        if(!s.hiveRidden)return 'Ride the hive down to green →';
+        return s.x>=R.left(support,s.time)+support.strip[0]?'Jump now for Pollen!':'Roll to green for Pollen →';
+      }
+      return s.hiveReleasedAt===null?'Hold Roll · Land on the hive →':'Land on the train →';
+    }
     if(s.ground===4){
       const distance=s.x-R.left(R.tracks[1].platforms[4],s.time)-280;
       if(!s.rolling && Math.abs(s.vx)<45)return distance>0?'Walk left to the mail sack ←':'Walk right to the mail sack →';
@@ -174,11 +191,12 @@
     if($('overlay').hidden)return;
     const next=s.index+1<R.tracks.length;
     label('stamp',paused?R.tracks[s.index].region:R.points(s)+' points · Best '+book.cards[s.index].best);
-    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!','Outran the wheel!','Ramp raised!','Out of the quarry!','Above the thorns!','Through the wax!'];
+    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!','Outran the wheel!','Ramp raised!','Out of the quarry!','Above the thorns!','Through the wax!','Aboard the hanging carriage!','Out of the hive!'];
     const hints=['Jump the baggage cars next.','Next up, dive through the hay.','Climb the drums next.',
       rescues()+'/4 toys home. Wall kick unlocked!', 'Race the ore wheel next.', 'Tip the skips next.',
       'Catch the ore bucket next.',rescues(4)+'/4 Mesa toys home. Sticky rebound unlocked!',
-      'Skim the wax drums next.', 'Replay 05 to try the honey shortcut.'];
+      'Skim the wax drums next.', 'Bounce up the beetles next.', 'Break the wax plugs next.',
+      rescues(8)+'/4 Heights toys home.'];
     if(!paused && s.index%4===3)portrait('reunion',s.index-3);
     else $('reunion').hidden=true;
     label('result',paused?'Taking a breather':titles[s.index]);
@@ -195,10 +213,11 @@
   }
   function event(e){
     R.note(e);
-    if(['wall','crate','drum','floor','spring','toy','land','finish','kick','tip','catch','skylight','stick','honey','waxdrum'].includes(e.kind) || (s.index===6 && e.kind==='launch'))render.burst(e);
+    if(['wall','crate','drum','floor','spring','toy','land','finish','kick','tip','catch','skylight','stick','honey','waxdrum','beetle','waxplug'].includes(e.kind) || (s.index===6 && e.kind==='launch'))render.burst(e);
     if(e.kind==='toy')message(R.tracks[s.index].toy+' found!');
     if(e.kind==='save'){book.checkpoint=true;save();}
     if(e.kind==='caught'){render.clear();message('Caught! Hold Roll to race again');}
+    if(e.kind==='hivemiss'){render.clear();message('Ride the released hive before jumping');}
     if(e.kind==='fall'){render.clear();message(s.checkpoint?'Checkpoint · Try again!':s.index>=6?'Try again · Jump at green':'Jump at the edge!');}
     if(e.kind==='finish'){R.file(book,s);save();resetKeys();overlay();}
   }
@@ -285,6 +304,7 @@
     });
     portrait('passengers');
     portrait('mesa',4);
+    portrait('heights',8);
     open('map');
   };
   $('rank').onclick=async()=>{

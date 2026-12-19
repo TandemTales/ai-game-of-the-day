@@ -149,3 +149,11 @@ Physical phones, first-time player feedback, listening, sustained performance an
 ### December 18 Pacific · Heights intent
 
 Build 11 around rising beetles and a hanging carriage, then 12 around wax plugs, a falling hive and the Heights reunion. Verify the new routes, checkpoint recovery and existing journals before updating the dev preview.
+
+### Honeycomb Heights · 12/20 playable
+
+Beetle Backstairs uses three moving beetles as a staircase. Rolling landings automatically bounce Pip toward the next platform. An uncurled landing rides the beetle without a chain hit. The middle shelf saves progress before the final jump through Thimble to the hanging carriage.
+
+In Drop the Hive the first two wax plugs open the checkpoint. The third lowers the hive deck toward the train. Jumping to the train with the deck latched or without riding it sends Pip back to the checkpoint. Pollen is on the marked exit jump. The map saves a third reunion portrait with each recovered Heights toy alongside the Junction and Mesa reunions.
+
+The fixed-step grid passed 13,248 fresh routes for 1,000 and 8,496 checkpoint routes for 850 across sampled movement phases and takeoff points. All 38 focused Jest tests passed. The 320×568 Edge tour reached 12,000 after adjusting the capture window for the longer beetle bounce. The six-size tour and comparison review are in progress.

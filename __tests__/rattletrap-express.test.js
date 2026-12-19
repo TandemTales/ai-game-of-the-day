@@ -395,3 +395,74 @@ test('three wax drum skims carry a full chain, while a sticky crossing slows an 
   expect(sticky.chain).toBe(0);
   expect(play(9,green(1765)).events).toContain('fall');
 });
+
+const beetleCourse=R.tracks[10], hiveCourse=R.tracks[11];
+const beetleTakeoffs=beetleCourse.strips.map(([x])=>x+15);
+const dropDeck=hiveCourse.platforms.find(p=>p.kind==='hivedrop');
+const hiveTakeoffs=[hiveCourse.strips[0][0]+15,dropDeck.x+dropDeck.strip[0]+15];
+
+test('rolling contacts climb three beetles and board the hanging carriage across movement phases',()=>{
+  for(const delay of [0,55,110,165,220,275]){
+    const run=play(10,(s,i)=>i<delay?{}:green(...beetleTakeoffs)(s));
+    expect(run.events.filter(kind=>kind==='beetle')).toHaveLength(3);
+    expect(run.s.falls).toBe(0);
+    expect(R.points(run.s)).toBe(1000);
+  }
+  expect(R.points(play(10,green(beetleTakeoffs[1]),true).s)).toBe(850);
+  expect(play(10,green()).events).toContain('fall');
+});
+
+test('a rising beetle carries an uncurled landing without awarding a chain hit',()=>{
+  const s=R.start(10), beetle=beetleCourse.platforms[1];
+  s.time=1.3;
+  s.x=R.left(beetle,s.time)+50;
+  s.y=R.surface(beetle,s.x,s)-.1;
+  s.ground=-1;
+  s.vy=-17;
+  R.step(s,{});
+  expect(s.ground).toBe(1);
+  expect(s.hits[0]).toBe(false);
+  R.step(s,{});
+  expect(s.y).toBe(R.surface(beetle,s.x,s));
+});
+
+test('three wax plugs release the hive and the platform must be ridden before boarding',()=>{
+  const run=play(11,green(...hiveTakeoffs)), untouched=R.start(11);
+  expect(run.events.filter(kind=>kind==='waxplug')).toHaveLength(3);
+  expect(run.events.filter(kind=>kind==='hivedrop')).toHaveLength(1);
+  expect(run.s.hiveRidden).toBe(true);
+  expect(R.surface(dropDeck,dropDeck.x,run.s)).toBe(dropDeck.y+dropDeck.drop);
+  expect(R.surface(dropDeck,dropDeck.x,untouched)).toBe(dropDeck.y);
+  expect(run.s.falls).toBe(0);
+  expect(R.points(run.s)).toBe(1000);
+  expect(R.points(play(11,green(...hiveTakeoffs),true).s)).toBe(850);
+});
+
+test('skipping the third plug or leaving the released hive early retries from the saved deck',()=>{
+  for(const [earlyJump,releases] of [[1370,false],[1570,true]]){
+    const s=R.start(11), events=[];
+    const input=green(hiveTakeoffs[0],earlyJump,hiveTakeoffs[1]);
+    for(let i=0;i<880 && !s.falls && !s.done;i++){
+      R.step(s,input(s));
+      events.push(...s.events.map(event=>event.kind));
+    }
+    expect(events.includes('hivedrop')).toBe(releases);
+    expect(events).toContain('hivemiss');
+    expect(s.done).toBe(false);
+    expect(s.checkpoint).toBe(true);
+  }
+});
+
+test('an old ten-stage journal resumes and files both Heights rescues independently',()=>{
+  const book=R.journal({index:9,cards:Array(10).fill({best:1000})});
+  expect(book.cards.slice(10).map(c=>c.best)).toEqual([0,0]);
+  expect(book.kickUnlocked && book.honeyUnlocked).toBe(true);
+  book.index=10;
+  R.file(book,play(10,green(...beetleTakeoffs)).s);
+  book.index=11;
+  R.file(book,play(11,green(...hiveTakeoffs)).s);
+  const reload=R.journal(JSON.parse(JSON.stringify(book)));
+  expect(reload.index).toBe(11);
+  expect(reload.cards.every(c=>c.toy && c.chain)).toBe(true);
+  expect(R.total(reload)).toBe(12000);
+});

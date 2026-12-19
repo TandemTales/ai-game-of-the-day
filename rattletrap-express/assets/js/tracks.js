@@ -172,13 +172,49 @@
         {kind:'waxdrum',on:0,offset:710},
         {kind:'waxdrum',on:1,offset:360}
       ]
+    },
+    {
+      name:'Beetle backstairs', region:'Honeycomb Heights', toy:'Thimble',
+      start:110, end:2770, pickup:[2237,73], checkpoint:[1540,290,3],
+      strips:[[445,430,55],[1660,290,55]],
+      thorns:[[660,760,525],[1795,480,525]],
+      platforms:[
+        {kind:'hive',x:-80,w:740,y:430},
+        {kind:'beetle',x:778,w:250,y:402,lift:21,swing:17,rate:2.3},
+        {kind:'beetle',x:1120,w:275,y:335,lift:20,swing:14,rate:2,phase:1},
+        {kind:'hive',x:1420,w:375,y:290},
+        {kind:'beetle',x:1945,w:245,y:239,lift:20,swing:14,rate:2.1,phase:2},
+        {kind:'train',x:2280,w:535,y:180,swing:25,rate:1.7,hanging:true}
+      ],
+      impacts:[1,2,4].map(on=>({kind:'beetle',on,offset:95}))
+    },
+    {
+      name:'Drop the hive', region:'Honeycomb Heights', toy:'Pollen',
+      start:110, end:2490, pickup:[2110,298], checkpoint:[722,412,0],
+      strips:[[905,412,65]],
+      thorns:[[1050,140,560],[1955,88,575]],
+      platforms:[
+        {kind:'hive',x:-80,w:1130,y:412},
+        {kind:'hivedrop',x:1190,w:765,y:340,drop:140,dropTime:.95,strip:[665,75]},
+        {kind:'train',x:2043,w:495,y:500,swing:19,rate:1.7}
+      ],
+      impacts:[
+        {kind:'waxplug',on:0,offset:430,h:59},
+        {kind:'waxplug',on:0,offset:704,h:64},
+        {kind:'waxplug',on:1,offset:276,h:69}
+      ]
     }
   ];
   R.left = (p, time) => p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);
   R.rampReady = s => s.hits[0] && s.hits[1];
-  R.surface = function (p, x, s) {
+  R.surface = function (p, x, s, time=s?.time??0) {
     if (p.kind==='skip') return p.y+(x-p.x-p.w/2)*p.tilt*s.tips[p.mark];
     if (p.kind==='ramp' && !R.rampReady(s)) return p.y;
+    if (p.kind==='beetle') return p.y+p.lift*Math.sin(time*p.rate+(p.phase||0));
+    if (p.kind==='hivedrop' && s?.hiveReleasedAt!=null) {
+      const progress=Math.max(0,Math.min(1,(time-s.hiveReleasedAt)/p.dropTime));
+      return p.y+p.drop*progress*progress*(3-2*progress);
+    }
     if (!p.points) return p.y;
     for (let i=1;i<p.points.length;i++) {
       const [a,ay] = p.points[i-1], [b,by] = p.points[i];

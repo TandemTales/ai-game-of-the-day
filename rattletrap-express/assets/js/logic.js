@@ -28,6 +28,7 @@
       kickUnlocked:kickUnlocked||index>=4,braced:false,kicking:false,
       honeyUnlocked:honeyUnlocked||index>=8,stuck:null,stickyFlight:false,draggingWax:false,
       tips:checkpoint?[1,1]:[0,0], bucketJump:false,
+      hiveReleasedAt:null,hiveRidden:false,
       wheelX:track.wheel?x-160:null,wheelSpeed:0,
       hits:track.impacts.map(item=>checkpoint && R.propX(track,item,0)<x),
       chain:0,toy:false,done:false,events:[],falls:0 };
@@ -81,6 +82,8 @@
     const oldGround=plats[s.ground], x0=s.x, y0=s.y;
     s.draggingWax=!!oldGround && !!t.wax?.some(([x,w,y])=>oldGround.y===y && x0>=x && x0<x+w);
     s.time+=dt;
+    if(oldGround?.kind==='hivedrop' && s.hiveReleasedAt!==null && s.time-s.hiveReleasedAt>=.5)
+      s.hiveRidden=true;
     // Rotate each skip around its axle over 0.22s. Keep the rider on the deck.
     for (const p of plats) if(p.kind==='skip' && s.hits[p.mark])
       s.tips[p.mark]=Math.min(1,s.tips[p.mark]+dt/.22);
@@ -178,45 +181,52 @@
     }
     if (s.ground===-1) {
       s.vy+=1540*dt; s.y+=s.vy*dt;
-      if (s.vy>=0) {
-        let top=Infinity;
-        plats.forEach((p,i)=>{
-          const left=R.left(p,s.time);
-          if (s.x<left || s.x>left+p.w) return;
-          if (p.kind==='loft' && s.hits[panel] && overPanel()) return;
-          if (p.kind==='roof' && !s.kickUnlocked) return;
-          if (p.kind==='honeyroof' && !s.honeyUnlocked) return;
-          const sy=R.surface(p,s.x,s);
-          if (y0<=sy+.1 && s.y>=sy && sy<top) {top=sy; s.ground=i;}
-        });
-        if (s.ground!==-1) {
-          const p=plats[s.ground];
-          s.y=top;
-          s.bucketJump=false;
-          s.stickyFlight=false;
-          if(p.kind==='skip' && (s.x<p.x+p.w/2)===(p.tilt<0)){
-            hit(s,p.mark,t.impacts[p.mark],s.x,top);
-          }
-          if(p.kind==='bucket'){
-            const i=t.impacts.findIndex(item=>item.kind==='catch');
-            hit(s,i,t.impacts[i],s.x,top);
-          }
-          if(s.kicking){
-            s.kicking=false; s.face=1; s.vx=roll?390:0;
-          }
-          if (p.kind==='spring') {
-            const i=t.impacts.findIndex(item=>item.on===s.ground);
-            hit(s,i,t.impacts[i],s.x,top);
-            rebound(s,p);
-          } else {
-            if (s.vy>280 && !(p.kind==='loft' && s.dive && overPanel())) emit(s,'land',s.x,top);
-            s.vy=0;
-          }
+      let top=Infinity;
+      plats.forEach((p,i)=>{
+        const movingTop=p.kind==='beetle'||p.kind==='hivedrop';
+        if (s.vy<0 && !movingTop) return;
+        const left=R.left(p,s.time);
+        if (s.x<left || s.x>left+p.w) return;
+        if (p.kind==='loft' && s.hits[panel] && overPanel()) return;
+        if (p.kind==='roof' && !s.kickUnlocked) return;
+        if (p.kind==='honeyroof' && !s.honeyUnlocked) return;
+        const sy=R.surface(p,s.x,s);
+        const previousTop=movingTop ? R.surface(p,s.x,s,prevTime) : sy;
+        if (y0<=previousTop+.1 && s.y>=sy && sy<top) {top=sy; s.ground=i;}
+      });
+      if (s.ground!==-1) {
+        const p=plats[s.ground];
+        s.y=top;
+        s.bucketJump=false;
+        s.stickyFlight=false;
+        if(p.kind==='skip' && (s.x<p.x+p.w/2)===(p.tilt<0)){
+          hit(s,p.mark,t.impacts[p.mark],s.x,top);
+        }
+        if(p.kind==='bucket'){
+          const i=t.impacts.findIndex(item=>item.kind==='catch');
+          hit(s,i,t.impacts[i],s.x,top);
+        }
+        if(s.kicking){
+          s.kicking=false; s.face=1; s.vx=roll?390:0;
+        }
+        if (p.kind==='spring') {
+          const i=t.impacts.findIndex(item=>item.on===s.ground);
+          hit(s,i,t.impacts[i],s.x,top);
+          rebound(s,p);
+        } else if (p.kind==='beetle' && s.rolling) {
+          const i=t.impacts.findIndex(item=>item.on===s.ground);
+          if(s.hits[i])emit(s,'beetle',s.x,top);
+          else hit(s,i,t.impacts[i],s.x,top);
+          s.vx=Math.max(s.vx,460); s.vy=-720; s.face=1;
+          s.ground=-1; s.dive=false; s.grace=s.buffer=0;
+        } else {
+          if (s.vy>280 && !(p.kind==='loft' && s.dive && overPanel())) emit(s,'land',s.x,top);
+          s.vy=0;
         }
       }
     }
     t.impacts.forEach((item,i)=>{
-      if (['spring','kick','tip','catch','honey'].includes(item.kind)) return;
+      if (['spring','kick','tip','catch','honey','beetle'].includes(item.kind)) return;
       if (item.kind==='skylight') {
         const under=Math.abs(s.x-R.propX(t,item,s.time))<=item.w/2;
         if(!s.hits[i] && under && s.vy<0 && y0-46>=item.y && s.y-46<=item.y){
@@ -249,15 +259,22 @@
         return;
       }
       if (Math.abs(s.x-x)>43 || s.y<=y-item.h || s.y>y+18) return;
-      if (s.rolling) hit(s,i,item,x,y-26);
-      else { s.x=x+(x0<x?-44:44); s.vx=0; }
+      if (s.rolling) {
+        hit(s,i,item,x,y-26);
+        if(item.kind==='waxplug' && s.hiveReleasedAt===null &&
+          t.impacts.every((plug,j)=>plug.kind!=='waxplug'||s.hits[j])){
+          s.hiveReleasedAt=s.time;
+          emit(s,'hivedrop',x,y);
+        }
+      } else { s.x=x+(x0<x?-44:44); s.vx=0; }
     });
     if (s.ground!==-1) s.dive=false;
     if (!s.toy && Math.hypot(s.x-t.pickup[0],s.y-25-t.pickup[1])<44) {
       s.toy=true; emit(s,'toy');
     }
     const open=t.impacts.every((item,i)=>!['tip','skylight'].includes(item.kind)||s.hits[i]);
-    if (open && !s.checkpoint && s.ground===t.checkpoint[2] && s.x>=t.checkpoint[0]) {
+    if (open && !s.checkpoint && s.ground===t.checkpoint[2] && s.x>=t.checkpoint[0] &&
+      t.impacts.every((item,i)=>item.kind!=='waxplug'||s.hits[i]||R.propX(t,item,0)>=t.checkpoint[0])) {
       s.checkpoint=true; emit(s,'save');
     }
     // Wait for the player to move after a restart. The wheel runs on a
@@ -269,11 +286,13 @@
     const caught=t.wheel && (s.wheelX>=s.x ||
       Math.hypot(s.x-s.wheelX,s.y-25-t.wheel.y)<t.wheel.radius+24);
     const pricked=t.thorns?.some(([x,w,top])=>s.x>=x && s.x<x+w && s.y>=top);
-    if (s.y>590 || caught || pricked) {
+    const missedHive=s.ground===plats.length-1 && !s.hiveRidden &&
+      plats.some(p=>p.kind==='hivedrop');
+    if (s.y>590 || caught || pricked || missedHive) {
       const fresh=R.start(s.index,s.checkpoint,s.kickUnlocked,s.honeyUnlocked);
       fresh.falls=s.falls+1;
       Object.assign(s,fresh);
-      emit(s,caught?'caught':'fall');
+      emit(s,caught?'caught':missedHive?'hivemiss':'fall');
       return;
     }
     if (open && s.ground===plats.length-1) {

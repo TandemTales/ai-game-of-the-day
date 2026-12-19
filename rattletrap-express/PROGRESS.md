@@ -157,3 +157,9 @@ Beetle Backstairs uses three moving beetles as a staircase. Rolling landings aut
 In Drop the Hive the first two wax plugs open the checkpoint. The third lowers the hive deck toward the train. Jumping to the train with the deck latched or without riding it sends Pip back to the checkpoint. Pollen is on the marked exit jump. The map saves a third reunion portrait with each recovered Heights toy alongside the Junction and Mesa reunions.
 
 The fixed-step grid passed 13,248 fresh routes for 1,000 and 8,496 checkpoint routes for 850 across sampled movement phases and takeoff points. All 38 focused Jest tests passed. The 320×568 Edge tour reached 12,000 after adjusting the capture window for the longer beetle bounce. The six-size tour and comparison review are in progress.
+
+### Heights review · descent framing
+
+The independent critic inspected randomized pairs against Donkey Kong Country: Tropical Freeze. Rattletrap’s green takeoffs and goal flags read clearly on the small viewports. Tropical Freeze led across the pairs on environmental depth, rigging, shadows and contact lighting. The game artwork was recognizable. Still images did not establish motion or sound quality. References were [Canopy Chaos](https://www.mariowiki.com/File:CanopyChaos.jpg), [Windmill Hills](https://www.mariowiki.com/File:Windmill_Hills1.jpg) and [Sawmill Thrill](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg).
+
+Pulled the stage 12 camera back to keep more of the lower train in frame with Pollen and the takeoff strip. Added contact glints and an offset shadow to the falling guide shoe. Shortened the beetle contact flash and muted wing highlights after a bounce while retaining the numbered destinations. Final captures pending.

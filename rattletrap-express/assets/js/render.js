@@ -436,7 +436,7 @@
       }
       if(e.kind==='beetle'){
         rebound=.32;
-        particles.push({halo:true,x:e.x,y:e.y,life:.24});
+        particles.push({beetleGlint:true,x:e.x,y:e.y,life:.16});
         for(let i=0;i<9;i++){
           particles.push({x:e.x+22-i*4,y:e.y-5,vx:150-i*37,vy:-112-i%3*33,
             life:.25+i%3*.07,color:i%2?'#ffdd6f':'#ecbaf2',angle:i});
@@ -640,7 +640,11 @@
         else if(p.flare)flare(p);
         else if(p.kick)ricochet(p);
         else if(p.honey)honeySplash(p);
-        else if(p.halo){
+        else if(p.beetleGlint){
+          const reach=18+(.16-p.life)*125;
+          path([p.x-reach,p.y+2,p.x-9,p.y-1,p.x+4,p.y-5,p.x+reach,p.y-3],
+            '',cream,1.8);
+        } else if(p.halo){
           const r=99-p.life*270;
           oval(p.x,p.y,r,r*.38,'#ffcc4d25',cream,p.life*32);
         } else {
@@ -769,8 +773,9 @@
       if(canvas.width!==Math.round(width*scale)||canvas.height!==Math.round(540*scale)){
         canvas.width=Math.round(width*scale);canvas.height=Math.round(540*scale);
       }
-      // Keep the thorns below and Nectar above the original horizon in frame.
-      const tallCourse=s.index===8, zoom=tallCourse ? .85 : 1, headroom=tallCourse ? 102 : 0;
+      // Leave room for Nectar above the thorns and for the train below the hive.
+      const tallCourse=s.index===8, zoom=tallCourse ? .85 : s.index===11 ? .9 : 1;
+      const headroom=tallCourse ? 102 : 0;
       const w=width/zoom, magnification=scale*zoom;
       c.setTransform(magnification,0,0,magnification,0,0);c.lineJoin='round';
       clock+=elapsed;

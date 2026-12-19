@@ -1080,10 +1080,12 @@
       const pulse=Math.sin(time*21+x*.013);
       for(const d of [-1,1]){
         const wing=c.createLinearGradient(72,17,85+d*60,90);
-        wing.addColorStop(0,'#ffe5aed1');wing.addColorStop(1,'#f8bf6968');
+        wing.addColorStop(0,hit?'#dec9a583':'#ffe5aeb0');
+        wing.addColorStop(1,hit?'#cdb7853d':'#f8bf6955');
         path([85,20,85+d*59,41+pulse*14,85+d*66,81+pulse*17,
           85+d*37,78+pulse*13,85+d*12,59],wing,'#79564ca0',3);
-        path([85+d*4,28,85+d*53,68+pulse*12,85+d*56,47+pulse*14],'','#fff2bc9a',2);
+        path([85+d*4,28,85+d*53,68+pulse*12,85+d*56,47+pulse*14],
+          '',hit?'#ffedbc60':'#fff2bc87',2);
       }
       for(let i=0;i<3;i++){
         const a=39+i*36,k=a+13*pulse*(i%2?1:-1);
@@ -1125,19 +1127,29 @@
       }
     }
     function droppingDeck(p,x,y){
+      const moving=y>p.y+.3 && y<p.y+p.drop-.3;
       for(const a of [x+26,x+p.w-26]){
         const top=p.y-83,bottom=p.y+p.drop+34;
         path([a-9,top+14,a-9,top-26,a-41,top-59],'','#4f3848',6);
         path([a+9,top+14,a+9,top-26,a-21,top-59],'','#876454',4);
+        box(a+3,top+9,20,bottom-top,'#30233887',5);
         box(a-9,top,18,bottom-top,'#654653',3,'#503650',4);
-        box(a-3,top+3,5,bottom-top-5,'#b78e62',2);
+        box(a-6,top+4,3,bottom-top-7,'#bb966d',2);
+        box(a-2,top+2,7,bottom-top-4,'#423345',2);
+        for(let b=top+31;b<bottom-13;b+=34)box(a+3,b,5,3,'#cfab787f',1);
         for(const b of [top+19,bottom-12])oval(a,b,4,4,'#e3bb7c','#654653',2);
+        if(moving){
+          box(a-6,y-28,3,19,'#ecb866',1.5);
+          box(a+3,y+13,3,18,'#edb86d',1.5);
+        }
       }
       honeyDeck({x,y,w:p.w});
       for(const a of [x+26,x+p.w-26]){
+        box(a-12,y+3,35,24,'#412e3d91',5);
         box(a-16,y-6,32,27,'#354b57',5,ink,3);
+        path([a-12,y+11,a-12,y-3,a+9,y-3],'',moving?'#ffe5a0':'#b3c9b2',moving?3:2);
         oval(a,y+7,7,7,'#9fbbb2',ink,3);
-        oval(a,y+7,2.5,2.5,'#ffce75');
+        oval(a-1,y+6,2.5,2.5,moving?'#ffefbc':'#ffce75');
       }
       if(p.strip)jumpStrip(x+p.strip[0],y,p.strip[1]);
     }

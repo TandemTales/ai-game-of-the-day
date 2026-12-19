@@ -332,7 +332,9 @@ async function run() {
       for(const prompts of [['Tap Jump','Jump now!','Tap Jump','Jump now!'],
         ['Jump now for Coal','Jump now!','Jump now!'],
         ['Jump now!','Jump now!'],['Jump now!','Jump now!','Jump now!'],
-        ['Tap Jump','Tap Jump','Jump now for Nectar!'],['Jump now!','Jump now!']]){
+        ['Tap Jump','Tap Jump','Jump now for Nectar!'],['Jump now!','Jump now!'],
+        ['Jump now! Aim for the first beetle','Jump now! Aim for the last beetle'],
+        ['Jump now! Land on the hive','Jump now for Pollen!']]){
         await page.tap('#go');
         await page.keyboard.down('Shift');
         for(const prompt of prompts){
@@ -349,8 +351,8 @@ async function run() {
         await page.waitForSelector('#overlay:not([hidden])',{timeout:5000});
         await page.keyboard.up('Shift');
       }
-      assert.equal(await page.locator('#score').textContent(),'10000');
-      console.log('Live-clock Mesa and Honeycomb Heights passed with 10,000');
+      assert.equal(await page.locator('#score').textContent(),'12000');
+      console.log('Live-clock Mesa and Honeycomb Heights passed with 12,000');
     }
   } finally {await browser.close();}
 }

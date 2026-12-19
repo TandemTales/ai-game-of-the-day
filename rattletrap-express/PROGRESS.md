@@ -145,3 +145,7 @@ The arcade baseline passed 785 tests across 33 suites and reported a worker tear
 The first real-time catalog check used the wrong text for the Nectar cue and missed the takeoff. Updated that test to follow the text on screen and report the stage and cue on failure. The live-clock keyboard rerun reached 10,000 through the two new stages. The Cloudflare dev preview matched all ten checked files. A controlled 390×844 touch replay from Featured finished the opener, then upgraded an eight-stage journal, checked both reunions, played 09 and 10, and reloaded with 10,000. The initial live-clock hosted opener timed out. All score submission checks used loopback.
 
 Physical phones, first-time player feedback, listening, sustained performance and independent shipping review remain open.
+
+### December 18 Pacific · Heights intent
+
+Build 11 around rising beetles and a hanging carriage, then 12 around wax plugs, a falling hive and the Heights reunion. Verify the new routes, checkpoint recovery and existing journals before updating the dev preview.

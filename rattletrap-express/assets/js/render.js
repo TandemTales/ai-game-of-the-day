@@ -69,7 +69,7 @@
       if(s.stuck){cling(s);return;}
       if(s.braced || (s.kicking && s.vy < -620)){bank(s);return;}
       const {oval,path}=a;
-      c.save();c.translate(s.x,s.y);c.scale(1/stretch,stretch);c.translate(0,-26);
+      c.save();c.translate(s.x,s.y);c.scale(1/stretch,s.inverted?-stretch:stretch);c.translate(0,-26);
       if(s.rolling){
         // The scarf follows the flight vector, then curls back at its loose end.
         c.save();
@@ -121,12 +121,12 @@
         c.restore();
         // Pip braces on contact, then reaches for the next landing at the apex.
         const brace=rebound>.23&&!s.dive;
-        const reach=s.ground===-1&&!s.dive&&!reduced.matches
+        const reach=s.ground===-1&&!s.dive&&!s.inverted&&!s.windLift&&!reduced.matches
           ? Math.max(0,1-(s.vy/510)**2) : 0;
         if(rebound>.12){
           c.save();c.globalAlpha=(rebound-.12)*5;
           const glow=c.createLinearGradient(0,4,0,28);
-          glow.addColorStop(0,'#fff67a00');glow.addColorStop(1,'#fff8a8');
+          glow.addColorStop(0,'#fff67a00');glow.addColorStop(1,s.inverted?'#aefff1':'#fff8a8');
           oval(0,0,27,27,glow);
           c.beginPath();c.arc(0,0,27,.65,2.55);c.strokeStyle=cream;c.lineWidth=3;c.stroke();
           c.restore();
@@ -172,6 +172,25 @@
     }
     function plush(a,name){
       const {oval,path}=a;
+      if(name==='Wicket'){
+        path([-17,-7,-25,-24,-16,-30,-3,-15,13,-26,23,-24,19,-5], '#9d6ed1',ink,3);
+        oval(0,12,15,14,'#7b56ad',ink,3);oval(0,-4,20,15,'#bc8be6',ink,3);
+        for(const sign of [-1,1]){
+          oval(sign*8,-5,3,4,ink);oval(sign*10,20,7,5,'#ab82da',ink,2);
+        }
+        oval(0,3,8,5,cream);path([-4,1,0,5,4,1],ink);
+        path([-10,11,0,14,10,11,7,19,-7,19],'#74ddd0',ink,2);
+        return;
+      }
+      if(name==='Tug'){
+        path([-22,-2,-29,-10,-32,3,-20,11],'#f69641',ink,3);
+        oval(0,7,24,15,'#cc6936',ink,3);oval(9,-4,15,12,'#f6a35d',ink,3);
+        path([3,-10,7,-24,19,-18,15,-5],'#a64e42',ink,3);
+        oval(16,-5,3,4,ink);oval(22,0,7,5,cream,ink,2);
+        oval(-12,19,7,5,cream,ink,2);oval(13,19,8,5,cream,ink,2);
+        path([-5,-2,4,3,0,13,-7,9],'#49bdd1',ink,2);
+        return;
+      }
       if(name==='Gizmo'){
         const {box}=a;
         path([0,-15,0,-27],'',ink,4);
@@ -434,6 +453,17 @@
         if(e.kind==='waxdrum')rebound=.32;
         return;
       }
+      if(['hook','windland','windplate','gustgate'].includes(e.kind)){
+        const underside=e.kind==='windland'||e.kind==='windplate';
+        const sign=underside?1:-1;
+        particles.push({passGlint:true,x:e.x,y:e.y,sign,life:.24});
+        for(let i=0;i<7;i++){
+          particles.push({x:e.x+19-i*7,y:e.y+sign*6,vx:125-i*37,vy:sign*(65+i%3*35),
+            life:.16+i%3*.06,color:i%2?'#88efe6':'#fff3ab',angle:i});
+        }
+        if(e.kind==='hook'||e.kind==='windland')rebound=.26;
+        return;
+      }
       if(e.kind==='beetle'){
         rebound=.32;
         particles.push({beetleGlint:true,x:e.x,y:e.y,life:.16});
@@ -644,6 +674,11 @@
           const reach=18+(.16-p.life)*125;
           path([p.x-reach,p.y+2,p.x-9,p.y-1,p.x+4,p.y-5,p.x+reach,p.y-3],
             '',cream,1.8);
+        } else if(p.passGlint){
+          const span=10+(.24-p.life)*150;
+          const {x,y,sign}=p;
+          oval(x,y+3*sign,span,8,'#a3f8ed35');
+          path([x-span,y,x-7,y+sign*3,x,y+sign*10,x+4,y+sign*3,x+span,y],'','#d9fffa',2);
         } else if(p.halo){
           const r=99-p.life*270;
           oval(p.x,p.y,r,r*.38,'#ffcc4d25',cream,p.life*32);
@@ -774,7 +809,7 @@
         canvas.width=Math.round(width*scale);canvas.height=Math.round(540*scale);
       }
       // Leave room for Nectar above the thorns and for the train below the hive.
-      const tallCourse=s.index===8, zoom=tallCourse ? .85 : s.index===11 ? .9 : 1;
+      const tallCourse=s.index===8, zoom=tallCourse ? .85 : s.index>=11 ? .9 : 1;
       const headroom=tallCourse ? 102 : 0;
       const w=width/zoom, magnification=scale*zoom;
       c.setTransform(magnification,0,0,magnification,0,0);c.lineJoin='round';
@@ -782,7 +817,7 @@
       const t=R.tracks[s.index];
       // Ease ahead before Teddy so the moving roof enters even a portrait view.
       const lead=s.index ? 0 : Math.min(1,Math.max(0,(s.x-1920)/460));
-      const ahead=Math.max(0,Math.min(w*.14,558-w*.72))*lead;
+      const ahead=Math.max(0,Math.min(w*.14,558-w*.72))*(s.index>=12 ? 1 : lead);
       const rightEdge=t.end+(s.index===3?270:85); // keep the coupling visible
       let camera=s.x-w*.28+ahead;
       if(s.index===4){
@@ -807,7 +842,7 @@
         ? R.surface(support,s.x,s)-R.surface(support,s.x-1,s) : 0;
       if(support){
         c.save();c.translate(s.x,s.y);c.rotate(Math.atan(slope));
-        if(['skip','ramp','bucket'].includes(support.kind)){
+        if(['skip','ramp','bucket','hook'].includes(support.kind)){
           const glow=c.createRadialGradient(0,0,0,0,0,72);
           glow.addColorStop(0,support.kind==='bucket'?'#acfaff':'#ffed94');
           glow.addColorStop(1,'#ffc72100');
@@ -822,6 +857,16 @@
           c.save();c.translate(edge,R.surface(ramp,edge,s));c.rotate(-.76);
           c.globalAlpha=1-dx/130;
           oval(-28,5,28,8,'#2d1839a0');c.restore();
+        }
+      }
+      if(s.inverted){
+        const light=c.createRadialGradient(s.x,s.y,1,s.x,s.y,55);
+        light.addColorStop(0,'#edfff7e5');light.addColorStop(1,'#9cf5f100');
+        oval(s.x,s.y+5,55,12,light);
+        path([s.x-25,s.y+2,s.x+17,s.y+2],'','#bcfff1',3);
+        if(!reduced.matches){
+          const n=(clock*3)%1;
+          path([s.x-19,s.y+4,s.x-25-n*44,s.y+6+n*9],'','#b8fff0',2);
         }
       }
       if(s.draggingWax && support){
@@ -856,7 +901,7 @@
       reboundWake(s);
       spray(elapsed,t);
       let stretch=1;
-      if(!reduced.matches&&(s.dive||rebound>0)&&s.ground===-1){
+      if(!reduced.matches&&(s.dive||rebound>0)&&s.ground===-1&&!s.inverted){
         if(s.dive)trail(s);
         // Compress at drum contact and recoil into a stretch as the ball rises.
         const age=.32-rebound;

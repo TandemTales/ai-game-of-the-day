@@ -175,3 +175,16 @@ Next build Highwire Pass 13 around swaying freight hooks, then 14 around the gus
 ### December 19 Pacific · Highwire Pass intent
 
 Build 13 around swaying freight hooks over the turning train, then 14 around the gust and inverted wind tunnel. Verify both checkpoint routes, the cues on phone-sized screens and the twelve-stage journal upgrade.
+
+### Highwire Pass · 14/20 playable
+
+Freight Hook Crossing introduces manual jumps across three swaying cargo decks. Each green takeoff moves with its deck. Landing while curled earns a chain hit. A fixed deck saves progress after the second hook. The last swing leads to Wicket and the train below.
+
+In Upside Down Draft the gust holds Pip above the baffle until the player releases and taps Roll to dive. Staying curled catches the updraft and grips the underside of the ceiling rail. The player can keep the chain through both contact plates and ride off the far end for Tug. Releasing Roll over the gap returns to the lower-deck checkpoint. Both fresh routes can earn 1,000 and both checkpoint routes can earn 850. Missing the rescue still permits a finish.
+
+The focused suite passed 44 checks, including the older journal, a delayed dive from the baffle and checkpoint recovery. The arcade suite first passed 798 tests across 33 suites. The final focused rerun added and passed the delayed dive and optional rescue regression.
+
+
+### Highwire Pass visual review
+
+The independent reviewer inspected seven randomized side-by-side pairs using [Windmill Hills](https://www.mariowiki.com/File:Windmill_Hills1.jpg) and [Sawmill Thrill](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg) from Donkey Kong Country: Tropical Freeze. Continuous cables now anchor the hook decks. A brighter contact line and glints keep Pip visible beneath the ceiling. The reviewer checked both changes at 320 and 390 and could see Tug and the goal together at the exit. Tropical Freeze still led on material response, layering, shadows and contact lighting. Recognizable styles limited blinding, and the comparison covered still frames.

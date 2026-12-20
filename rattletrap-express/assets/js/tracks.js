@@ -203,6 +203,36 @@
         {kind:'waxplug',on:0,offset:704,h:64},
         {kind:'waxplug',on:1,offset:276,h:69}
       ]
+    },
+    {
+      name:'Freight hook crossing', region:'Highwire Pass', toy:'Wicket',
+      start:110, end:3500, pickup:[2950,139], checkpoint:[2010,330,3],
+      strips:[[395,420,60],[2115,330,70]],
+      platforms:[
+        {kind:'rail',x:-80,w:660,y:420},
+        {kind:'hook',x:745,w:310,y:395,swing:35,rate:1.9,strip:[200,55]},
+        {kind:'hook',x:1280,w:310,y:360,swing:-42,rate:2.1,strip:[190,60]},
+        {kind:'rail',x:1810,w:480,y:330},
+        {kind:'hook',x:2440,w:310,y:305,swing:39,rate:2.3,strip:[200,55]},
+        {kind:'train',x:3000,w:550,y:357,swing:42,rate:1.8}
+      ],
+      impacts:[1,2,4].map(on=>({kind:'hook',on,offset:83}))
+    },
+    {
+      name:'Upside down draft', region:'Highwire Pass', toy:'Tug',
+      start:110, end:2600, pickup:[2090,210], checkpoint:[910,435,1],
+      wind:{left:665,right:860,bottom:375},
+      inversion:{left:1110,right:1910,y:160},
+      platforms:[
+        {kind:'rail',x:-80,w:700,y:285},
+        {kind:'rail',x:665,w:600,y:435},
+        {kind:'train',x:2110,w:535,y:421,swing:17,rate:2}
+      ],
+      impacts:[
+        {kind:'gustgate',on:0,offset:745},
+        {kind:'windplate',on:1,offset:645},
+        {kind:'windplate',on:1,offset:1015}
+      ]
     }
   ];
   R.left = (p, time) => p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);

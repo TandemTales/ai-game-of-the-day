@@ -455,7 +455,7 @@ test('skipping the third plug or leaving the released hive early retries from th
 
 test('an old ten-stage journal resumes and files both Heights rescues independently',()=>{
   const book=R.journal({index:9,cards:Array(10).fill({best:1000})});
-  expect(book.cards.slice(10).map(c=>c.best)).toEqual([0,0]);
+  expect(book.cards.slice(10,12).map(c=>c.best)).toEqual([0,0]);
   expect(book.kickUnlocked && book.honeyUnlocked).toBe(true);
   book.index=10;
   R.file(book,play(10,green(...beetleTakeoffs)).s);
@@ -463,6 +463,103 @@ test('an old ten-stage journal resumes and files both Heights rescues independen
   R.file(book,play(11,green(...hiveTakeoffs)).s);
   const reload=R.journal(JSON.parse(JSON.stringify(book)));
   expect(reload.index).toBe(11);
-  expect(reload.cards.every(c=>c.toy && c.chain)).toBe(true);
+  expect(reload.cards.slice(0,12).every(c=>c.toy && c.chain)).toBe(true);
   expect(R.total(reload)).toBe(12000);
+});
+
+const hooks=R.tracks[12], pass=R.tracks[13];
+
+function crossHooks(s,offset=15) {
+  const support=hooks.platforms[s.ground];
+  const strip=support?.strip
+    ? R.left(support,s.time)+support.strip[0]
+    : s.ground===0 ? hooks.strips[0][0] : s.ground===hooks.checkpoint[2] ? hooks.strips[1][0] : Infinity;
+  return {roll:true,jump:s.x>=strip+offset && s.x<strip+offset+16};
+}
+
+function pastGust(s) {
+  const startDeck=pass.platforms[0];
+  const release=startDeck.x+startDeck.w+20;
+  return {roll:s.x>=pass.wind.right || s.hits[0] || s.dive || s.x<release || s.x>=pass.wind.left && !s.grace};
+}
+
+test('freight hooks have moving takeoff strips, optional contact stamps and a fixed retry deck',()=>{
+  for(const offset of [5,20,35]){
+    for(const delay of [0,53,106,159,212,265]){
+      const run=play(12,(s,i)=>i<delay?{}:crossHooks(s,offset));
+      expect(run.events.filter(kind=>kind==='hook')).toHaveLength(3);
+      expect(run.events.filter(kind=>kind==='jump')).toHaveLength(5);
+      expect(run.s.falls).toBe(0);
+      expect(R.points(run.s)).toBe(1000);
+      expect(R.points(play(12,(s,i)=>i<delay?{}:crossHooks(s,offset),true).s)).toBe(850);
+    }
+  }
+  const miss=play(12,()=>({roll:true}),false,300);
+  expect(miss.events).toContain('fall');
+  expect(miss.s.checkpoint).toBe(false);
+});
+
+test('walking onto a freight hook carries Pip without credit for a curled landing',()=>{
+  const s=R.start(12), hook=hooks.platforms[1];
+  s.time=1.2;
+  s.x=R.left(hook,s.time)+90;
+  s.y=hook.y-1;
+  s.vy=150;
+  s.ground=-1;
+  R.step(s,{});
+  expect(s.ground).toBe(1);
+  expect(s.hits[0]).toBe(false);
+  const offset=s.x-R.left(hook,s.time);
+  R.step(s,{});
+  expect(s.x-R.left(hook,s.time)).toBeCloseTo(offset);
+});
+
+test('the gust dive and continuous ceiling ride return Tug and complete the three marks',()=>{
+  const run=play(13,pastGust);
+  expect(run.events.filter(kind=>['gustgate','windlift','windland','windplate'].includes(kind)))
+    .toEqual(['gustgate','windlift','windland','windplate','windplate']);
+  expect(run.s.falls).toBe(0);
+  expect(R.points(run.s)).toBe(1000);
+  expect(R.points(play(13,pastGust,true).s)).toBe(850);
+});
+
+test('a missed dive waits at the gust baffle and a fresh press can still finish the chain',()=>{
+  const s=R.start(13);
+  for(let i=0;i<460;i++)R.step(s,{roll:true});
+  expect(s.x).toBeGreaterThanOrEqual(pass.wind.right-1);
+  expect(s.x).toBeLessThan(pass.wind.right);
+  expect(s.y).toBeLessThan(pass.wind.bottom);
+  expect(s.checkpoint || s.hits[0]).toBe(false);
+  R.step(s,{});
+  for(let i=0;i<680 && !s.done;i++)R.step(s,{roll:true});
+  expect(s.falls).toBe(0);
+  expect(R.points(s)).toBe(1000);
+  const noToy=play(13,rider=>({roll:rider.x<pass.inversion.right}),true);
+  expect(R.points(noToy.s)).toBe(600);
+});
+
+test('leaving the inverted rail over open air resets at the saved lower deck',()=>{
+  const s=R.start(13,true);
+  for(let i=0;i<350 && (!s.inverted || s.x<1450);i++)R.step(s,pastGust(s));
+  expect(s.inverted).toBe(true);
+  expect(s.y).toBe(pass.inversion.y);
+  for(let i=0;i<130 && !s.falls;i++)R.step(s,{});
+  expect(s.falls).toBe(1);
+  expect(s.inverted || s.windLift).toBe(false);
+  expect(s.x).toBe(pass.checkpoint[0]);
+  expect(s.checkpoint).toBe(true);
+});
+
+test('a 12-stage journal keeps the Heights reunion and files both Highwire stages separately',()=>{
+  const book=R.journal({index:11,cards:Array(12).fill({best:1000})});
+  expect(book.cards.slice(12).map(c=>c.best)).toEqual([0,0]);
+  expect(book.cards.slice(8,12).every(c=>c.toy)).toBe(true);
+  book.index=12;
+  R.file(book,play(12,s=>crossHooks(s)).s);
+  book.index=13;
+  R.file(book,play(13,pastGust).s);
+  const reload=R.journal(JSON.parse(JSON.stringify(book)));
+  expect(reload.index).toBe(13);
+  expect(reload.cards.every(c=>c.toy && c.chain)).toBe(true);
+  expect(R.total(reload)).toBe(14000);
 });

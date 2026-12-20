@@ -1,6 +1,6 @@
 (function (R) {
   'use strict';
-  const dt = R.dt = 1/120;
+  const dt = R.dt = 1/120, gravity=1540;
   const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
   const move = (v,target,n) => v + clamp(target-v,-n,n);
   const validScore = n => [600,750,850,1000].includes(n);
@@ -28,7 +28,7 @@
       kickUnlocked:kickUnlocked||index>=4,braced:false,kicking:false,
       honeyUnlocked:honeyUnlocked||index>=8,stuck:null,stickyFlight:false,draggingWax:false,
       tips:checkpoint?[1,1]:[0,0], bucketJump:false,
-      hiveReleasedAt:null,hiveRidden:false,
+      hiveReleasedAt:null,hiveRidden:false,gustDive:false,windLift:false,inverted:false,
       wheelX:track.wheel?x-160:null,wheelSpeed:0,
       hits:track.impacts.map(item=>checkpoint && R.propX(track,item,0)<x),
       chain:0,toy:false,done:false,events:[],falls:0 };
@@ -77,6 +77,7 @@
     s.events.length=0;
     if (s.done) return;
     const t = R.tracks[s.index], plats=t.platforms, prevTime=s.time;
+    const {wind,inversion}=t;
     const panel=t.impacts.findIndex(item=>item.kind==='floor');
     const overPanel=()=>Math.abs(s.x-R.propX(t,t.impacts[panel],s.time))<=t.impacts[panel].w/2;
     const oldGround=plats[s.ground], x0=s.x, y0=s.y;
@@ -89,6 +90,7 @@
       s.tips[p.mark]=Math.min(1,s.tips[p.mark]+dt/.22);
     const direction = (keys.right?1:0)-(keys.left?1:0);
     const roll = !!keys.roll;
+    const inGust=wind && !oldGround && x0>=wind.left && x0<wind.right && y0<wind.bottom;
     if (keys.jump && !s.jumpHeld) s.buffer=.13;
     else s.buffer=Math.max(0,s.buffer-dt);
     s.jumpHeld=!!keys.jump;
@@ -110,8 +112,9 @@
     if (oldGround) {
       s.x+=R.left(oldGround,s.time)-R.left(oldGround,prevTime);
       s.dive=false;
-    } else if (roll && !s.rollHeld && !s.grace && !s.kicking && !s.stickyFlight) {
+    } else if (roll && !s.rollHeld && !s.grace && !s.kicking && !s.stickyFlight && !s.inverted) {
       s.vy=880; s.dive=true; emit(s,'dive');
+      s.gustDive=!!inGust;
     }
     s.rollHeld=roll;
     s.rolling=roll || s.dive;
@@ -146,7 +149,15 @@
       s.bucketJump=oldGround?.kind==='bucket';
       s.vy=-720; s.ground=-1; s.grace=s.buffer=0; emit(s,'jump');
     }
+    if (inGust && !s.dive) {
+      // The baffle stalls the rider in the draft, with room to release and dive.
+      s.vx=move(s.vx,direction<0 ? -165 : 165,2200*dt);
+      s.vy=clamp((wind.bottom-44-s.y)*8,-140,140);
+    }
     s.x=clamp(s.x+s.vx*dt,35,t.end);
+    if (inGust && !s.dive && s.x>=wind.right) {
+      s.x=wind.right-1; s.vx=0;
+    }
     // The bridge ends at a stop block. Keep a missed dive on the retry side.
     if (panel>=0 && !s.hits[panel] && s.x>plats[0].x+plats[0].w-35) {
       s.x=plats[0].x+plats[0].w-35; s.vx=0;
@@ -179,8 +190,26 @@
         }
       } else s.y=R.surface(oldGround,s.x,s);
     }
-    if (s.ground===-1) {
-      s.vy+=1540*dt; s.y+=s.vy*dt;
+    if (inversion) {
+      const inRail=s.x>=inversion.left && s.x<inversion.right;
+      if ((!inRail || !roll) && s.inverted) s.inverted=false;
+      if (!inRail || !roll) s.windLift=false;
+      if (oldGround && s.ground!==-1 && inRail && roll && s.vx>0) {
+        // Reach the underside with enough upward speed to cross into the rail.
+        s.windLift=true;
+        s.vy=-Math.sqrt(2*gravity*(s.y-inversion.y)+560**2);
+        s.ground=-1; s.grace=s.buffer=0;
+        emit(s,'windlift');
+      }
+    }
+    if (s.ground===-1 && !s.inverted) {
+      s.vy+=gravity*dt; s.y+=s.vy*dt;
+      if (s.windLift && s.y<=inversion.y) {
+        s.y=inversion.y; s.vy=0; s.windLift=false; s.inverted=true;
+        emit(s,'windland');
+      }
+    }
+    if (s.ground===-1 && !s.inverted) {
       let top=Infinity;
       plats.forEach((p,i)=>{
         const movingTop=p.kind==='beetle'||p.kind==='hivedrop';
@@ -206,6 +235,10 @@
           const i=t.impacts.findIndex(item=>item.kind==='catch');
           hit(s,i,t.impacts[i],s.x,top);
         }
+        if(p.kind==='hook' && s.rolling){
+          const i=t.impacts.findIndex(item=>item.kind==='hook' && item.on===s.ground);
+          if(i>=0)hit(s,i,t.impacts[i],s.x,top);
+        }
         if(s.kicking){
           s.kicking=false; s.face=1; s.vx=roll?390:0;
         }
@@ -226,7 +259,22 @@
       }
     }
     t.impacts.forEach((item,i)=>{
-      if (['spring','kick','tip','catch','honey','beetle'].includes(item.kind)) return;
+      if (['spring','kick','tip','catch','honey','beetle','hook'].includes(item.kind)) return;
+      if (item.kind==='gustgate') {
+        if (s.dive && y0<wind.bottom && s.y>=wind.bottom &&
+            (s.gustDive || (s.x>=wind.left && s.x<wind.right))) {
+          s.vx=Math.max(s.vx,310);
+          s.face=1;
+          hit(s,i,item,s.x,wind.bottom);
+          s.gustDive=false;
+        }
+        return;
+      }
+      if (item.kind==='windplate') {
+        const x=R.propX(t,item,s.time);
+        if (s.inverted && x0<x && s.x>=x) hit(s,i,item,x,inversion.y);
+        return;
+      }
       if (item.kind==='skylight') {
         const under=Math.abs(s.x-R.propX(t,item,s.time))<=item.w/2;
         if(!s.hits[i] && under && s.vy<0 && y0-46>=item.y && s.y-46<=item.y){
@@ -268,8 +316,8 @@
         }
       } else { s.x=x+(x0<x?-44:44); s.vx=0; }
     });
-    if (s.ground!==-1) s.dive=false;
-    if (!s.toy && Math.hypot(s.x-t.pickup[0],s.y-25-t.pickup[1])<44) {
+    if (s.ground!==-1) s.dive=s.gustDive=false;
+    if (!s.toy && Math.hypot(s.x-t.pickup[0],s.y+(s.inverted?25:-25)-t.pickup[1])<44) {
       s.toy=true; emit(s,'toy');
     }
     const open=t.impacts.every((item,i)=>!['tip','skylight'].includes(item.kind)||s.hits[i]);

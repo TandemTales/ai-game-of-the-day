@@ -199,3 +199,7 @@ The controlled Edge tour earned 14,000 at all six sizes from 320×568 through 38
 Cloudflare dev matched all ten checked files. Emulated 390×844 touch cleared the Featured opener, upgraded a twelve-stage journal, finished 13 and 14 and reloaded at 14,000 with the Heights reunion. Score submission checks used loopback only.
 
 Next build 15 across the collapsing trestle and 16 racing the rival handcar to the track points, then add the Highwire reunion. Six authored stages and the finale remain. Keep FIRST PLAYABLE. December 26 is the first eligible Saturday. Human play, physical devices, listening, performance and the independent shipping review remain outstanding.
+
+### December 20 Pacific · Highwire Pass intent
+
+Build 15 around a collapsing trestle and its support drums, then 16 around the handcar race and upper approach to the points. Add the Highwire passenger reunion. Verify the new checkpoint routes, older journals and the previous fourteen stages before updating the dev preview.

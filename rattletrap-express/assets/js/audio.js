@@ -49,6 +49,13 @@
     else if(kind==='windlift')tone(175,580,.31,.30,'sine');
     else if(kind==='windland')tone(795,490,.14,.26,'triangle');
     else if(kind==='hivedrop')tone(115,43,.54,.38,'triangle');
+    else if(kind==='crumble'){
+      tone(196,63,.24,.36,'sawtooth');
+      tone(143,36,.27,.30,'triangle',.09);
+    }else if(kind==='points'){
+      tone(235,98,.13,.40,'square');
+      tone(587,880,.34,.29,'triangle',.05);
+    }else if(kind==='raceLost')tone(294,110,.30,.35,'triangle');
     else if(kind==='caught')tone(118,28,.44,.38,'sawtooth');
     else if(kind==='stick')tone(340,125,.13,.32);
     else if(kind==='fall')tone(290,82,.36,.32);

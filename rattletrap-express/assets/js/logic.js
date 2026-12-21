@@ -23,16 +23,21 @@
   R.start = function (index=0, checkpoint=false, kickUnlocked=false, honeyUnlocked=false) {
     const track = R.tracks[index];
     const [x,y,ground] = checkpoint ? track.checkpoint : [track.start,R.surface(track.platforms[0],track.start),0];
+    const {race}=track;
     return { index, x,y,ground,checkpoint,time:0,vx:0,vy:0,angle:0,face:1,
       rolling:false,dive:false,jumpHeld:false,rollHeld:false,buffer:0,grace:0,
       kickUnlocked:kickUnlocked||index>=4,braced:false,kicking:false,
       honeyUnlocked:honeyUnlocked||index>=8,stuck:null,stickyFlight:false,draggingWax:false,
       tips:checkpoint?[1,1]:[0,0], bucketJump:false,
       hiveReleasedAt:null,hiveRidden:false,gustDive:false,windLift:false,inverted:false,
+      crumbleAt:track.platforms.some(p=>p.crumble) ? track.platforms.map(()=>null) : [],
+      rivalX:race ? (checkpoint ? Math.max(race.start,x-160) : race.start) : null,
+      raceStarted:false,pointsWon:false,
       wheelX:track.wheel?x-160:null,wheelSpeed:0,
       hits:track.impacts.map(item=>checkpoint && R.propX(track,item,0)<x),
       chain:0,toy:false,done:false,events:[],falls:0 };
   };
+  R.trestleFallen = (s,i,time=s.time) => (s.crumbleAt[i]??Infinity)<=time;
   R.points = s => s.done ? 600 + (s.toy?250:0) + (s.chain===3?150:0) : 0;
   R.file = function (book,s) {
     if (!s.done || s.index!==book.index) return;
@@ -77,19 +82,30 @@
     s.events.length=0;
     if (s.done) return;
     const t = R.tracks[s.index], plats=t.platforms, prevTime=s.time;
-    const {wind,inversion}=t;
+    const {wind,inversion,race}=t;
     const panel=t.impacts.findIndex(item=>item.kind==='floor');
     const overPanel=()=>Math.abs(s.x-R.propX(t,t.impacts[panel],s.time))<=t.impacts[panel].w/2;
+    const direction = (keys.right?1:0)-(keys.left?1:0);
+    const roll = !!keys.roll;
+    s.time+=dt;
+    const waitingDeck=plats[s.ground];
+    // A starting deck holds until the rider acts. Later decks arm on landing.
+    if(waitingDeck?.crumble && s.crumbleAt[s.ground]===null && (roll || direction || keys.jump))
+      s.crumbleAt[s.ground]=prevTime+waitingDeck.crumble;
+    s.crumbleAt.forEach((deadline,i)=>{
+      if(deadline!==null && prevTime<deadline && deadline<=s.time){
+        const p=plats[i];
+        emit(s,'crumble',p.x+p.w/2,p.y);
+        if(s.ground===i)s.ground=-1;
+      }
+    });
     const oldGround=plats[s.ground], x0=s.x, y0=s.y;
     s.draggingWax=!!oldGround && !!t.wax?.some(([x,w,y])=>oldGround.y===y && x0>=x && x0<x+w);
-    s.time+=dt;
     if(oldGround?.kind==='hivedrop' && s.hiveReleasedAt!==null && s.time-s.hiveReleasedAt>=.5)
       s.hiveRidden=true;
     // Rotate each skip around its axle over 0.22s. Keep the rider on the deck.
     for (const p of plats) if(p.kind==='skip' && s.hits[p.mark])
       s.tips[p.mark]=Math.min(1,s.tips[p.mark]+dt/.22);
-    const direction = (keys.right?1:0)-(keys.left?1:0);
-    const roll = !!keys.roll;
     const inGust=wind && !oldGround && x0>=wind.left && x0<wind.right && y0<wind.bottom;
     if (keys.jump && !s.jumpHeld) s.buffer=.13;
     else s.buffer=Math.max(0,s.buffer-dt);
@@ -212,6 +228,7 @@
     if (s.ground===-1 && !s.inverted) {
       let top=Infinity;
       plats.forEach((p,i)=>{
+        if(p.crumble && R.trestleFallen(s,i))return;
         const movingTop=p.kind==='beetle'||p.kind==='hivedrop';
         if (s.vy<0 && !movingTop) return;
         const left=R.left(p,s.time);
@@ -226,6 +243,7 @@
       if (s.ground!==-1) {
         const p=plats[s.ground];
         s.y=top;
+        if(p.crumble && s.crumbleAt[s.ground]===null)s.crumbleAt[s.ground]=s.time+p.crumble;
         s.bucketJump=false;
         s.stickyFlight=false;
         if(p.kind==='skip' && (s.x<p.x+p.w/2)===(p.tilt<0)){
@@ -336,11 +354,24 @@
     const pricked=t.thorns?.some(([x,w,top])=>s.x>=x && s.x<x+w && s.y>=top);
     const missedHive=s.ground===plats.length-1 && !s.hiveRidden &&
       plats.some(p=>p.kind==='hivedrop');
-    if (s.y>590 || caught || pricked || missedHive) {
+    let raceLost=false, missedPoints=false;
+    if(race){
+      s.raceStarted ||= s.x!==x0 || s.y!==y0;
+      if(!s.pointsWon && s.ground===race.on && s.x>=race.points){
+        s.pointsWon=true;
+        emit(s,'points',race.points,s.y);
+      }
+      if(s.raceStarted)s.rivalX=Math.min(race.points,s.rivalX+race.speed*dt);
+      raceLost=s.raceStarted && !s.pointsWon && s.rivalX===race.points;
+      missedPoints=!s.pointsWon && s.ground===plats.length-1;
+    }
+    if (s.y>590 || caught || pricked || missedHive || raceLost || missedPoints) {
       const fresh=R.start(s.index,s.checkpoint,s.kickUnlocked,s.honeyUnlocked);
       fresh.falls=s.falls+1;
       Object.assign(s,fresh);
-      emit(s,caught?'caught':missedHive?'hivemiss':'fall');
+      if(raceLost)emit(s,'raceLost');
+      else if(missedPoints)emit(s,'missedPoints');
+      else emit(s,caught?'caught':missedHive?'hivemiss':'fall');
       return;
     }
     if (open && s.ground===plats.length-1) {

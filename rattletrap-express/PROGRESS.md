@@ -203,3 +203,15 @@ Next build 15 across the collapsing trestle and 16 racing the rival handcar to t
 ### December 20 Pacific · Highwire Pass intent
 
 Build 15 around a collapsing trestle and its support drums, then 16 around the handcar race and upper approach to the points. Add the Highwire passenger reunion. Verify the new checkpoint routes, older journals and the previous fourteen stages before updating the dev preview.
+
+### Highwire Pass · 16/20 playable
+
+The Falling Trestle waits for Pip to move, then drops two timber spans. Two drums bounce Pip to a fixed shelf and the third leads to the train. The shelf also catches late jumps so they save before the second span. For Rivet, jump from the second green strip. Race to the Points starts the handcar when Pip moves. Jump to the upper track and roll through the lever before the rival. The lower guide shows the handcar or its direction at the edge of the screen. Missing the points retries from the safe middle deck after saving it. The book records Buttonhook and both new clears, and the stage map retains each region's reunion.
+
+Redline Summit remains in development. Next build 17 around the low bend and train shadow, then 18 on the detached snow-chute roof. Stages 19 and 20 and the station ending still follow. Keep FIRST PLAYABLE on dev.
+
+### Highwire comparisons and adjustments
+
+Independent reviewers preferred Tropical Freeze across the randomized still comparisons. Its joinery, rail materials, staging depth and reflected contact light led. Rattletrap’s numbered rebound order and high track were easier to read. Recognizable game art limited blinding. The comparisons were [Windmill Hills](https://www.mariowiki.com/File:Windmill_Hills1.jpg), [Sawmill Thrill](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg), and [High Tide Ride](https://www.neoseeker.com/donkey-kong-country-tropical-freeze/walkthrough/4-2_High_Tide_Ride).
+
+In follow-up phone checks the lower guide marker tracked the offscreen handcar. The points cue now says to roll to the switch after landing on the high track. At 320 the loss notice fits inside the cab and Jump stays in place as the cue changes. Touch and keyboard recovered from an intentional race loss for 850. The platform route checks exposed a late first jump that skipped the trestle save. Extended the fixed shelf to catch it and lengthened the third drum to allow about a quarter-second after the second Jump cue at full rolling speed. All 49 focused checks pass.

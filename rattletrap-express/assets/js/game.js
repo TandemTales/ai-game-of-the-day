@@ -165,6 +165,19 @@
       if(s.rollHeld)return s.x<edge+18?'Roll off the lip →':'Release Roll to set up a dive';
       return !s.grace && s.x>=t.wind.left?'Roll now! Dive below the gust ↓':'Wait for the drop…';
     }
+    if(s.index===14 || s.index===15){
+      const t=R.tracks[s.index], support=t.platforms[s.ground];
+      const strip=support && t.strips.find(([x,y])=>y===support.y && x>=support.x && x<support.x+support.w);
+      if(strip && s.x>=strip[0])return 'Jump now!';
+      if(s.index===14){
+        if(strip || s.ground===t.checkpoint[2])return 'Hold Roll · Jump at green →';
+        return s.hits[2]?'Land on the train →':'Stay curled through the drum bounces →';
+      }
+      if(s.ground===t.race.on && !s.pointsWon)return 'Roll to the switch →';
+      if(s.pointsWon)return strip?'Points set · Jump at green →':'Points set · Land on the train →';
+      if(strip)return s.ground===0?'Roll to race · Jump at green →':'Jump to the high track →';
+      return s.x<t.strips[1][0]?'Land on the next deck →':'Land on the high track →';
+    }
     if(s.ground===4){
       const distance=s.x-R.left(R.tracks[1].platforms[4],s.time)-280;
       if(!s.rolling && Math.abs(s.vx)<45)return distance>0?'Walk left to the mail sack ←':'Walk right to the mail sack →';
@@ -215,13 +228,14 @@
     const next=s.index+1<R.tracks.length;
     label('stamp',paused?R.tracks[s.index].region:R.points(s)+' points · Best '+book.cards[s.index].best);
     const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!','Outran the wheel!','Ramp raised!','Out of the quarry!','Above the thorns!','Through the wax!','Aboard the hanging carriage!','Out of the hive!',
-      'Across the freight hooks!','Through the wind tunnel!'];
+      'Across the freight hooks!','Through the wind tunnel!','Over the trestle!','Points switched!'];
     const hints=['Jump the baggage cars next.','Next up, dive through the hay.','Climb the drums next.',
       rescues()+'/4 toys home. Wall kick unlocked!', 'Race the ore wheel next.', 'Tip the skips next.',
       'Catch the ore bucket next.',rescues(4)+'/4 Mesa toys home. Sticky rebound unlocked!',
       'Skim the wax drums next.', 'Bounce up the beetles next.', 'Break the wax plugs next.',
       rescues(8)+'/4 Heights toys home. Highwire Pass ahead.',
-      'Dive under the gust next.', 'More of Highwire Pass is in development.'];
+      'Dive under the gust next.', 'Cross the collapsing trestle next.',
+      'Race the handcar to the points next.', rescues(12)+'/4 Highwire toys home. Redline Summit is in development.'];
     if(!paused && s.index%4===3)portrait('reunion',s.index-3);
     else $('reunion').hidden=true;
     label('result',paused?'Taking a breather':titles[s.index]);
@@ -242,6 +256,9 @@
     if(e.kind==='toy')message(R.tracks[s.index].toy+' found!');
     if(e.kind==='save'){book.checkpoint=true;save();}
     if(e.kind==='caught'){render.clear();message('Caught! Hold Roll to race again');}
+    if(e.kind==='raceLost'){render.clear();message('Handcar won · Try the high track');}
+    if(e.kind==='missedPoints'){render.clear();message('Reach the points on the high track first');}
+    if(e.kind==='points')message('Points switched!');
     if(e.kind==='hivemiss'){render.clear();message('Ride the released hive before jumping');}
     if(e.kind==='fall'){render.clear();message(s.checkpoint?'Checkpoint · Try again!':s.index===13?'Try again · Dive below the gust':s.index>=6?'Try again · Jump at green':'Jump at the edge!');}
     if(e.kind==='finish'){R.file(book,s);save();resetKeys();overlay();}
@@ -330,6 +347,7 @@
     portrait('passengers');
     portrait('mesa',4);
     portrait('heights',8);
+    portrait('highwire',12);
     open('map');
   };
   $('rank').onclick=async()=>{

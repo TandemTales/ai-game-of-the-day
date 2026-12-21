@@ -29,3 +29,9 @@ In 13 hold Roll and tap Jump from each green strip. The three hook strips move w
 In 14 roll off the lip, release Roll, then tap it again when the dive cue appears. Holding Roll without releasing stalls above the baffle. A delayed dive from that position still earns the hit. Keep Roll held through the updraft, both ceiling plates and the drop toward Tug. Releasing between the ceiling plates should fall and reload the lower deck. Releasing after riding off the exit can skip Tug while still finishing.
 
 The six-size tour reaches 14,000. At 390 and 1440 reload both new checkpoints, clear each for 850 and check the original bests and all three reunion portraits. Inspect hook takeoff, moving strip and exit, the gust entry and dive, and the ceiling ride and train. Rank and submit stay on loopback.
+
+In 15 hold Roll and jump from both green strips. Check the first two drums feed the fixed shelf and a late first jump still saves it. Stop on the short second span and let it fall. Reload the shelf, jump from green for Rivet and land on the third drum before the train.
+
+In 16 jump from each green strip while holding Roll. The first jump crosses between decks and the second leads to the high track. Roll through the crate to switch the points before the handcar arrives, then jump for Buttonhook. Stop after saving the middle deck to let the handcar win. Verify the retry starts there with a stopped rival and the points unset. Switch the points on the retry and confirm the rival can reach its gate without reversing the result.
+
+The six-size tour now reaches 16,000. At 390 and 1440 reload both checkpoints and clear each for 850 without replacing the saved 1,000s. After 16 verify the Highwire reunion and all three earlier portraits in the map. Inspect the trestle takeoff and bounces, the handcar on its own track, the high route, and the points before and after the switch. Submit only to the loopback test server.

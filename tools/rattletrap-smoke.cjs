@@ -219,6 +219,30 @@ async function run() {
         assert.ok(await p.evaluate(()=>rider.dive));
         if(captures)await shot('gust-dive');
       }
+      async function trestleRoute(retry=false,captures=false){
+        if(!retry){
+          await until(495);
+          if(captures)await shot('trestle-takeoff');
+          await jump();
+          await until(895);
+          if(captures)await shot('trestle-drums');
+        }
+        await until(1755);await jump();
+        if(captures){await until(2015);await shot('trestle-rivet');}
+      }
+      async function handcarRoute(retry=false,captures=false){
+        if(!retry){
+          await until(615);
+          if(captures)await shot('handcar-guide');
+          await jump();
+        }
+        await until(1635);
+        if(captures)await shot('handcar-high-route');
+        await jump();await until(2200);
+        assert.ok(await p.evaluate(()=>rider.pointsWon));
+        if(captures)await shot('handcar-points');
+        await until(2470);await jump();
+      }
       await click('#go');await tick(3);
       assert.equal(await read('#region'),'Highwire Pass');
       await key('roll',true);await hookRoute(5,true);
@@ -230,13 +254,24 @@ async function run() {
       await until(1850);await shot('ceiling-exit');
       await waitRider('done');await key('roll',false);
       assert.equal(await read('#score'),'14000');
+      await click('#go');await tick(3);
+      await key('roll',true);await trestleRoute(false,true);
+      await waitRider('done');await key('roll',false);
+      assert.equal(await read('#score'),'15000');
+      await click('#go');await tick(3);
+      await key('roll',true);await handcarRoute(false,true);
+      await waitRider('done');await key('roll',false);
+      assert.equal(await read('#score'),'16000');
+      assert.match(await p.locator('#reunion').getAttribute('aria-label'),/Highwire Pass.*4 of 4/);
+      await shot('highwire-reunion');
       await click('#go');await shot('map');
       await click('#map .close');
-      await load();assert.equal(await read('#score'),'14000');
-      assert.equal(await read('#num'),'14');
+      await load();assert.equal(await read('#score'),'16000');
+      assert.equal(await read('#num'),'16');
       await click('#route');assert.ok(await p.isVisible('#passengers'));
       assert.ok(await p.isVisible('#mesa'));
       assert.ok(await p.isVisible('#heights'));
+      assert.ok(await p.isVisible('#highwire'));
       assert.ok(await p.isVisible('#honey-move'));
       await click('#routes button:nth-of-type(3)');await tick(3);
       await key('roll',true);await until(530);await jump();
@@ -246,6 +281,19 @@ async function run() {
       await tick(96);await key('roll',false);
       assert.ok(await p.evaluate(()=>rider.done&&RX.points(rider)===1000));
       if(width===390 || width===1440){
+        for(const [stage,first,replay] of [[15,495,trestleRoute],[16,615,handcarRoute]]){
+          await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
+          await key('roll',true);await until(first);await jump();
+          await waitRider('checkpoint');await key('roll',false);await load();
+          assert.ok(await p.evaluate(()=>{
+            const t=RX.tracks[rider.index];
+            return rider.checkpoint && rider.x===t.checkpoint[0] && rider.chain===0 && !rider.pointsWon;
+          }));
+          await key('roll',true);await replay(true);
+          await waitRider('done');await key('roll',false);
+          assert.equal(await p.evaluate(()=>RX.points(rider)),850);
+          assert.equal(await read('#score'),'16000');
+        }
         for(const stage of [13,14]){
           await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
           await key('roll',true);
@@ -260,7 +308,7 @@ async function run() {
           if(stage===13)await hookRoute(2);
           await waitRider('done');await key('roll',false);
           assert.equal(await p.evaluate(()=>RX.points(rider)),850);
-          assert.equal(await read('#score'),'14000');
+          assert.equal(await read('#score'),'16000');
         }
         for(const stage of [11,12]){
           await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
@@ -276,7 +324,7 @@ async function run() {
           await key('roll',false);await load();
           assert.ok(await p.evaluate(x=>rider.checkpoint && rider.x===x && rider.chain===0,save));
           await heightsStage(stage,true);
-          assert.equal(await read('#score'),'14000');
+          assert.equal(await read('#score'),'16000');
         }
         for(const [stage,mark,save] of [[9,625,1150],[10,925,1175]]){
           await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
@@ -287,7 +335,7 @@ async function run() {
           if(stage===9){await until(1190);await jump();}
           await until(stage===9?1750:1765);await jump();await tick(85);await key('roll',false);
           assert.equal(await p.evaluate(()=>RX.points(rider)),850);
-          assert.equal(await read('#score'),'14000');
+          assert.equal(await read('#score'),'16000');
         }
         await click('#route');await click('#routes button:nth-of-type(5)');await tick(3);
         await key('roll',true);await until(690);await jump();
@@ -297,7 +345,7 @@ async function run() {
         assert.equal(await p.evaluate(()=>RX.tracks[4].platforms[rider.ground].kind),'honeyroof');
         await jump();await tick(85);await key('roll',false);
         assert.ok(await p.evaluate(()=>rider.done && rider.toy));
-        assert.equal(await read('#score'),'14000');
+        assert.equal(await read('#score'),'16000');
         for(const [stage,steps,save,score] of [[7,[455,1090],1760,600],[8,[495,1050],1470,850]]){
           await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
           await key('roll',true);
@@ -308,7 +356,7 @@ async function run() {
           if(stage===8){await until(1760);await jump();}
           await tick(120);await key('roll',false);
           assert.equal(await p.evaluate(()=>RX.points(rider)),score);
-          assert.equal(await read('#score'),'14000');
+          assert.equal(await read('#score'),'16000');
         }
         await click('#route');await click('#routes button:nth-of-type(6)');await tick(3);
         await key('roll',true);await until(790);await shot('low');await jump();
@@ -318,7 +366,7 @@ async function run() {
         await key('roll',true);await until(1910);await jump();await until(2650);await jump();
         await tick(66);await key('roll',false);
         assert.ok(await p.evaluate(()=>rider.done && RX.points(rider)===600));
-        assert.equal(await read('#score'),'14000');
+        assert.equal(await read('#score'),'16000');
       }
       await click('#route');await click('#routes button:nth-of-type(2)');await tick(3);
       assert.equal(await read('#num'),'02');
@@ -336,8 +384,8 @@ async function run() {
         await click('#rank');await p.fill('#name','Pip');await click('#submit button');
         await p.getByText(/Score posted/).waitFor();
         assert.deepEqual(calls.map(c=>c[0]),['GET','GET','POST']);
-        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'14000'}],
-          ['POST','/api/leaderboard/submit',{gameId:id,score:14000,name:'Pip'}]]);
+        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'16000'}],
+          ['POST','/api/leaderboard/submit',{gameId:id,score:16000,name:'Pip'}]]);
         await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('disabled');}}));
         await load(pathToFileURL(path.join(root,id,'index.html')).href);
         assert.match(await read('#stored'),/without saves/);
@@ -422,7 +470,18 @@ async function run() {
       await page.waitForSelector('#overlay:not([hidden])',{timeout:6000});
       await page.keyboard.up('Shift');
       assert.equal(await page.locator('#score').textContent(),'14000');
-      console.log('Live-clock tour passed with 14,000 through Highwire Pass');
+      for(const [stage,jumps] of [[15,2],[16,3]]){
+        await page.tap('#go');await page.keyboard.down('Shift');
+        for(let j=0;j<jumps;j++){
+          await cue('Jump now!');
+          await page.keyboard.press('Space');
+          await page.waitForFunction(()=>!document.querySelector('#cue').textContent.startsWith('Jump now!'));
+        }
+        await page.waitForSelector('#overlay:not([hidden])',{timeout:8000});
+        await page.keyboard.up('Shift');
+        assert.equal(await page.locator('#score').textContent(),String(stage*1000));
+      }
+      console.log('Live-clock tour passed with 16,000 through Highwire Pass');
     }
   } finally {await browser.close();}
 }

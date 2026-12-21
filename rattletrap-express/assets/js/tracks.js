@@ -3,8 +3,8 @@
   // [world x, height at the feet]. Roof lips use the same samples as the renderer.
   const hill = [[-80,207],[170,207],[240,222],[350,270],[500,365],[610,416],[690,430],
     [965,430],[1020,425],[1070,410],[1120,384],[1165,347],[1200,307]];
-  function spring(x,y) {
-    return {kind:'spring',x:x-106,w:212,points:[[x-106,y-9],[x+106,y+9]]};
+  function spring(x,y,tail=0) {
+    return {kind:'spring',x:x-106,w:212+tail,points:[[x-106,y-9],[x+106+tail,y+9+tail*9/106]]};
   }
   R.tracks = [
     {
@@ -232,6 +232,37 @@
         {kind:'gustgate',on:0,offset:745},
         {kind:'windplate',on:1,offset:645},
         {kind:'windplate',on:1,offset:1015}
+      ]
+    },
+    {
+      name:'The falling trestle', region:'Highwire Pass', toy:'Rivet',
+      start:110, end:2700, pickup:[2070,155], checkpoint:[1560,325,3],
+      strips:[[450,420,90],[1750,325,115]],
+      platforms:[
+        {kind:'trestle',x:-80,w:680,y:420,crumble:1.5},
+        spring(895,395), spring(1255,340),
+        {kind:'rail',x:1490,w:252,y:325},
+        {kind:'trestle',x:1742,w:129,y:325,crumble:1.05},
+        spring(2135,350,100),
+        {kind:'train',x:2410,w:355,y:310,swing:20,rate:1.9}
+      ],
+      impacts:[1,2,5].map(on=>({kind:'spring',on,offset:on===5?156:106,h:10}))
+    },
+    {
+      name:'Race to the points', region:'Highwire Pass', toy:'Buttonhook',
+      start:110, end:3030, pickup:[2605,116], checkpoint:[1320,410,1],
+      race:{start:0,points:2190,speed:405,on:2,y:515},
+      strips:[[580,410,75],[1600,410,70],[2425,265,85]],
+      platforms:[
+        {kind:'rail',x:-80,w:800,y:410},
+        {kind:'rail',x:865,w:855,y:410},
+        {kind:'rail',x:1870,w:705,y:265},
+        {kind:'train',x:2710,w:365,y:290,swing:22,rate:1.8}
+      ],
+      impacts:[
+        {kind:'crate',on:0,offset:370,h:58},
+        {kind:'crate',on:1,offset:300,h:58},
+        {kind:'crate',on:2,offset:175,h:62}
       ]
     }
   ];

@@ -172,6 +172,35 @@
     }
     function plush(a,name){
       const {oval,path}=a;
+      if(name==='Rivet'){
+        const {box}=a;
+        oval(0,13,19,14,'#559b9e',ink,3);
+        for(const d of [-1,1]){
+          oval(d*17,-8,13,15,'#a9d9ca',ink,3);
+          box(d*9-6,17,12,9,'#f6bc62',3,ink,2);
+          oval(d*17,-8,4,4,'#71aca8',ink,2);
+        }
+        box(-16,-23,32,30,'#78b9b7',7,ink,3);
+        for(const d of [-1,1])oval(d*7,-13,2.5,3,ink);
+        path([-4,-4,-3,9,4,14,11,12,12,6],'','#233c4a',8);
+        path([-4,-4,-3,9,4,14,11,12,12,6],'','#8ed0c4',4);
+        oval(0,-23,6,4,'#ffcb67',ink,2);
+        return;
+      }
+      if(name==='Buttonhook'){
+        const {box}=a;
+        oval(0,10,15,17,'#dd9257',ink,3);
+        path([-21,-11,-18,-26,-8,-23,11,-23,20,-28,23,-10],'#db935c',ink,3);
+        oval(1,-10,23,15,'#e9a568',ink,3);
+        path([-18,-14,-5,-15,3,-10,11,-15,21,-15,16,-5,5,-4,0,-7,-9,-4],'#593a43');
+        for(const d of [-1,1])oval(d*9,-9,2.8,3.4,cream);
+        oval(1,-2,8,5,cream);oval(1,-4,4,2,ink);
+        path([-22,-22,-9,-30,16,-30,24,-21,4,-22,-14,-19],'#197783',ink,3);
+        box(-8,9,16,7,'#ecce6c',3,ink,2);
+        path([15,8,23,11,26,18,21,23,17,21,17,16],'',ink,6);
+        path([15,8,23,11,26,18,21,23,17,21,17,16],'','#e2dcc4',3);
+        return;
+      }
       if(name==='Wicket'){
         path([-17,-7,-25,-24,-16,-30,-3,-15,13,-26,23,-24,19,-5], '#9d6ed1',ink,3);
         oval(0,12,15,14,'#7b56ad',ink,3);oval(0,-4,20,15,'#bc8be6',ink,3);
@@ -351,11 +380,11 @@
     function reunion(canvas,book,first=0){
       const ctx=canvas.getContext('2d'), art=R.art(ctx);
       const {box,oval,path}=art;
-      const mesa=first===4, heights=first===8;
+      const mesa=first===4, heights=first===8, highwire=first===12;
       ctx.save();ctx.setTransform(canvas.width/640,0,0,canvas.height/230,0,0);ctx.lineJoin='round';
       const sky=ctx.createLinearGradient(0,0,0,156);
-      sky.addColorStop(0,heights?'#775872':mesa?'#bf4661':'#2295ae');
-      sky.addColorStop(1,heights?'#efa45b':mesa?'#ffdc6d':'#ffda7a');
+      sky.addColorStop(0,highwire?'#3d517c':heights?'#775872':mesa?'#bf4661':'#2295ae');
+      sky.addColorStop(1,highwire?'#b3e6d4':heights?'#efa45b':mesa?'#ffdc6d':'#ffda7a');
       box(0,0,640,230,sky);
       if(mesa){
         oval(312,61,53,53,'#ffef99');
@@ -366,6 +395,15 @@
           path([x,y,x-17,y+17,x+17,y+17,x,y],'',ink,3);
           path([x-22,y+15,x+22,y+15,x+16,y+32,x-16,y+32],'#f28e28',ink,3);
           box(x-20,y+17,40,4,'#ffda60');
+        }
+      }else if(highwire){
+        oval(437,34,29,29,'#fff0b6');
+        path([0,93,0,81,104,25,147,59,211,41,298,80,356,51,401,73,534,15,640,64,640,93],'#709caa');
+        path([0,91,75,63,146,78,235,54,318,92,371,86,430,65,510,82,579,46,640,73,640,95],'#3a657a');
+        path([0,12,112,29,245,36,371,35,515,19,640,0],'','#253f56',3);
+        for(const [x,y] of [[108,29],[242,36],[383,34],[525,18]]){
+          path([x,y,x,y+16,x+12,y+16],'','#253f56',3);
+          box(x-9,y+15,23,6,'#e5a64f',2,ink,2);
         }
       }else if(heights){
         oval(334,51,41,41,'#ffde8b');
@@ -379,8 +417,8 @@
         oval(82,69,52,52,'#ffecad');
         for(let i=0;i<9;i++)oval(86*i,108,59,32+i%3*20,'#fff0c9');
       }
-      box(0,82,640,148,heights?'#674d80':mesa?'#148889':'#c83e29');
-      box(0,86,640,12,heights?'#493957':mesa?'#15576a':'#863035');
+      box(0,82,640,148,highwire?'#37647b':heights?'#674d80':mesa?'#148889':'#c83e29');
+      box(0,86,640,12,highwire?'#254859':heights?'#493957':mesa?'#15576a':'#863035');
       box(-8,64,656,22,'#34536a',6,ink,5);box(0,65,640,6,cream);
       box(0,190,640,12,'#ffb638');box(0,202,640,28,'#752a38');
       // Four passenger windows. Shut the blind for any missing toy.
@@ -390,7 +428,7 @@
         box(-37,-41,74,82,rescued?'#ffda74':'#315063',12,ink,4);
         box(-32,-36,64,14,rescued?'#ffa443':'#267785',7);
         if(rescued){
-          const scale=mesa||heights?1.06:1.23;
+          const scale=mesa||heights||highwire?1.06:1.23;
           ctx.scale(scale,scale);plush(art,R.tracks[first+i].toy);
         } else {
           oval(0,0,13,13,'#1c354a');

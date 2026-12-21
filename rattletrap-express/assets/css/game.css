@@ -32,7 +32,7 @@ strong,small,.stat b{display:block}
 #progress{height:100%;background:var(--yellow)}
 .window{position:relative}
 #scene{display:block;width:100%;height:clamp(16em,calc(100svh - 21em),55svh);max-height:56vw;background:#80cdcc;touch-action:none}
-#callout{position:absolute;top:8%;left:50%;transform:translateX(-50%);background:#172331e8;color:var(--yellow);padding:.36em .7em;border-radius:8px;font-weight:900;white-space:nowrap;pointer-events:none}
+#callout{position:absolute;top:8%;left:50%;transform:translateX(-50%);background:#172331e8;color:var(--yellow);padding:.36em .7em;border-radius:8px;font-weight:900;width:max-content;max-width:calc(100% - 16px);text-align:center;pointer-events:none}
 #cue{font-weight:900;text-align:center;color:#382839;background:var(--yellow);padding:.38em .1em;font-size:1.04em;line-height:1.2}
 #pad{padding:.7em .9em;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #pad button{min-height:3em;min-width:12%;font-size:1.13em;background:linear-gradient(#42758a,#2b566d);box-shadow:inset 0 2px 0 #ffffff3a,0 3px 0 #071924}
@@ -45,7 +45,7 @@ footer strong{display:inline;color:var(--yellow)}
 #stored{margin-right:auto}
 #overlay{position:absolute;inset:0;background:#10263680;display:grid;place-items:center}
 .ticket,dialog{border:3px solid var(--ink);border-radius:.8em;background:#fff0c7;color:var(--ink);text-align:center;padding:1em 1.5em;box-shadow:0 5px var(--ink),inset 0 0 0 4px #ffc558;width:min(95%,26em)}
-#reunion,#passengers,#mesa,#heights{display:block;width:100%;height:auto;border-radius:.4em;margin:.3em auto}
+#reunion,#map canvas{display:block;width:100%;height:auto;border-radius:.4em;margin:.3em auto}
 #reunion{max-width:min(32svh,64vw)}
 .ticket:has(#reunion:not([hidden])){padding:.45em .7em;font-size:clamp(12px,1.7svh,18px)}
 .ticket:has(#reunion:not([hidden])) p{margin:.3em auto}

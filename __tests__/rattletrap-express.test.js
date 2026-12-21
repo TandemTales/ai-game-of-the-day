@@ -552,7 +552,7 @@ test('leaving the inverted rail over open air resets at the saved lower deck',()
 
 test('a 12-stage journal keeps the Heights reunion and files both Highwire stages separately',()=>{
   const book=R.journal({index:11,cards:Array(12).fill({best:1000})});
-  expect(book.cards.slice(12).map(c=>c.best)).toEqual([0,0]);
+  expect(book.cards.slice(12,14).map(c=>c.best)).toEqual([0,0]);
   expect(book.cards.slice(8,12).every(c=>c.toy)).toBe(true);
   book.index=12;
   R.file(book,play(12,s=>crossHooks(s)).s);
@@ -560,6 +560,77 @@ test('a 12-stage journal keeps the Heights reunion and files both Highwire stage
   R.file(book,play(13,pastGust).s);
   const reload=R.journal(JSON.parse(JSON.stringify(book)));
   expect(reload.index).toBe(13);
-  expect(reload.cards.every(c=>c.toy && c.chain)).toBe(true);
+  expect(reload.cards.slice(0,14).every(c=>c.toy && c.chain)).toBe(true);
   expect(R.total(reload)).toBe(14000);
+});
+
+test('the trestle waits for input, falls away and rearms after a missed crossing',()=>{
+  const s=R.start(14), events=[];
+  for(let i=0;i<240;i++)R.step(s,{});
+  expect(s.ground).toBe(0);
+  expect(s.crumbleAt[0]).toBeNull();
+  R.step(s,{roll:true});
+  for(let i=0;i<360&&!s.falls;i++){
+    R.step(s,{});
+    events.push(...s.events.map(e=>e.kind));
+  }
+  expect(events).toEqual(['crumble','fall']);
+  expect(s.crumbleAt[0]).toBeNull();
+  expect(s.ground).toBe(0);
+});
+
+test('the falling trestle links three springs and saves on the fixed shelf',()=>{
+  for(const first of [455,495,535]){
+    for(const last of [1750,1805,1864]){
+      const run=play(14,green(first,last));
+      expect(run.events.filter(kind=>kind==='spring'||kind==='save'))
+        .toEqual(['spring','spring','save','spring']);
+      expect(run.events.filter(kind=>kind==='crumble')).toHaveLength(2);
+      expect(run.s.falls).toBe(0);
+      expect(R.points(run.s)).toBe(1000);
+    }
+  }
+  expect(R.points(play(14,green(1755),true).s)).toBe(850);
+  expect(R.points(play(14,green(495,1700)).s)).toBe(750);
+});
+
+test('winning the upper points beats the handcar and finishing can skip the toy',()=>{
+  for(const [first,second,last] of [[580,1600,2425],[615,1635,2470],[650,1665,2505]]){
+    const run=play(15,green(first,second,last));
+    expect(run.events.filter(kind=>['points','raceLost','missedPoints'].includes(kind))).toEqual(['points']);
+    expect(run.s.falls).toBe(0);
+    expect(run.s.pointsWon).toBe(true);
+    expect(R.points(run.s)).toBe(1000);
+  }
+  expect(R.points(play(15,green(1635,2470),true).s)).toBe(850);
+  expect(R.points(play(15,green(615,1635,2570)).s)).toBe(750);
+});
+
+test('losing the handcar race preserves the checkpoint and waits for another attempt',()=>{
+  const s=R.start(15,true), track=R.tracks[15], rivalStart=track.checkpoint[0]-160;
+  for(let i=0;i<420;i++)R.step(s,{});
+  expect(s.rivalX).toBe(rivalStart);
+  R.step(s,{roll:true});
+  for(let i=0;i<500 && !s.falls;i++)R.step(s,{});
+  expect(s.events.map(e=>e.kind)).toEqual(['raceLost']);
+  expect(s.checkpoint).toBe(true);
+  expect(s.x).toBe(track.checkpoint[0]);
+  expect(s.rivalX).toBe(rivalStart);
+  expect(s.pointsWon).toBe(false);
+  for(let i=0;i<500&&!s.done;i++)R.step(s,green(1635,2470)(s));
+  expect(R.points(s)).toBe(850);
+  expect(s.falls).toBe(1);
+});
+
+test('an old fourteen-stage journal retains all rescues and adds both Highwire finishes',()=>{
+  const book=R.journal({index:13,cards:Array(14).fill({best:1000})});
+  expect(book.cards.slice(14).map(c=>c.best)).toEqual([0,0]);
+  book.index=14;
+  R.file(book,play(14,green(495,1755)).s);
+  book.index=15;
+  R.file(book,play(15,green(615,1635,2470)).s);
+  const latest=R.journal(JSON.parse(JSON.stringify(book)));
+  expect(latest.index).toBe(15);
+  expect(latest.cards.every(c=>c.toy && c.chain)).toBe(true);
+  expect(R.total(latest)).toBe(16000);
 });

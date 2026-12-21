@@ -215,3 +215,13 @@ Redline Summit remains in development. Next build 17 around the low bend and tra
 Independent reviewers preferred Tropical Freeze across the randomized still comparisons. Its joinery, rail materials, staging depth and reflected contact light led. Rattletrap’s numbered rebound order and high track were easier to read. Recognizable game art limited blinding. The comparisons were [Windmill Hills](https://www.mariowiki.com/File:Windmill_Hills1.jpg), [Sawmill Thrill](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg), and [High Tide Ride](https://www.neoseeker.com/donkey-kong-country-tropical-freeze/walkthrough/4-2_High_Tide_Ride).
 
 In follow-up phone checks the lower guide marker tracked the offscreen handcar. The points cue now says to roll to the switch after landing on the high track. At 320 the loss notice fits inside the cab and Jump stays in place as the cue changes. Touch and keyboard recovered from an intentional race loss for 850. The platform route checks exposed a late first jump that skipped the trestle save. Extended the fixed shelf to catch it and lengthened the third drum to allow about a quarter-second after the second Jump cue at full rolling speed. All 49 focused checks pass.
+
+### December 20 Pacific · 16/20 handoff
+
+All 804 Jest tests in 33 suites passed, including 49 Rattletrap checks. The final fixed-step sweep passed 2,418 trestle runs and 8,640 handcar runs across sampled rolling takeoffs. Fresh runs earned 1,000 and checkpoint runs earned 850. The independent browser retest also pressed Jump 217 ms after the second trestle cue on three screen sizes and completed all six fresh and checkpoint attempts.
+
+The controlled Edge tour reached 16,000 across all six screen sizes with keyboard and emulated touch. Inspected the final gameplay captures at all six. Checkpoint reloads earned 850 at 390 and 1440 while preserving prior bests. Catalog, file play, a rejected rank and rank before submit on loopback passed. The live-clock keyboard route through 16 also reached 16,000.
+
+All ten checked Cloudflare dev files matched the local build. The 390×844 emulated-touch run opened from Featured, upgraded a fourteen-stage journal, played 15–16 and reloaded the fourth reunion and 16,000. Inspected the hosted reunion frame. The production branch still serves the previous release. No public score posted.
+
+Next build the Redline Summit approach and detached snow-chute roof. Four stages and the station ending remain. Keep FIRST PLAYABLE. December 26 is the first eligible Saturday. Human play, physical devices, listening, sustained performance and the independent shipping review remain open.

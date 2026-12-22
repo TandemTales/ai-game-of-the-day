@@ -225,3 +225,7 @@ The controlled Edge tour reached 16,000 across all six screen sizes with keyboar
 All ten checked Cloudflare dev files matched the local build. The 390×844 emulated-touch run opened from Featured, upgraded a fourteen-stage journal, played 15–16 and reloaded the fourth reunion and 16,000. Inspected the hosted reunion frame. The production branch still serves the previous release. No public score posted.
 
 Next build the Redline Summit approach and detached snow-chute roof. Four stages and the station ending remain. Keep FIRST PLAYABLE. December 26 is the first eligible Saturday. Human play, physical devices, listening, sustained performance and the independent shipping review remain open.
+
+### December 21 Pacific · Redline Summit intent
+
+Build 17 around the sprint beside the train and its low boarding bend, then 18 around steering the detached roof through the snow chute and jumping clear at the fork. Verify checkpoints, older journals and the phone-size route cues before updating the dev preview. Keep FIRST PLAYABLE until the final boiler-car and engine-braking stages and ending are complete.

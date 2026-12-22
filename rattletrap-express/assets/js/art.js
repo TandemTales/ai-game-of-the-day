@@ -394,6 +394,7 @@
       if(s.index===10)return hiveOrchard(view,w,time,false);
       if(s.index===11)return hiveShaft(view,w,time);
       if(s.index>=12 && s.index<=15)return highwireSky(view,w,time,s.index);
+      if(s.index>=16)return summitSky(view,w,time,s.index);
       const g=c.createLinearGradient(0,0,0,365);
       const dusk=s.index===3;
       g.addColorStop(0,dusk?'#584b8c':s.index?'#387faf':'#279bb1');
@@ -1229,6 +1230,269 @@
         cloud(x,478+i%2*48,1.3+i%2*.8,'#c7dce09a');
       }
     }
+    function summitFir(x,y,h,color,snow){
+      const w=h*.3;
+      path([x-3,y-h*.76,x+4,y-h*.76,x+6,y,x-6,y],color);
+      for(let k=0;k<3;k++){
+        const top=y-h*(1-k*.24),base=top+h*.62,spread=w*(.56+k*.23);
+        path([x,top,x-spread*.46,top+h*.3,x-spread,base,x-6,base-9,
+          x+spread*.93,base+1,x+spread*.43,top+h*.3],color);
+        path([x,top,x-spread*.46,top+h*.3,x-spread*.77,base-9,
+          x-7,base-17,x+spread*.67,base-12,x+spread*.31,top+h*.29],snow);
+      }
+    }
+    function summitSky(view,w,time,stage){
+      const chute=stage===17;
+      const sky=c.createLinearGradient(0,0,0,540);
+      sky.addColorStop(0,chute?'#294f78':'#3e5888');
+      sky.addColorStop(.48,chute?'#8fbfcf':'#a2c0cd');
+      sky.addColorStop(1,chute?'#d7e3df':'#eed2bd');
+      box(0,0,w,540,sky);
+      const sun=470-view*.05,sy=106;
+      glow(sun,sy,255,chute?'#c7effd88':'#ffd1b58f');
+      oval(sun,sy,41,41,chute?'#e9fcf7':'#fff0c8');
+      for(let i=0;i<4;i++)cloud(mod(i*517-view*.09-time*3,w+790)-270,
+        110+i%3*57,.9+i%2*.36,'#e8f3ef62');
+      // Wind-carved peaks overlap in four depth bands; the snow faces the light.
+      const palettes=chute
+        ? [['#86a7bc','#7892ad','#c0dae4'],['#66849e','#4f6b89','#c8e0e5'],['#4e6c83','#3d5874','#e0eaea']]
+        : [['#94a4bb','#8095ad','#d4dade'],['#737f9a','#556984','#e2e7e5'],['#526b82','#435573','#dae7e7']];
+      for(let layer=0;layer<3;layer++){
+        const stride=425-24*layer,shift=view*(.09+layer*.16);
+        const [stone,shadow,snow]=palettes[layer];
+        for(let i=Math.floor(shift/stride)-1;i<(shift+w)/stride+1;i++){
+          const x=i*stride-shift,tip=109+layer*100-mod(i*67+layer*29,142);
+          const peak=x+95+mod(i*87+layer*19,117), shoulder=peak+76+mod(i*51,66);
+          const silhouette=[x-65,540,x-22,tip+260,x+18,tip+198,peak-68,tip+100,
+            peak-24,tip+47,peak,tip,peak+30,tip+73,shoulder,tip+107,
+            shoulder+34,tip+174,x+stride+70,540];
+          path(silhouette,stone);
+          path([peak,tip,peak+30,tip+73,shoulder,tip+107,shoulder+34,tip+174,x+stride+70,540,
+            peak+91,540,peak+34,tip+257,peak+59,tip+190,peak+9,tip+105],shadow);
+          path([peak-68,tip+100,peak-24,tip+47,peak,tip,peak+30,tip+73,shoulder,tip+107,
+            peak+48,tip+115,peak+30,tip+176,peak+13,tip+125,peak-7,tip+165,peak-16,tip+92,
+            peak-48,tip+157,peak-51,tip+122,x+18,tip+198],snow);
+          if(layer>0){
+            path([peak+30,tip+73,shoulder,tip+107,peak+48,tip+115,peak+24,tip+132],'#b9d0df');
+            for(let j=0;j<4;j++){
+              const a=x+mod(i*53+j*101,212), b=tip+242+j*39;
+              path([a,b,a+34,b-20,a+67,b-13,a+42,b-7,a+19,b+3],snow+'4a');
+            }
+          }
+        }
+      }
+      const mist=c.createLinearGradient(0,258,0,540);
+      mist.addColorStop(0,'#c5dce000');mist.addColorStop(.64,'#c5dce043');
+      mist.addColorStop(1,'#c5dce08c');box(0,258,w,282,mist);
+      const woods=view*.52;
+      for(let i=Math.floor(woods/59)-1;i<=(woods+w)/59+1;i++){
+        const x=i*59-woods+mod(i*47,26), y=500+mod(i*29,48);
+        summitFir(x,y,72+mod(i*53,98),'#385d71b8','#a9c1ca96');
+      }
+      for(let i=0;i<12;i++){
+        const x=mod(i*127-view*.24-time*19,w+190)-95;
+        const y=88+mod(i*79+time*6,418);
+        path([x,y,x+9+i%4,y-2],'','#f4fffa81',1.5);
+      }
+    }
+    function summitDeck(x,y,w,shadow){
+      // A narrow snow-covered railway deck. Copper fittings contrast with ice.
+      for(let a=x+57;a<x+w-20;a+=156){
+        path([a-22,y+38,a-36,576,a+37,576,a+20,y+38],'#465c73','#2e455d',4);
+        path([a-18,y+43,a-25,576,a-14,576,a-6,y+43],'#7893a2');
+        const q=Math.min(a+127,x+w-9);
+        path([a,y+115,q,y+25],'','#394d64',12);
+        path([a,y+113,q,y+24],'','#a1b6c2',3);
+        box(a-23,y+36,46,12,'#647c8d',2,'#2a4158',3);
+      }
+      const steel=c.createLinearGradient(0,y,0,y+46);
+      steel.addColorStop(0,'#6f7f91');steel.addColorStop(.38,'#45657a');steel.addColorStop(1,'#30445d');
+      box(x,y+3,w,38,steel,4,'#263d55',4);
+      box(x,y+29,w,8,'#566f86',2);
+      for(let a=x+12;a<x+w-8;a+=32){
+        box(a,y+10,19,12,'#956f67',2,'#4b515d',2);
+        box(a+2,y+11,15,3,'#c49d82',1);
+        oval(a+9,y+19,2,2,'#d1d7d3','#526072',1);
+      }
+      box(x,y,w,9,'#eef6ee',3,'#415b70',2);
+      box(x+2,y+1,w-4,3,'#fffef4',1);
+      for(let a=x+13;a<x+w-20;a+=68){
+        const cap=12+mod(a*.73,24);
+        path([a,y+1,a+cap,y+1,a+cap-5,y+11,a+cap*.5,y+Math.min(25,cap*.62),a+3,y+11],'#bcd9df','#789cb5',1.5);
+      }
+      if(shadow){
+        const left=Math.max(x,shadow[0]),right=Math.min(x+w,shadow[1]);
+        if(right>left){
+          const shade=c.createLinearGradient(left,y,right,y);
+          shade.addColorStop(0,'#33435b18');shade.addColorStop(.16,'#33435bb0');
+          shade.addColorStop(.84,'#33435ba0');shade.addColorStop(1,'#33435b18');
+          box(left,y+2,right-left,5,shade,2);
+          box(left,y+7,right-left,10,'#34476436',2);
+        }
+      }
+    }
+    function summitShadow(t,s,view,w,time){
+      const {start,end,lead,y,bendStart,bendEnd}=t.shadowRun;
+      const goal=t.platforms[t.platforms.length-1];
+      const trackY=x=>y+(goal.y+170-y)*Math.max(0,Math.min(1,(x-bendStart)/(bendEnd-bendStart)));
+      const points=[start-120,trackY(start),bendStart,trackY(bendStart),bendEnd,trackY(bendEnd)];
+      path(points,'','#45566e96',13);
+      path(points,'','#e1d1b89c',3);
+      for(let x=Math.max(start-80,Math.ceil((view-80)/68)*68);x<Math.min(view+w+70,end);x+=68){
+        const b=trackY(x);path([x-14,b-1,x+9,b+8],'','#6c7786',7);
+      }
+      const x=Math.max(start,Math.min(end,s.x+lead)), b=trackY(x);
+      if(x>=view-270&&x<=view+w+230){
+        // The distant train is atmospheric and sits well below the collision decks.
+        c.save();c.translate(x,b);c.globalAlpha=Math.min(.88,Math.max(0,(end-x)/205));
+        oval(7,7,174,11,'#28395172');
+        box(-203,-64,202,48,'#465c70',5,'#35475e',3);
+        box(-194,-61,187,6,'#abb9c1',3);
+        for(let a=-188;a<-23;a+=37){
+          box(a,-49,26,18,'#e8bf89',3,'#49596e',2);
+          box(a+3,-47,20,4,'#ffde9b',1);
+        }
+        box(7,-69,72,56,'#60717f',6,'#36485d',4);
+        oval(91,-37,51,26,'#607180','#36485d',3);
+        box(111,-76,16,55,'#4d6277',3,'#374a60',3);
+        box(106,-80,26,8,'#8294a1',2,'#42536a',2);
+        box(23,-55,40,26,'#e9ba87',3,'#44576d',3);
+        glow(137,-36,23,'#ffda9b5c');
+        oval(137,-36,9,10,'#fff0c1','#607a88',2);
+        path([120,-15,150,-15,165,-3,123,-3],'#788797','#45576c',3);
+        for(const a of [-177,-40,28,104]){
+          oval(a,-11,14,14,'#425064','#303e58',3);
+          oval(a,-11,4.5,4.5,'#cfb996');
+        }
+        for(let i=0;i<5;i++){
+          const age=mod(time*.66+i/5,1);
+          oval(119-age*128,-84-age*69,11+age*26,8+age*17,'#e8f3eb'+(i%2?'4a':'64'));
+        }
+        c.restore();
+      }
+      const fade=Math.min(1,Math.max(0,(end-x)/200));
+      return fade>.05 ? [x-186,x+143] : null;
+    }
+    function summitBend(t,view,w){
+      const [x,y,width]=t.strips[t.strips.length-1];
+      if(x<view-170||x>view+w+110)return;
+      const sign=x-35;
+      box(sign-4,y-91,8,88,'#42546a',3,'#334155',2);
+      box(sign-59,y-101,118,43,'#235a68',5,'#e6e8d8',2);
+      text('LOW BEND',sign,y-79,16,'#f5efce','');
+      path([x+width+12,y-12,x+width+24,y-4,x+width+12,y+4],'','#e9efc5',4);
+    }
+    function chuteGuide(t,s,view,w){
+      const p=t.platforms[t.sled.on],{forkX,endX,drop,steer}=t.sled;
+      const half=p.w/2+4,origin=p.x+half,bend=forkX+half,last=endX+half;
+      const base=x=>p.y+drop*(x-origin)/(endX-p.x)+37;
+      const entry=origin-55,finish=last+35;
+      // The central gully opens into the upper safe shelf and lower ice break.
+      const powder=c.createLinearGradient(bend,base(bend)-100,bend+55,base(bend)+93);
+      powder.addColorStop(0,'#cbdedfe8');powder.addColorStop(.48,'#99c0d1e8');
+      powder.addColorStop(1,'#7198b9ed');
+      path([entry,base(entry)-22,origin+70,base(origin+70)-21,bend-62,base(bend-62)-28,
+        bend+7,base(bend)-steer-28,finish,base(finish)-steer-34,
+        finish+28,base(finish)-steer+34,bend+7,base(bend)-steer+48,
+        bend-62,base(bend-62)+52,origin+70,base(origin+70)+46,entry,base(entry)+42],
+        powder,'#587f9d',3);
+      const upper=[entry,base(entry)+4,origin+70,base(origin+70)+9,bend-70,base(bend-70)+13,
+        bend-22,base(bend-22)-steer*.6+13,bend+20,base(bend+20)-steer,last,base(last)-steer];
+      c.save();c.lineJoin='round';c.lineCap='round';
+      // Recessed twin runners with a lit powder bank above and deep ice below.
+      path(upper.map((v,i)=>i%2?v+14:v),'','#6088a4b5',27);
+      path(upper,'','#d9edeb',23);
+      path(upper.map((v,i)=>i%2?v+5:v),'','#8bb7cb',15);
+      path(upper.map((v,i)=>i%2?v+2:v),'','#537f9f',5);
+      path(upper.map((v,i)=>i%2?v-8:v),'','#f2f9ea',5);
+      const safeRail=upper.slice(6);
+      path(safeRail.map((v,i)=>i%2?v+6:v),'','#a5d4c3',17);
+      path(safeRail.map((v,i)=>i%2?v+2:v),'','#427f80',6);
+      path(safeRail.map((v,i)=>i%2?v-7:v),'','#e9ffe1',4);
+      c.restore();
+      for(let x=origin-42;x<last;x+=36){
+        const y=base(x)+27-(x>bend-30?steer*.9:0);
+        const jut=11+mod(x*.73,12);
+        path([x,y,x+jut,y+2,x+jut+4,y+10,x-4,y+8],'#89b5c7a6');
+        path([x+2,y+1,x+jut-1,y+3],'','#dfecdfae',2);
+      }
+      const badEnd=bend+151,badBase=base(badEnd)+steer+48;
+      path([bend-115,base(bend-115)+35,bend+18,base(bend+18)+steer+8,badEnd,badBase-14,
+        badEnd+26,badBase+45,bend+2,base(bend+2)+steer+71,bend-119,base(bend-119)+59],
+        '#6389aceb','#567999',3);
+      path([bend-83,base(bend-83)+40,bend+13,base(bend+13)+steer+45,badEnd,badBase],
+        '','#c4ddea8c',5);
+      for(let i=0;i<5;i++){
+        const x=badEnd-55+i*24,y=badBase+(i%2)*12;
+        path([x-8,y+44,x+4,y-15,x+14,y+35],'#86bad8','#4a7c9d',2);
+        path([x+4,y-15,x+8,y+30,x+1,y+27],'#e3f0ec');
+      }
+      // A steering sign before the fork stays readable even on a narrow camera.
+      for(const x of [origin+26,bend-125]){
+        if(x<view-80||x>view+w+80)continue;
+        const y=base(x)-steer-71;
+        box(x-3,y+11,6,73,'#4c6074',2,'#30485c',2);
+        box(x-62,y-14,124,39,'#2a6374',5,'#e4efdd',2);
+        text('STEER',x-17,y+5,16,'#f1f0d1','');
+        path([x+16,y+5,x+45,y+5,x+35,y-4,x+45,y+5,x+35,y+14],'','#9ff2dd',4);
+      }
+      const safeY=base(bend)-steer-63;
+      const badSign=bend+67,badSignY=base(badSign)-25;
+      box(bend+47,safeY+3,5,56,'#426d7e',2,'#37596c',2);
+      box(bend+12,safeY-25,78,34,'#235e66',4,'#bddfc8',2);
+      text('SAFE ↗',bend+51,safeY-7,17,'#d2ffe7','');
+      path([badSign,badSignY+10,badSign+16,badSignY+100],'','#67455b',6);
+      box(badSign-35,badSignY-14,70,32,'#965054',4,'#ffddb9',2);
+      text('×  ↘',badSign,badSignY+3,21,'#ffe7cc','');
+      const barrier=badSign+42,barrierY=badSignY+41;
+      for(const d of [-1,1])box(barrier+d*32-3,barrierY-8,6,48,'#68465a',2,'#453e52',2);
+      box(barrier-35,barrierY-13,70,11,'#b75056',2,'#544252',2);
+      for(let i=0;i<4;i++)path([barrier-27+i*15,barrierY-12,barrier-21+i*15,barrierY-3],'','#ffe1b6',4);
+    }
+    function snowSled(p,t,s,x,y,time){
+      const {w}=p, sliding=s.sledActive&&s.ground===t.sled.on;
+      const glowColor=s.sledFork?'#8de9cc':'#a5d4e9';
+      oval(x+w*.5,y+51,w*.46,14,'#293d5975');
+      for(let i=0;i<5;i++){
+        const a=x+25+i*(w-50)/4;
+        path([a-12,y+23,a,y+43,a+20,y+42,a+29,y+35],'','#374e67',9);
+        path([a-10,y+24,a+2,y+40,a+20,y+39,a+28,y+34],'','#d2dae0',3);
+      }
+      const enamel=c.createLinearGradient(0,y,0,y+35);
+      enamel.addColorStop(0,'#ec825b');enamel.addColorStop(.48,'#a84447');enamel.addColorStop(1,'#5a3e5b');
+      path([x-7,y+3,x+w+7,y+3,x+w-17,y+24,x+w-43,y+34,x+36,y+34,x+12,y+23],enamel,ink,4);
+      box(x,y+14,w,8,'#7a3e51',3);
+      for(let a=x+22;a<x+w-14;a+=42){
+        const n=Math.min(w-a+x-9,31);
+        path([a-2,y+4,a+n-1,y+4,a+n-8,y+20,a+7,y+20],'#9b4b50','#63445b',2);
+        path([a+2,y+5,a+n-2,y+5],'','#f7ab84',2);
+        oval(a+7,y+27,3,3,'#d8b8a6','#553b50',1.5);
+      }
+      box(x-2,y,w+4,7,'#ecf4e7',3,'#5b6577',2);
+      box(x+4,y+1,w-8,2,'#fff7dc',1);
+      // The roof tiler doubles as the directional indicator; it moves with the deck.
+      const signal=x+w*.5,lean=Number.isFinite(s.sledSteer)?s.sledSteer:0;
+      box(signal-45,y+11,90,18,'#334f61',3,'#654f61',2);
+      path([signal-32,y+20,signal+32,y+20],'','#789dad',3);
+      path([signal+19,y+15,signal+31,y+20,signal+19,y+25],'','#abedcf',3);
+      oval(signal+lean*30,y+20,5,5,glowColor,'#334d66',1);
+      if(s.sledFork&&s.sledX>=t.sled.jumpX&&!s.done){
+        jumpStrip(x+w*.21,y,w*.58);
+      }
+      if(sliding){
+        for(let i=1;i<4;i++){
+          const a=x+p.w*i/4;
+          oval(a,y+44,27,8,'#517b9c73');
+          path([a-27,y+44,a+19,y+40],'','#e7fbefdc',3);
+          path([a-24,y+46,a+10,y+43],'','#8fc6d8',2);
+        }
+        for(let i=0;i<8;i++){
+          const age=mod(time*2.2+i/8,1),a=x-10-age*108,b=y+41+Math.sin(age*Math.PI)*19;
+          oval(a,b,4+age*11,2.8+age*6,age<.6?'#e7fbf4b0':'#bed9e35c');
+          if(i%3===0)path([x-13-age*75,y+40+age*5,x-3-age*75,y+36+age*5],'','#f9fff2aa',2);
+        }
+      }
+    }
     function passDeck(x,y,w){
       const truss=c.createLinearGradient(x,y,x,y+74);
       truss.addColorStop(0,'#4e495a');truss.addColorStop(1,'#333b52');
@@ -1498,6 +1762,8 @@
       if(track.wind)gustField(track.wind,time);
       if(track.inversion)draftRail(track,s,time);
       if(track.race)rivalGuide(track,view,w);
+      const shadow=track.shadowRun?summitShadow(track,s,view,w,time):null;
+      if(track.sled)chuteGuide(track,s,view,w);
       if(s.index===4){
         const wall=track.faces[1], post=wall.x+53;
         box(post-16,wall.bottom-8,32,83,'#843e43',4,ink,4);
@@ -1510,7 +1776,7 @@
         if(x+width>=view && x<=view+w)brambles(x,width,top);
       }
       for(const [i,p] of track.platforms.entries()){
-        const x=R.left(p,s.time);
+        const x=R.left(p,s.time,s);
         if(x>view+w+30 || x+p.w<view-30)continue;
         if(['hill','path','bank'].includes(p.kind)) earth(p,w,view);
         if(p.kind==='skip'||p.kind==='bucket')bin(p,x,s);
@@ -1519,8 +1785,10 @@
         if(p.kind==='loft')loft(p,s,time);
         if(p.kind==='rail'){
           if(track.region==='Highwire Pass')passDeck(x,p.y,p.w);
+          else if(track.region==='Redline Summit')summitDeck(x,p.y,p.w,shadow);
           else rail(x,p.y,p.w);
         }
+        if(p.kind==='sled')snowSled(p,track,s,x,R.surface(p,x,s),time);
         if(p.kind==='trestle')timberDeck(p,s,i,x);
         if(p.kind==='hook'){
           const mark=track.impacts.findIndex(item=>item.on===i&&item.kind==='hook');
@@ -1560,7 +1828,16 @@
             trestle(x,p);
             if(s.index===4)foam(p.x-Math.abs(p.swing||0)+28,p.y+219,time);
           }
+          else if(track.region==='Redline Summit'&&p.y+170<590)
+            summitDeck(p.x-25,p.y+170,p.w+50,null);
           train(x,p.y,p.w,i,time);
+          if(track.region==='Redline Summit'){
+            box(x+4,p.y+1,p.w-8,4,'#edf8ed',2);
+            for(let a=x+23;a<x+p.w-18;a+=54){
+              path([a,p.y+5,a+19,p.y+5,a+14,p.y+17,a+7,p.y+20,a+7,p.y+9],
+                '#a6d4e3','#536f86',1.5);
+            }
+          }
           if(p.kind==='mail'){
             const a=x+280,y=p.y;
             box(a-83,y-7,166,14,'#f3bf47',5,ink);
@@ -1585,6 +1862,7 @@
         else handcar(s.rivalX,y,s.time,s.raceStarted && s.rivalX<points);
         if(Math.abs(points-view-w*.5)<w*.5+70)pointsSignal(track,s);
       }
+      if(track.shadowRun)summitBend(track,view,w);
       for(const face of track.honeyFaces||[]){
         if(face.optional&&!s.honeyUnlocked)continue;
         if(face.x+73<view || face.x-(face.before||0)>view+w)continue;
@@ -1626,7 +1904,7 @@
       }
       for(const [i,item] of track.impacts.entries()){
         if(s.hits[i]&&!['drum','waxdrum','waxplug'].includes(item.kind))continue;
-        const x=R.propX(track,item,s.time), y=R.surface(track.platforms[item.on],x,s);
+        const x=R.propX(track,item,s.time,s), y=R.surface(track.platforms[item.on],x,s);
         if(item.kind==='waxdrum'){waxDrum(x,y,s.hits[i],i);continue;}
         if(item.kind==='waxplug'){waxPlug(x,y,item,s.hits[i],i);continue;}
         if(item.kind==='beetle'||item.kind==='hook'){medallion(x,y-40,i);continue;}
@@ -1639,6 +1917,12 @@
         }
         if(item.kind==='tip'||item.kind==='skylight')continue;
         if(item.kind==='catch'){medallion(x,y-36,i);continue;}
+        if(item.kind==='sledcatch'){medallion(x,y-36,i);continue;}
+        if(item.kind==='sledfork'){
+          const fork=track.sled.forkX+track.platforms[item.on].w*.5;
+          const top=track.platforms[item.on].y+track.sled.drop*(track.sled.forkX-track.platforms[item.on].x)/(track.sled.endX-track.platforms[item.on].x)-track.sled.steer;
+          medallion(fork-46,top-51,i);continue;
+        }
         if(item.kind==='kick'){
           const a=x+50,b=track.faces.find(f=>f.x===x).bottom-52;
           path([a,b-23,a+23,b,a,b+23,a-23,b],'#ffc33e',ink,3);

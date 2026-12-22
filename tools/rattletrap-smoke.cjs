@@ -64,11 +64,11 @@ async function run() {
       const session=await p.context().newCDPSession(p);
       const active=new Map();
       async function key(name,down) {
-        const k=name==='roll'?'Shift':'Space';
+        const k={roll:'Shift',jump:'Space',right:'ArrowRight',left:'ArrowLeft'}[name];
         if(!touch)return down?p.keyboard.down(k):p.keyboard.up(k);
         const b=await p.locator('[data-key="'+name+'"]').boundingBox();
         assert.ok(b.y>=0 && b.y+b.height<=height+1,'touch control off screen '+width+' '+JSON.stringify(b));
-        if(down)active.set(name,{id:name==='roll'?1:2,x:b.x+b.width/2,y:b.y+b.height/2});
+        if(down)active.set(name,{id:{roll:1,jump:2,right:3,left:4}[name],x:b.x+b.width/2,y:b.y+b.height/2});
         const points=down?[...active.values()]:[active.get(name)];
         await session.send('Input.dispatchTouchEvent',{type:down?'touchStart':'touchEnd',touchPoints:points});
         if(!down)active.delete(name);
@@ -193,6 +193,9 @@ async function run() {
           },
           dive: r => r.x>=RX.tracks[r.index].wind.left && !r.grace && r.ground===-1,
           checkpoint: r => r.checkpoint,
+          sled: r => r.ground===RX.tracks[r.index].sled.on,
+          sledFork: r => r.sledFork,
+          sledJump: r => r.sledFork && r.sledX>=RX.tracks[r.index].sled.jumpX,
           inverted: r => r.inverted,
           done: r => r.done
         };
@@ -264,10 +267,39 @@ async function run() {
       assert.equal(await read('#score'),'16000');
       assert.match(await p.locator('#reunion').getAttribute('aria-label'),/Highwire Pass.*4 of 4/);
       await shot('highwire-reunion');
+      async function summitRoute(retry=false,captures=false){
+        if(!retry){
+          await until(665);
+          if(captures)await shot('summit-shadow');
+          await jump();
+        }
+        await until(1735);
+        if(captures)await shot('summit-bend');
+        await jump();
+        if(captures){await tick(23);await shot('summit-boarding');}
+      }
+      async function snowRoute(captures=false){
+        await until(665);if(captures)await shot('snow-takeoff');await jump();
+        await waitRider('sled');if(captures)await shot('snow-board');
+        await key('roll',false);await key('right',true);
+        await waitRider('sledFork');if(captures)await shot('snow-fork');
+        await key('right',false);
+        await waitRider('sledJump');if(captures)await shot('snow-exit');
+        await jump();
+      }
+      await click('#go');await tick(3);
+      assert.equal(await read('#region'),'Redline Summit');
+      await key('roll',true);await summitRoute(false,true);
+      await waitRider('done');await key('roll',false);
+      assert.equal(await read('#score'),'17000');
+      await click('#go');await tick(3);
+      await key('roll',true);await snowRoute(true);
+      await waitRider('done');
+      assert.equal(await read('#score'),'18000');
       await click('#go');await shot('map');
       await click('#map .close');
-      await load();assert.equal(await read('#score'),'16000');
-      assert.equal(await read('#num'),'16');
+      await load();assert.equal(await read('#score'),'18000');
+      assert.equal(await read('#num'),'18');
       await click('#route');assert.ok(await p.isVisible('#passengers'));
       assert.ok(await p.isVisible('#mesa'));
       assert.ok(await p.isVisible('#heights'));
@@ -281,6 +313,18 @@ async function run() {
       await tick(96);await key('roll',false);
       assert.ok(await p.evaluate(()=>rider.done&&RX.points(rider)===1000));
       if(width===390 || width===1440){
+        for(const stage of [17,18]){
+          await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
+          await key('roll',true);
+          if(stage===17){await until(665);await jump();}
+          await waitRider('checkpoint');await key('roll',false);await load();
+          assert.ok(await p.evaluate(()=>rider.checkpoint && rider.x===RX.tracks[rider.index].checkpoint[0] && rider.chain===0));
+          await key('roll',true);
+          if(stage===17)await summitRoute(true);else await snowRoute();
+          await waitRider('done');if(stage===17)await key('roll',false);
+          assert.equal(await p.evaluate(()=>RX.points(rider)),850);
+          assert.equal(await read('#score'),'18000');
+        }
         for(const [stage,first,replay] of [[15,495,trestleRoute],[16,615,handcarRoute]]){
           await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
           await key('roll',true);await until(first);await jump();
@@ -292,7 +336,7 @@ async function run() {
           await key('roll',true);await replay(true);
           await waitRider('done');await key('roll',false);
           assert.equal(await p.evaluate(()=>RX.points(rider)),850);
-          assert.equal(await read('#score'),'16000');
+          assert.equal(await read('#score'),'18000');
         }
         for(const stage of [13,14]){
           await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
@@ -308,7 +352,7 @@ async function run() {
           if(stage===13)await hookRoute(2);
           await waitRider('done');await key('roll',false);
           assert.equal(await p.evaluate(()=>RX.points(rider)),850);
-          assert.equal(await read('#score'),'16000');
+          assert.equal(await read('#score'),'18000');
         }
         for(const stage of [11,12]){
           await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
@@ -324,7 +368,7 @@ async function run() {
           await key('roll',false);await load();
           assert.ok(await p.evaluate(x=>rider.checkpoint && rider.x===x && rider.chain===0,save));
           await heightsStage(stage,true);
-          assert.equal(await read('#score'),'16000');
+          assert.equal(await read('#score'),'18000');
         }
         for(const [stage,mark,save] of [[9,625,1150],[10,925,1175]]){
           await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
@@ -335,7 +379,7 @@ async function run() {
           if(stage===9){await until(1190);await jump();}
           await until(stage===9?1750:1765);await jump();await tick(85);await key('roll',false);
           assert.equal(await p.evaluate(()=>RX.points(rider)),850);
-          assert.equal(await read('#score'),'16000');
+          assert.equal(await read('#score'),'18000');
         }
         await click('#route');await click('#routes button:nth-of-type(5)');await tick(3);
         await key('roll',true);await until(690);await jump();
@@ -345,7 +389,7 @@ async function run() {
         assert.equal(await p.evaluate(()=>RX.tracks[4].platforms[rider.ground].kind),'honeyroof');
         await jump();await tick(85);await key('roll',false);
         assert.ok(await p.evaluate(()=>rider.done && rider.toy));
-        assert.equal(await read('#score'),'16000');
+        assert.equal(await read('#score'),'18000');
         for(const [stage,steps,save,score] of [[7,[455,1090],1760,600],[8,[495,1050],1470,850]]){
           await click('#route');await click('#routes button:nth-of-type('+stage+')');await tick(3);
           await key('roll',true);
@@ -356,7 +400,7 @@ async function run() {
           if(stage===8){await until(1760);await jump();}
           await tick(120);await key('roll',false);
           assert.equal(await p.evaluate(()=>RX.points(rider)),score);
-          assert.equal(await read('#score'),'16000');
+          assert.equal(await read('#score'),'18000');
         }
         await click('#route');await click('#routes button:nth-of-type(6)');await tick(3);
         await key('roll',true);await until(790);await shot('low');await jump();
@@ -366,7 +410,7 @@ async function run() {
         await key('roll',true);await until(1910);await jump();await until(2650);await jump();
         await tick(66);await key('roll',false);
         assert.ok(await p.evaluate(()=>rider.done && RX.points(rider)===600));
-        assert.equal(await read('#score'),'16000');
+        assert.equal(await read('#score'),'18000');
       }
       await click('#route');await click('#routes button:nth-of-type(2)');await tick(3);
       assert.equal(await read('#num'),'02');
@@ -384,8 +428,8 @@ async function run() {
         await click('#rank');await p.fill('#name','Pip');await click('#submit button');
         await p.getByText(/Score posted/).waitFor();
         assert.deepEqual(calls.map(c=>c[0]),['GET','GET','POST']);
-        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'16000'}],
-          ['POST','/api/leaderboard/submit',{gameId:id,score:16000,name:'Pip'}]]);
+        assert.deepEqual(calls.slice(1),[['GET','/api/leaderboard/rank',{gameId:id,score:'18000'}],
+          ['POST','/api/leaderboard/submit',{gameId:id,score:18000,name:'Pip'}]]);
         await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('disabled');}}));
         await load(pathToFileURL(path.join(root,id,'index.html')).href);
         assert.match(await read('#stored'),/without saves/);
@@ -481,7 +525,18 @@ async function run() {
         await page.keyboard.up('Shift');
         assert.equal(await page.locator('#score').textContent(),String(stage*1000));
       }
-      console.log('Live-clock tour passed with 16,000 through Highwire Pass');
+      await page.tap('#go');await page.keyboard.down('Shift');
+      await cue('Jump now! Cross the snow gap');await page.keyboard.press('Space');
+      await cue('Jump now! Board at the low bend');await page.keyboard.press('Space');
+      await page.waitForSelector('#overlay:not([hidden])',{timeout:6000});await page.keyboard.up('Shift');
+      assert.equal(await page.locator('#score').textContent(),'17000');
+      await page.tap('#go');await page.keyboard.down('Shift');
+      await cue('Jump now! Catch the loose roof');await page.keyboard.press('Space');
+      await cue('Hold RIGHT');await page.keyboard.up('Shift');await page.keyboard.down('ArrowRight');
+      await cue('Jump now! Clear the fork');await page.keyboard.press('Space');await page.keyboard.up('ArrowRight');
+      await page.waitForSelector('#overlay:not([hidden])',{timeout:6000});await page.keyboard.up('Shift');
+      assert.equal(await page.locator('#score').textContent(),'18000');
+      console.log('Live-clock tour passed with 18,000 through the snow chute');
     }
   } finally {await browser.close();}
 }

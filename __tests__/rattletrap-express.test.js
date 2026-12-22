@@ -624,13 +624,78 @@ test('losing the handcar race preserves the checkpoint and waits for another att
 
 test('an old fourteen-stage journal retains all rescues and adds both Highwire finishes',()=>{
   const book=R.journal({index:13,cards:Array(14).fill({best:1000})});
-  expect(book.cards.slice(14).map(c=>c.best)).toEqual([0,0]);
+  expect(book.cards.slice(14,16).map(c=>c.best)).toEqual([0,0]);
   book.index=14;
   R.file(book,play(14,green(495,1755)).s);
   book.index=15;
   R.file(book,play(15,green(615,1635,2470)).s);
   const latest=R.journal(JSON.parse(JSON.stringify(book)));
   expect(latest.index).toBe(15);
-  expect(latest.cards.every(c=>c.toy && c.chain)).toBe(true);
+  expect(latest.cards.slice(0,16).every(c=>c.toy && c.chain)).toBe(true);
   expect(R.total(latest)).toBe(16000);
+});
+
+
+test('Redline low bend has a full mastery route across each marked takeoff and a safe retry',()=>{
+  for(const first of [620,665,715])for(const last of [1690,1735,1785]){
+    const run=play(16,green(first,last));
+    expect(run.events.filter(kind=>kind==='jump'||kind==='save')).toEqual(['jump','save','jump']);
+    expect(run.s.falls).toBe(0);
+    expect(R.points(run.s)).toBe(1000);
+  }
+  for(const last of [1690,1735,1785])expect(R.points(play(16,green(last),true).s)).toBe(850);
+});
+
+function snowRoute(board=665,exit=1700,steer='right'){
+  return s=>({roll:true,[steer]:s.ground===1,
+    jump:(s.ground===0 && s.x>=board) || (s.ground===1 && s.sledX>=exit)});
+}
+
+test('the detached roof waits for boarding and carries Pip through the steered chute',()=>{
+  const track=R.tracks[17], idle=R.start(17);
+  for(let i=0;i<240;i++)R.step(idle,{});
+  expect(idle.sledX).toBe(track.platforms[1].x);
+  expect(idle.sledY).toBe(track.platforms[1].y);
+  expect(idle.sledActive).toBe(false);
+  const run=play(17,snowRoute());
+  expect(run.events.filter(kind=>['crate','save','sledcatch','sledfork','jump','toy','finish'].includes(kind)))
+    .toEqual(['crate','save','jump','sledcatch','sledfork','jump','toy','finish']);
+  expect(run.s.falls).toBe(0);
+  expect(R.points(run.s)).toBe(1000);
+  expect(R.points(play(17,snowRoute(),true).s)).toBe(850);
+});
+
+test('touch can release Roll while steering and leap with Jump alone',()=>{
+  const input=s=>s.ground===0 ? {roll:true,jump:s.x>=665} : s.ground===1 ?
+    {right:!s.sledFork,jump:s.sledFork && s.sledX>=1700} : {roll:!s.sledActive};
+  expect(R.points(play(17,input).s)).toBe(1000);
+  expect(R.points(play(17,input,true).s)).toBe(850);
+});
+
+test('a wrong snow fork or premature jump returns to the saved approach',()=>{
+  for(const input of [snowRoute(665,1700,'left'),snowRoute(665,1390)]){
+    const s=R.start(17),events=[];
+    for(let i=0;i<900&&!s.falls&&!s.done;i++){
+      R.step(s,input(s));events.push(...s.events.map(e=>e.kind));
+    }
+    expect(events).toContain('sledMiss');
+    expect(s.done).toBe(false);
+    expect(s.checkpoint).toBe(true);
+    expect(s.x).toBe(R.tracks[17].checkpoint[0]);
+    expect(s.sledActive).toBe(false);
+    expect(s.sledFork).toBe(false);
+    for(let i=0;i<900&&!s.done;i++)R.step(s,snowRoute()(s));
+    expect(R.points(s)).toBe(850);
+  }
+});
+
+test('a sixteen-stage journal preserves old reunions and files the two snow stages separately',()=>{
+  const book=R.journal({index:15,cards:Array(16).fill({best:1000})});
+  expect(book.cards.slice(16,18).map(c=>c.best)).toEqual([0,0]);
+  book.index=16;R.file(book,play(16,green(665,1735)).s);
+  book.index=17;R.file(book,play(17,snowRoute()).s);
+  const restored=R.journal(JSON.parse(JSON.stringify(book)));
+  expect(restored.cards.slice(0,18).every(c=>c.toy && c.chain)).toBe(true);
+  expect(restored.index).toBe(17);
+  expect(R.total(restored)).toBe(18000);
 });

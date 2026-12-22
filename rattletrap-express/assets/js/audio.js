@@ -19,7 +19,7 @@
   };
   R.note=function(event){
     const kind=event.kind;
-    if(['wall','crate','drum','floor','spring','kick','tip','catch','skylight','honey','waxdrum','beetle','waxplug','hook','gustgate','windplate'].includes(kind)){
+    if(['wall','crate','drum','floor','spring','kick','tip','catch','skylight','honey','waxdrum','beetle','waxplug','hook','gustgate','windplate','sledcatch','sledfork'].includes(kind)){
       const n=[220,330,440,660][event.chain];
       if(kind==='tip'||kind==='catch'){
         tone(124,58,.21,.4,'triangle');
@@ -35,6 +35,10 @@
         tone(930,624,.15,.23,'sine',.025);
       }else if(kind==='gustgate')tone(554,160,.24,.35,'sine');
       else if(kind==='windplate')tone(420,835,.21,.32,'triangle');
+      else if(kind==='sledcatch'){
+        tone(180,72,.22,.36,'triangle');
+        tone(720,390,.32,.15,'sine',.06);
+      }else if(kind==='sledfork')tone(480,880,.24,.38,'triangle');
       else if(kind==='waxplug'){
         tone(290,120,.16,.42,'triangle');
         tone(540,210,.11,.22,'square',.033);
@@ -55,7 +59,7 @@
     }else if(kind==='points'){
       tone(235,98,.13,.40,'square');
       tone(587,880,.34,.29,'triangle',.05);
-    }else if(kind==='raceLost')tone(294,110,.30,.35,'triangle');
+    }else if(kind==='raceLost'||kind==='sledMiss')tone(294,110,.30,.35,'triangle');
     else if(kind==='caught')tone(118,28,.44,.38,'sawtooth');
     else if(kind==='stick')tone(340,125,.13,.32);
     else if(kind==='fall')tone(290,82,.36,.32);

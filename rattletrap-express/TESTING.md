@@ -35,3 +35,10 @@ In 15 hold Roll and jump from both green strips. Check the first two drums feed 
 In 16 jump from each green strip while holding Roll. The first jump crosses between decks and the second leads to the high track. Roll through the crate to switch the points before the handcar arrives, then jump for Buttonhook. Stop after saving the middle deck to let the handcar win. Verify the retry starts there with a stopped rival and the points unset. Switch the points on the retry and confirm the rival can reach its gate without reversing the result.
 
 The six-size tour now reaches 16,000. At 390 and 1440 reload both checkpoints and clear each for 850 without replacing the saved 1,000s. After 16 verify the Highwire reunion and all three earlier portraits in the map. Inspect the trestle takeoff and bounces, the handcar on its own track, the high route, and the points before and after the switch. Submit only to the loopback test server.
+
+
+In 17 follow the snowy rail above the train shadow. Hold Roll and jump from both green strips. The second deck should save, the third crate earns the chain, and the low bend leads to Frosty and the moving train. Both marked takeoff strips allow late jumps, and the checkpoint route earns 850 without changing an existing best.
+
+In 18 jump from green to the detached roof, which waits for a rider. Release Roll on landing, hold Right long enough to select the green upper chute, then release it once the fork is set. Tap Jump at the green strip toward Flurry and the train. Repeat with Roll held and with Roll released. Steering left or neutral through the fork, jumping before it locks, or failing to jump in time should restore the crate checkpoint with the roof waiting at its original position. The full route earns 1,000 and the checkpoint route can earn 850. Test both with keys and touch, including a reload of a sixteen-stage journal and all four earlier reunion portraits.
+
+The six-size tour now reaches 18,000. Inspect the shadow, bend, boarding, roof, fork and exit frames, and confirm loopback-only rank and submit. Stages 19 and 20 and the station ending are still under development.

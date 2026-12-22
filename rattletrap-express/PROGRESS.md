@@ -229,3 +229,17 @@ Next build the Redline Summit approach and detached snow-chute roof. Four stages
 ### December 21 Pacific · Redline Summit intent
 
 Build 17 around the sprint beside the train and its low boarding bend, then 18 around steering the detached roof through the snow chute and jumping clear at the fork. Verify checkpoints, older journals and the phone-size route cues before updating the dev preview. Keep FIRST PLAYABLE until the final boiler-car and engine-braking stages and ending are complete.
+
+
+### Redline Summit · 18/20 playable
+
+Chase the Shadow runs beside the train's shadow across two snowy railway decks. The gap between them teaches the first cold-weather takeoff, the second deck saves the attempt, and the only low boarding bend leads through Frosty to the caboose. Snow-coated rails, a distant locomotive and a low-bend sign show the route.
+
+Snow-Chute Roof starts with the approach and a saved crate. Jump to the detached roof, then steer it into the upper green chute with Right. The roof carries Pip, so Roll can be released while steering. Once the fork locks, release Right and jump from green toward Flurry and the train. A wrong turn, early leap or missed exit returns to the saved approach. The fork has separate contact and success feedback.
+
+The fixed-step track checks covered 1,815 fresh and 165 checkpoint low-bend routes across moving train phases, and the roof logic lane exercised 10,080 full and checkpoint routes across boarding, a range of steer-start and exit timings, with and without Roll on the roof. The marked routes earned 1,000 and checkpoint runs 850. The focused suite includes wrong-turn, premature-jump, released-Roll, and older-journal checks. The last two stages and station ending remain. FIRST PLAYABLE stays visible.
+
+
+### Summit comparisons
+
+The independent still-frame reviewer compared eleven randomized pairs against Donkey Kong Country: Tropical Freeze using [Forest Folly](https://www.mariowiki.com/File:BigSnowflakes.jpg), [Blurry Flurry](https://www.mariowiki.com/File:Blurry_Flurry_DKCTF_7.jpg) and [Sawmill Thrill](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg). Rattletrap's green exit, toy and goal read clearly at phone sizes. Tropical Freeze led on material lighting, environmental depth, joinery and impact grounding. Recognizable styles limited blinding. Applied the review to the new levels: strengthened the locomotive shadow, connected the low-bend train wheels to rails, tinted the safe chute mint, raised the gated red lower branch into view, and added snow contact spray. Final capture review follows.

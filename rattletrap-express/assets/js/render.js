@@ -347,6 +347,35 @@
         path([-3,-7,0,-5,4,-7],'',ink,1.5);
         return;
       }
+      if(name==='Frosty'){
+        for(const d of [-1,1])path([d*10,7,d*24,-2,d*30,-12],'','#9b6649',6);
+        oval(0,13,19,17,'#d1edf5',ink,3);
+        oval(0,-8,16,15,'#edfaff',ink,3);
+        a.box(-11,-30,22,13,'#36608c',2,ink,3);
+        a.box(-19,-20,38,5,'#25476f',2,ink,2);
+        for(const d of [-1,1])oval(d*6,-11,2.3,3,ink);
+        path([0,-5,14,-2,0,1],'#f59c36',ink,1.7);
+        a.box(-13,2,26,7,'#d94858',2,ink,2);
+        path([5,7,13,22,21,19,14,5],'#e84c55',ink,2);
+        oval(-2,18,3,3,'#456082');
+        return;
+      }
+      if(name==='Flurry'){
+        for(const d of [-1,1]){
+          oval(d*18,4,8,17,'#375279',ink,3);
+          oval(d*10,23,10,5,'#f4af54',ink,2);
+        }
+        oval(0,4,20,24,'#314d73',ink,3);
+        oval(0,8,13,16,'#e8f5ed');
+        oval(0,-13,16,12,'#405e8a',ink,3);
+        for(const d of [-1,1]){
+          oval(d*7,-13,5,6,'#f3faf9');oval(d*6,-13,2.3,3,ink);
+        }
+        path([-6,-6,0,1,6,-6],'#ffb84d',ink,2);
+        a.box(-15,-2,30,6,'#65d5cd',2,ink,2);
+        path([-13,3,-19,15,-10,20,-6,4],'#65d5cd',ink,2);
+        return;
+      }
       const chick=name==='Peep', scout=name==='Scout';
       const fur=chick?'#ffcd35':scout?'#91a6b4':name==='Teddy'?'#ee9137':'#f2ce94';
       if(chick)path([-6,-17,-11,-28,0,-24,8,-31,6,-17],fur,ink);
@@ -489,6 +518,13 @@
       if(['stick','honey','waxdrum','waxplug'].includes(e.kind)){
         particles.push({honey:e.kind==='waxplug'?'waxdrum':e.kind,x:e.x,y:e.y,life:.28});
         if(e.kind==='waxdrum')rebound=.32;
+        return;
+      }
+      if(['sledcatch','sledfork'].includes(e.kind)){
+        particles.push({passGlint:true,x:e.x,y:e.y,sign:-1,life:.24});
+        for(let i=0;i<12;i++)particles.push({x:e.x+20-i*6,y:e.y-4,
+          vx:110-i*26,vy:-65-i%4*31,life:.22+i%3*.08,color:i%2?'#d5f6ff':'#fffefa',angle:i});
+        if(e.kind==='sledcatch')rebound=.2;
         return;
       }
       if(['hook','windland','windplate','gustgate'].includes(e.kind)){

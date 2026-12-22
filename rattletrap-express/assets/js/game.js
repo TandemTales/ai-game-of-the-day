@@ -178,6 +178,25 @@
       if(strip)return s.ground===0?'Roll to race · Jump at green →':'Jump to the high track →';
       return s.x<t.strips[1][0]?'Land on the next deck →':'Land on the high track →';
     }
+    if(s.index===16){
+      const t=R.tracks[s.index];
+      if(s.ground===0 || s.ground===1){
+        const green=t.strips[s.ground][0];
+        if(s.x>=green)return s.ground===0?'Jump now! Cross the snow gap':'Jump now! Board at the low bend';
+        return s.ground===0?'Hold Roll · Follow the train’s shadow →':'Roll to green at the low bend →';
+      }
+      return s.x<t.strips[1][0]?'Land on the snowy track →':'Land on the train →';
+    }
+    if(s.index===17){
+      const t=R.tracks[s.index], sled=t.sled;
+      if(s.ground===0)return s.x>=t.strips[0][0]?'Jump now! Catch the loose roof':'Hold Roll · Jump at green to the roof';
+      if(s.ground===sled.on){
+        if(s.sledFork && s.sledX>=sled.jumpX)return 'Jump now! Clear the fork →';
+        if(s.sledSteer<.5)return 'Hold RIGHT to steer into the green chute →';
+        return s.sledFork?'Ride to the green exit →':'Keep right · Follow the green chute →';
+      }
+      return s.sledFork?'Land on the train →':'Land on the loose roof →';
+    }
     if(s.ground===4){
       const distance=s.x-R.left(R.tracks[1].platforms[4],s.time)-280;
       if(!s.rolling && Math.abs(s.vx)<45)return distance>0?'Walk left to the mail sack ←':'Walk right to the mail sack →';
@@ -228,14 +247,15 @@
     const next=s.index+1<R.tracks.length;
     label('stamp',paused?R.tracks[s.index].region:R.points(s)+' points · Best '+book.cards[s.index].best);
     const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!','Outran the wheel!','Ramp raised!','Out of the quarry!','Above the thorns!','Through the wax!','Aboard the hanging carriage!','Out of the hive!',
-      'Across the freight hooks!','Through the wind tunnel!','Over the trestle!','Points switched!'];
+      'Across the freight hooks!','Through the wind tunnel!','Over the trestle!','Points switched!','Aboard at the low bend!','Across the snow chute!'];
     const hints=['Jump the baggage cars next.','Next up, dive through the hay.','Climb the drums next.',
       rescues()+'/4 toys home. Wall kick unlocked!', 'Race the ore wheel next.', 'Tip the skips next.',
       'Catch the ore bucket next.',rescues(4)+'/4 Mesa toys home. Sticky rebound unlocked!',
       'Skim the wax drums next.', 'Bounce up the beetles next.', 'Break the wax plugs next.',
       rescues(8)+'/4 Heights toys home. Highwire Pass ahead.',
       'Dive under the gust next.', 'Cross the collapsing trestle next.',
-      'Race the handcar to the points next.', rescues(12)+'/4 Highwire toys home. Redline Summit is in development.'];
+      'Race the handcar to the points next.', rescues(12)+'/4 Highwire toys home. Redline Summit ahead.',
+      'Steer the loose roof next.', 'The boiler car and engine are ahead.'];
     if(!paused && s.index%4===3)portrait('reunion',s.index-3);
     else $('reunion').hidden=true;
     label('result',paused?'Taking a breather':titles[s.index]);
@@ -252,13 +272,15 @@
   }
   function event(e){
     R.note(e);
-    if(['wall','crate','drum','floor','spring','toy','land','finish','kick','tip','catch','skylight','stick','honey','waxdrum','beetle','waxplug','hook','gustgate','windland','windplate'].includes(e.kind) || (s.index===6 && e.kind==='launch'))render.burst(e);
+    if(['wall','crate','drum','floor','spring','toy','land','finish','kick','tip','catch','skylight','stick','honey','waxdrum','beetle','waxplug','hook','gustgate','windland','windplate','sledcatch','sledfork'].includes(e.kind) || (s.index===6 && e.kind==='launch'))render.burst(e);
     if(e.kind==='toy')message(R.tracks[s.index].toy+' found!');
     if(e.kind==='save'){book.checkpoint=true;save();}
     if(e.kind==='caught'){render.clear();message('Caught! Hold Roll to race again');}
     if(e.kind==='raceLost'){render.clear();message('Handcar won · Try the high track');}
     if(e.kind==='missedPoints'){render.clear();message('Reach the points on the high track first');}
     if(e.kind==='points')message('Points switched!');
+    if(e.kind==='sledMiss'){render.clear();message('Retry · Steer RIGHT, jump at green');}
+    if(e.kind==='sledfork')message('Green chute!');
     if(e.kind==='hivemiss'){render.clear();message('Ride the released hive before jumping');}
     if(e.kind==='fall'){render.clear();message(s.checkpoint?'Checkpoint · Try again!':s.index===13?'Try again · Dive below the gust':s.index>=6?'Try again · Jump at green':'Jump at the edge!');}
     if(e.kind==='finish'){R.file(book,s);save();resetKeys();overlay();}

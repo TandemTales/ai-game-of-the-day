@@ -23,7 +23,7 @@
   R.start = function (index=0, checkpoint=false, kickUnlocked=false, honeyUnlocked=false) {
     const track = R.tracks[index];
     const [x,y,ground] = checkpoint ? track.checkpoint : [track.start,R.surface(track.platforms[0],track.start),0];
-    const {race}=track;
+    const {race,sled}=track, roof=sled&&track.platforms[sled.on];
     return { index, x,y,ground,checkpoint,time:0,vx:0,vy:0,angle:0,face:1,
       rolling:false,dive:false,jumpHeld:false,rollHeld:false,buffer:0,grace:0,
       kickUnlocked:kickUnlocked||index>=4,braced:false,kicking:false,
@@ -33,6 +33,8 @@
       crumbleAt:track.platforms.some(p=>p.crumble) ? track.platforms.map(()=>null) : [],
       rivalX:race ? (checkpoint ? Math.max(race.start,x-160) : race.start) : null,
       raceStarted:false,pointsWon:false,
+      sledX:roof?.x??null,sledY:roof?.y??null,
+      sledSteer:0,sledActive:false,sledFork:false,sledFlight:false,
       wheelX:track.wheel?x-160:null,wheelSpeed:0,
       hits:track.impacts.map(item=>checkpoint && R.propX(track,item,0)<x),
       chain:0,toy:false,done:false,events:[],falls:0 };
@@ -50,6 +52,12 @@
     book.checkpoint = false;
   };
   function emit(s,kind,x=s.x,y=s.y) { s.events.push({kind,x,y,chain:s.chain}); }
+  function retry(s,kind) {
+    const fresh=R.start(s.index,s.checkpoint,s.kickUnlocked,s.honeyUnlocked);
+    fresh.falls=s.falls+1;
+    Object.assign(s,fresh);
+    emit(s,kind);
+  }
   function hit(s,i,item,x,y) {
     if (s.hits[i]) return;
     s.hits[i]=true;
@@ -82,7 +90,7 @@
     s.events.length=0;
     if (s.done) return;
     const t = R.tracks[s.index], plats=t.platforms, prevTime=s.time;
-    const {wind,inversion,race}=t;
+    const {wind,inversion,race,sled}=t;
     const panel=t.impacts.findIndex(item=>item.kind==='floor');
     const overPanel=()=>Math.abs(s.x-R.propX(t,t.impacts[panel],s.time))<=t.impacts[panel].w/2;
     const direction = (keys.right?1:0)-(keys.left?1:0);
@@ -100,6 +108,23 @@
       }
     });
     const oldGround=plats[s.ground], x0=s.x, y0=s.y;
+    const ridingSled=oldGround?.kind==='sled';
+    const previousSledX=s.sledX, previousSledY=s.sledY;
+    if(sled && s.sledActive){
+      const roof=plats[sled.on];
+      if(s.sledFork)s.sledSteer=move(s.sledSteer,1,dt*2.5);
+      else if(ridingSled && direction)s.sledSteer=move(s.sledSteer,direction,dt*2.5);
+      s.sledX+=sled.speed*dt;
+      const progress=clamp((s.sledX-roof.x)/(sled.endX-roof.x),0,1);
+      const runout=Math.max(0,s.sledX-sled.endX);
+      s.sledY=roof.y+progress*sled.drop-s.sledSteer*sled.steer+runout*runout/220;
+      if(!s.sledFork && s.sledX>=sled.forkX){
+        if(!ridingSled || s.sledSteer<.5){retry(s,'sledMiss');return;}
+        s.sledFork=true;
+        const i=t.impacts.findIndex(item=>item.kind==='sledfork');
+        hit(s,i,t.impacts[i],s.x+s.sledX-previousSledX,s.sledY);
+      }
+    }
     s.draggingWax=!!oldGround && !!t.wax?.some(([x,w,y])=>oldGround.y===y && x0>=x && x0<x+w);
     if(oldGround?.kind==='hivedrop' && s.hiveReleasedAt!==null && s.time-s.hiveReleasedAt>=.5)
       s.hiveRidden=true;
@@ -126,9 +151,9 @@
     }
     s.grace=oldGround ? .095 : Math.max(0,s.grace-dt);
     if (oldGround) {
-      s.x+=R.left(oldGround,s.time)-R.left(oldGround,prevTime);
+      s.x+=ridingSled?s.sledX-previousSledX:R.left(oldGround,s.time)-R.left(oldGround,prevTime);
       s.dive=false;
-    } else if (roll && !s.rollHeld && !s.grace && !s.kicking && !s.stickyFlight && !s.inverted) {
+    } else if (roll && !s.rollHeld && !s.grace && !s.kicking && !s.stickyFlight && !s.sledFlight && !s.inverted) {
       s.vy=880; s.dive=true; emit(s,'dive');
       s.gustDive=!!inGust;
     }
@@ -141,8 +166,12 @@
       kick(s,t);
       return;
     }
-    if (direction && !s.kicking) s.face=direction;
-    if (s.kicking) {
+    if (direction && !s.kicking && !ridingSled) s.face=direction;
+    if (ridingSled) {
+      // While steering, the roof carries Pip at its speed without relative drift.
+      s.vx=sled.speed;
+      s.y=s.sledY;
+    } else if (s.kicking) {
       // The bank has a fixed arc, independent of held run and roll inputs.
       s.vx=-240;
     } else if (s.rolling) {
@@ -155,6 +184,8 @@
     }
     // A safe lesson rebound carries Pip to the next deck even if Roll is released.
     if(s.stickyFlight)s.vx=Math.max(s.vx,420);
+    // Carry the sliding roof's launch momentum through the exit gap.
+    if(s.sledFlight){s.vx=Math.max(s.vx,460);s.face=1;}
     if(s.draggingWax){
       s.vx=clamp(s.vx,-135,135);
       if(s.chain<3)s.chain=0;
@@ -162,6 +193,10 @@
     const honeyShortcut=s.honeyUnlocked && oldGround && s.buffer && t.honeyFaces?.find(f=>
       f.optional && s.y===f.bottom && s.x>=f.x-f.before && s.x<=f.x+f.after);
     if (s.buffer && s.grace && !s.dive && !honeyShortcut) {
+      if(ridingSled){
+        if(!s.sledFork){retry(s,'sledMiss');return;}
+        s.vx=500; s.face=1; s.sledFlight=true;
+      }
       s.bucketJump=oldGround?.kind==='bucket';
       s.vy=-720; s.ground=-1; s.grace=s.buffer=0; emit(s,'jump');
     }
@@ -170,7 +205,8 @@
       s.vx=move(s.vx,direction<0 ? -165 : 165,2200*dt);
       s.vy=clamp((wind.bottom-44-s.y)*8,-140,140);
     }
-    s.x=clamp(s.x+s.vx*dt,35,t.end);
+    if(ridingSled && s.ground===sled.on && s.sledX>=sled.endX){retry(s,'sledMiss');return;}
+    if(!ridingSled || s.ground<0)s.x=clamp(s.x+s.vx*dt,35,t.end);
     if (inGust && !s.dive && s.x>=wind.right) {
       s.x=wind.right-1; s.vx=0;
     }
@@ -196,9 +232,9 @@
       return;
     }
     if (s.chain<3 && s.chain && Math.abs(s.vx)<60) s.chain=0;
-    if (s.rolling) s.angle+=s.vx*dt/25;
+    if (s.rolling && (!ridingSled || s.ground<0)) s.angle+=s.vx*dt/25;
     if (s.ground!==-1) {
-      const left=R.left(oldGround,s.time);
+      const left=R.left(oldGround,s.time,s);
       if (s.x<left || s.x>left+oldGround.w) {
         s.ground=-1;
         if (oldGround.launch && (oldGround.kind!=='ramp' || R.rampReady(s)) && s.x>left+oldGround.w && s.rolling) {
@@ -229,15 +265,16 @@
       let top=Infinity;
       plats.forEach((p,i)=>{
         if(p.crumble && R.trestleFallen(s,i))return;
+        if(p.kind==='sled' && s.sledX>=sled.endX)return;
         const movingTop=p.kind==='beetle'||p.kind==='hivedrop';
         if (s.vy<0 && !movingTop) return;
-        const left=R.left(p,s.time);
+        const left=R.left(p,s.time,s);
         if (s.x<left || s.x>left+p.w) return;
         if (p.kind==='loft' && s.hits[panel] && overPanel()) return;
         if (p.kind==='roof' && !s.kickUnlocked) return;
         if (p.kind==='honeyroof' && !s.honeyUnlocked) return;
         const sy=R.surface(p,s.x,s);
-        const previousTop=movingTop ? R.surface(p,s.x,s,prevTime) : sy;
+        const previousTop=p.kind==='sled'?previousSledY:movingTop?R.surface(p,s.x,s,prevTime):sy;
         if (y0<=previousTop+.1 && s.y>=sy && sy<top) {top=sy; s.ground=i;}
       });
       if (s.ground!==-1) {
@@ -245,12 +282,18 @@
         s.y=top;
         if(p.crumble && s.crumbleAt[s.ground]===null)s.crumbleAt[s.ground]=s.time+p.crumble;
         s.bucketJump=false;
-        s.stickyFlight=false;
+        s.stickyFlight=s.sledFlight=false;
         if(p.kind==='skip' && (s.x<p.x+p.w/2)===(p.tilt<0)){
           hit(s,p.mark,t.impacts[p.mark],s.x,top);
         }
         if(p.kind==='bucket'){
           const i=t.impacts.findIndex(item=>item.kind==='catch');
+          hit(s,i,t.impacts[i],s.x,top);
+        }
+        if(p.kind==='sled' && !s.sledActive){
+          s.sledActive=true;
+          s.vx=sled.speed; s.face=1;
+          const i=t.impacts.findIndex(item=>item.kind==='sledcatch');
           hit(s,i,t.impacts[i],s.x,top);
         }
         if(p.kind==='hook' && s.rolling){
@@ -277,7 +320,7 @@
       }
     }
     t.impacts.forEach((item,i)=>{
-      if (['spring','kick','tip','catch','honey','beetle','hook'].includes(item.kind)) return;
+      if (['spring','kick','tip','catch','honey','beetle','hook','sledcatch','sledfork'].includes(item.kind)) return;
       if (item.kind==='gustgate') {
         if (s.dive && y0<wind.bottom && s.y>=wind.bottom &&
             (s.gustDive || (s.x>=wind.left && s.x<wind.right))) {
@@ -365,13 +408,10 @@
       raceLost=s.raceStarted && !s.pointsWon && s.rivalX===race.points;
       missedPoints=!s.pointsWon && s.ground===plats.length-1;
     }
-    if (s.y>590 || caught || pricked || missedHive || raceLost || missedPoints) {
-      const fresh=R.start(s.index,s.checkpoint,s.kickUnlocked,s.honeyUnlocked);
-      fresh.falls=s.falls+1;
-      Object.assign(s,fresh);
-      if(raceLost)emit(s,'raceLost');
-      else if(missedPoints)emit(s,'missedPoints');
-      else emit(s,caught?'caught':missedHive?'hivemiss':'fall');
+    const missedSled=sled && s.ground===plats.length-1 && !s.sledFork;
+    if (s.y>590 || caught || pricked || missedHive || raceLost || missedPoints || missedSled) {
+      retry(s,raceLost?'raceLost':missedPoints?'missedPoints':missedSled||s.sledActive?'sledMiss':
+        caught?'caught':missedHive?'hivemiss':'fall');
       return;
     }
     if (open && s.ground===plats.length-1) {

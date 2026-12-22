@@ -264,11 +264,44 @@
         {kind:'crate',on:1,offset:300,h:58},
         {kind:'crate',on:2,offset:175,h:62}
       ]
+    },
+    {
+      name:'Chase the shadow', region:'Redline Summit', toy:'Frosty',
+      start:110, end:2550, pickup:[1925,216], checkpoint:[1120,405,1],
+      shadowRun:{start:0,end:2040,lead:300,y:540,bendStart:1630,bendEnd:2040},
+      strips:[[620,418,100],[1690,405,100]],
+      platforms:[
+        {kind:'rail',x:-80,w:850,y:418},
+        {kind:'rail',x:950,w:860,y:405},
+        {kind:'train',x:2050,w:535,y:350,swing:22,rate:1.8}
+      ],
+      impacts:[
+        {kind:'crate',on:0,offset:370,h:56},
+        {kind:'crate',on:1,offset:270,h:56},
+        {kind:'crate',on:1,offset:520,h:60}
+      ]
+    },
+    {
+      name:'Snow-chute roof', region:'Redline Summit', toy:'Flurry',
+      start:110, end:2650, pickup:[2115,290], checkpoint:[420,420,0],
+      sled:{on:1,forkX:1510,jumpX:1700,endX:1820,speed:300,drop:120,steer:50},
+      strips:[[620,420,100]],
+      platforms:[
+        {kind:'rail',x:-80,w:850,y:420},
+        {kind:'sled',x:940,w:355,y:390},
+        {kind:'train',x:2160,w:535,y:455,swing:22,rate:1.8}
+      ],
+      impacts:[
+        {kind:'crate',on:0,offset:380,h:58},
+        {kind:'sledcatch',on:1,offset:100},
+        {kind:'sledfork',on:1,offset:220}
+      ]
     }
   ];
-  R.left = (p, time) => p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);
+  R.left = (p, time, s) => p.kind==='sled' && s?.sledX!=null ? s.sledX : p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);
   R.rampReady = s => s.hits[0] && s.hits[1];
   R.surface = function (p, x, s, time=s?.time??0) {
+    if (p.kind==='sled' && s?.sledY!=null) return s.sledY;
     if (p.kind==='skip') return p.y+(x-p.x-p.w/2)*p.tilt*s.tips[p.mark];
     if (p.kind==='ramp' && !R.rampReady(s)) return p.y;
     if (p.kind==='beetle') return p.y+p.lift*Math.sin(time*p.rate+(p.phase||0));
@@ -283,5 +316,5 @@
     }
     return p.points[p.points.length-1][1];
   };
-  R.propX = (t, item, time) => R.left(t.platforms[item.on],time) + item.offset;
+  R.propX = (t, item, time, s) => R.left(t.platforms[item.on],time,s) + item.offset;
 })(window.RX = {});

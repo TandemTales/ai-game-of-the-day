@@ -24,6 +24,10 @@
     const track = R.tracks[index];
     const [x,y,ground] = checkpoint ? track.checkpoint : [track.start,R.surface(track.platforms[0],track.start),0];
     const {race,sled}=track, roof=sled&&track.platforms[sled.on];
+    const savedMarks=track.checkpoint[3];
+    const hits=track.impacts.map((item,i)=>checkpoint &&
+      (savedMarks===undefined ? R.propX(track,item,0)<x : i<savedMarks));
+    const brakes=track.impacts.filter(item=>item.kind==='pedal').length;
     return { index, x,y,ground,checkpoint,time:0,vx:0,vy:0,angle:0,face:1,
       rolling:false,dive:false,jumpHeld:false,rollHeld:false,buffer:0,grace:0,
       kickUnlocked:kickUnlocked||index>=4,braced:false,kicking:false,
@@ -36,7 +40,8 @@
       sledX:roof?.x??null,sledY:roof?.y??null,
       sledSteer:0,sledActive:false,sledFork:false,sledFlight:false,
       wheelX:track.wheel?x-160:null,wheelSpeed:0,
-      hits:track.impacts.map(item=>checkpoint && R.propX(track,item,0)<x),
+      engineSpeed:brakes ? track.impacts.filter((item,i)=>item.kind==='pedal'&&!hits[i]).length/brakes : null,
+      engineTravel:0,hits,
       chain:0,toy:false,done:false,events:[],falls:0 };
   };
   R.trestleFallen = (s,i,time=s.time) => (s.crumbleAt[i]??Infinity)<=time;
@@ -58,10 +63,10 @@
     Object.assign(s,fresh);
     emit(s,kind);
   }
-  function hit(s,i,item,x,y) {
+  function hit(s,i,item,x,y,chainEligible=true) {
     if (s.hits[i]) return;
     s.hits[i]=true;
-    if (s.chain===i) s.chain++;
+    if (chainEligible && s.chain===i) s.chain++;
     emit(s,item.kind,x,y);
   }
   function rebound(s,p) {
@@ -96,6 +101,7 @@
     const direction = (keys.right?1:0)-(keys.left?1:0);
     const roll = !!keys.roll;
     s.time+=dt;
+    if(s.engineSpeed!==null)s.engineTravel+=s.engineSpeed*dt;
     const waitingDeck=plats[s.ground];
     // A starting deck holds until the rider acts. Later decks arm on landing.
     if(waitingDeck?.crumble && s.crumbleAt[s.ground]===null && (roll || direction || keys.jump))
@@ -231,7 +237,8 @@
       if(s.buffer)kick(s,t);
       return;
     }
-    if (s.chain<3 && s.chain && Math.abs(s.vx)<60) s.chain=0;
+    // At the engine a curled reversal sustains the sequence between brake pedals.
+    if (s.chain<3 && s.chain && Math.abs(s.vx)<60 && !(s.engineSpeed!==null && s.rolling)) s.chain=0;
     if (s.rolling && (!ridingSled || s.ground<0)) s.angle+=s.vx*dt/25;
     if (s.ground!==-1) {
       const left=R.left(oldGround,s.time,s);
@@ -266,7 +273,7 @@
       plats.forEach((p,i)=>{
         if(p.crumble && R.trestleFallen(s,i))return;
         if(p.kind==='sled' && s.sledX>=sled.endX)return;
-        const movingTop=p.kind==='beetle'||p.kind==='hivedrop';
+        const movingTop=p.kind==='beetle'||p.kind==='hivedrop'||p.kind==='vent';
         if (s.vy<0 && !movingTop) return;
         const left=R.left(p,s.time,s);
         if (s.x<left || s.x>left+p.w) return;
@@ -300,6 +307,16 @@
           const i=t.impacts.findIndex(item=>item.kind==='hook' && item.on===s.ground);
           if(i>=0)hit(s,i,t.impacts[i],s.x,top);
         }
+        // A brake only presses when Pip comes down onto its marked landing zone.
+        const pedal=t.impacts.findIndex(item=>item.kind==='pedal' && item.on===s.ground);
+        if(pedal>=0 && !s.hits[pedal] && s.hits.slice(0,pedal).every(Boolean)){
+          const mark=t.impacts[pedal], x=R.propX(t,mark,s.time,s);
+          if(mark.w===undefined || Math.abs(s.x-x)<=mark.w/2){
+            hit(s,pedal,mark,s.x,top,s.rolling);
+            s.engineSpeed=t.impacts.filter((item,i)=>item.kind==='pedal'&&!s.hits[i]).length /
+              t.impacts.filter(item=>item.kind==='pedal').length;
+          }
+        }
         if(s.kicking){
           s.kicking=false; s.face=1; s.vx=roll?390:0;
         }
@@ -307,11 +324,11 @@
           const i=t.impacts.findIndex(item=>item.on===s.ground);
           hit(s,i,t.impacts[i],s.x,top);
           rebound(s,p);
-        } else if (p.kind==='beetle' && s.rolling) {
-          const i=t.impacts.findIndex(item=>item.on===s.ground);
-          if(s.hits[i])emit(s,'beetle',s.x,top);
-          else hit(s,i,t.impacts[i],s.x,top);
-          s.vx=Math.max(s.vx,460); s.vy=-720; s.face=1;
+        } else if ((p.kind==='beetle'||p.kind==='vent') && s.rolling) {
+          const i=t.impacts.findIndex(item=>item.on===s.ground && item.kind===p.kind);
+          if(i>=0 && !s.hits[i])hit(s,i,t.impacts[i],s.x,top);
+          else emit(s,p.kind,s.x,top);
+          s.vx=Math.max(s.vx,p.kick??460); s.vy=-(p.boost??720); s.face=1;
           s.ground=-1; s.dive=false; s.grace=s.buffer=0;
         } else {
           if (s.vy>280 && !(p.kind==='loft' && s.dive && overPanel())) emit(s,'land',s.x,top);
@@ -320,7 +337,7 @@
       }
     }
     t.impacts.forEach((item,i)=>{
-      if (['spring','kick','tip','catch','honey','beetle','hook','sledcatch','sledfork'].includes(item.kind)) return;
+      if (['spring','kick','tip','catch','honey','beetle','hook','sledcatch','sledfork','vent','pedal'].includes(item.kind)) return;
       if (item.kind==='gustgate') {
         if (s.dive && y0<wind.bottom && s.y>=wind.bottom &&
             (s.gustDive || (s.x>=wind.left && s.x<wind.right))) {
@@ -382,7 +399,9 @@
       s.toy=true; emit(s,'toy');
     }
     const open=t.impacts.every((item,i)=>!['tip','skylight'].includes(item.kind)||s.hits[i]);
-    if (open && !s.checkpoint && s.ground===t.checkpoint[2] && s.x>=t.checkpoint[0] &&
+    const savedMarks=t.checkpoint[3];
+    const canSave=savedMarks===undefined || s.hits.slice(0,savedMarks).every(Boolean);
+    if (open && canSave && !s.checkpoint && s.ground===t.checkpoint[2] && s.x>=t.checkpoint[0] &&
       t.impacts.every((item,i)=>item.kind!=='waxplug'||s.hits[i]||R.propX(t,item,0)>=t.checkpoint[0])) {
       s.checkpoint=true; emit(s,'save');
     }
@@ -409,15 +428,18 @@
       missedPoints=!s.pointsWon && s.ground===plats.length-1;
     }
     const missedSled=sled && s.ground===plats.length-1 && !s.sledFork;
-    if (s.y>590 || caught || pricked || missedHive || raceLost || missedPoints || missedSled) {
-      retry(s,raceLost?'raceLost':missedPoints?'missedPoints':missedSled||s.sledActive?'sledMiss':
+    const missedBrakes=s.ground===plats.length-1 && s.engineSpeed>0;
+    const missedBoiler=s.ground===plats.length-1 && panel>=0 && !s.hits[panel] &&
+      t.platforms.some(p=>p.kind==='vent');
+    if (s.y>590 || caught || pricked || missedHive || raceLost || missedPoints || missedSled || missedBrakes || missedBoiler) {
+      retry(s,missedBrakes?'brakeMiss':missedBoiler?'boilerMiss':raceLost?'raceLost':missedPoints?'missedPoints':missedSled||s.sledActive?'sledMiss':
         caught?'caught':missedHive?'hivemiss':'fall');
       return;
     }
     if (open && s.ground===plats.length-1) {
       const roof=R.left(plats[s.ground],s.time);
       const goal=plats[s.ground];
-      if (goal.kind==='train' ||
+      if (goal.kind==='train' || goal.kind==='station' ||
           (goal.kind==='cart' && Math.abs(s.x-roof-goal.lever)<38) ||
           (goal.kind==='mail' && Math.abs(s.x-roof-280)<83 && Math.abs(s.vx)<45 && !s.rolling)) {
         s.done=true; emit(s,'finish');

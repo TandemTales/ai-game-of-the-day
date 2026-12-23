@@ -296,6 +296,40 @@
         {kind:'sledcatch',on:1,offset:100},
         {kind:'sledfork',on:1,offset:220}
       ]
+    },
+    {
+      name:'Boiler backdraft', region:'Redline Summit', toy:'Cinder',
+      start:110, end:2700, pickup:[2170,100], checkpoint:[1020,455,1,1],
+      strips:[[510,222,120],[1180,455,125]],
+      platforms:[
+        {kind:'loft',x:-80,w:1320,y:222},
+        {kind:'rail',x:580,w:760,y:455},
+        {kind:'vent',x:1430,w:300,y:365,lift:22,rate:1.6},
+        {kind:'vent',x:1840,w:300,y:275,lift:18,rate:1.9,phase:1},
+        {kind:'train',x:2240,w:510,y:230,swing:18,rate:1.7}
+      ],
+      impacts:[
+        {kind:'floor',on:0,offset:980,w:520},
+        {kind:'vent',on:2,offset:150},
+        {kind:'vent',on:3,offset:150}
+      ]
+    },
+    {
+      name:'Brake the engine', region:'Redline Summit', toy:'Conductor',
+      start:110, end:1940, pickup:[1450,153], checkpoint:[1030,365,1,1],
+      strips:[[620,490,120],[925,365,110],[665,260,115]],
+      platforms:[
+        {kind:'rail',x:-80,w:840,y:490},
+        {kind:'pedal',x:850,w:530,y:365,turn:-1},
+        {kind:'pedal',x:190,w:600,y:260,turn:1},
+        {kind:'pedal',x:930,w:430,y:145,turn:1},
+        {kind:'train',x:1510,w:480,y:275}
+      ],
+      impacts:[
+        {kind:'pedal',on:1,offset:250},
+        {kind:'pedal',on:2,offset:410},
+        {kind:'pedal',on:3,offset:215}
+      ]
     }
   ];
   R.left = (p, time, s) => p.kind==='sled' && s?.sledX!=null ? s.sledX : p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);
@@ -304,7 +338,7 @@
     if (p.kind==='sled' && s?.sledY!=null) return s.sledY;
     if (p.kind==='skip') return p.y+(x-p.x-p.w/2)*p.tilt*s.tips[p.mark];
     if (p.kind==='ramp' && !R.rampReady(s)) return p.y;
-    if (p.kind==='beetle') return p.y+p.lift*Math.sin(time*p.rate+(p.phase||0));
+    if (p.kind==='beetle'||p.kind==='vent') return p.y+p.lift*Math.sin(time*p.rate+(p.phase||0));
     if (p.kind==='hivedrop' && s?.hiveReleasedAt!=null) {
       const progress=Math.max(0,Math.min(1,(time-s.hiveReleasedAt)/p.dropTime));
       return p.y+p.drop*progress*progress*(3-2*progress);

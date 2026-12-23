@@ -88,11 +88,10 @@ main{width:100%;padding:0}
 #pad span{visibility:hidden}#pad button{min-width:9%;min-height:48px;pointer-events:auto;opacity:.88}
 #pad button[data-key=jump],#pad button[data-key=roll]{min-width:12%}
 #cue{position:absolute;bottom:0;left:23%;width:51%;height:62px;display:grid;place-items:center;padding:0 5px;color:var(--yellow);font-size:14px;background:var(--ink)}
-.stage strong:after{content:' · First playable';font-size:.72em;color:var(--yellow)}
 #pad span{display:none}
 #pad button[data-key=jump]{margin-left:auto}
 #pad button{font-size:14px;min-width:9%;padding:.2em}
-@media(max-width:680px){#cue{font-size:12px}.stage strong:after{display:none}}
+@media(max-width:680px){#cue{font-size:12px}}
 footer{margin:52px 2% 0}
 #overlay{z-index:1}.ticket{padding:.65em}
 }

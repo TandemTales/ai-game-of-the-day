@@ -256,3 +256,16 @@ Next build 19, the boiler car false floor and vent-driven climbing platforms, th
 ### December 22 Pacific · Summit finale intent
 
 Complete 19 around the boiler car's false floor and vent-driven climb, then 20 around three engine switchbacks and brake pedals. Add the final passenger reunion and station ending, keep replay and earlier journals working, and verify the full twenty-stage route before updating dev.
+
+
+### Redline Summit · 20/20 playable
+
+Boiler backdraft introduces a metal false floor over the lower boiler deck. The player jumps, releases Roll and dives through the hatch. The lower deck saves after the hatch opens. A second takeoff into two moving steam vents rewards curled contacts and sends Pip through Cinder to the engine car. The boiler route requires the opened hatch and both contacts. The toy can be missed while completing the route.
+
+Brake the engine alternates right, left and right across three ascending railway switchbacks. Landing on each brake in order removes a third of engine speed. The first brake checkpoints the run, with no free chain stamp. The visible brake plates change colour, speed lamps extinguish and the engine drive rods stop. All three landings are required before the station. Roll off the last deck for Conductor, or jump across the final toy for a finish without it. The station camper illustration disembarks the final four passengers according to their saved rescues and the ending reports the full tour home count. The map retains the five region portraits and all earlier replays.
+
+The first-playable labels are now replaced by the twenty-stage campaign description on dev. The release gate and quality bars remain outstanding.
+
+The original 809-test arcade baseline passed. The final course designer's fixed-step grid passed 12,192 cases, including independent 0–250 ms reaction delays, changing vent phases and both checkpoints. The physics reviewer passed 4,000 broad route cases and 4,000 independent finale delay cases, with fresh 1,000 and checkpoint 850. All 59 focused checks passed, including required contacts, optional toys, malformed and older journals, ordered brakes, engine slowdown, checkpoint markers and replay bests.
+
+The independent critic compared eight randomized still-frame pairs against Donkey Kong Country: Tropical Freeze using [Sawmill Thrill](https://www.mariowiki.com/File:Sawmill_Thrill2.jpg), [Forest Folly](https://www.mariowiki.com/File:BigSnowflakes.jpg) and [Blurry Flurry](https://www.mariowiki.com/File:Blurry_Flurry_DKCTF_7.jpg). Tropical Freeze led on all eight pairs for support detailing, material transitions, reflected lighting, grounded contact and environmental depth. Rattletrap's numbered brake targets, green takeoffs and reversal cues read on small screens. Recognizable styling limited blinding and stills do not evaluate sound or motion. The critic also inspected actual 320 and 390 browser captures and found the route and station ending card readable. Art follow-up strengthens the support, steam, plate signs and station grounding.

@@ -376,6 +376,24 @@
         path([-13,3,-19,15,-10,20,-6,4],'#65d5cd',ink,2);
         return;
       }
+      if(name==='Cinder'){
+        path([-12,8,-32,13,-25,-1,-29,-15,-13,-9], '#a7534a',ink,3);
+        oval(0,10,18,19,'#bd443a',ink,3);oval(1,14,11,12,'#ffb753',ink,2);
+        path([-14,-16,-22,-30,-4,-22,7,-25,19,-31,16,-13],'#ef9d4d',ink,3);
+        oval(0,-9,19,16,'#d75d42',ink,3);oval(12,-4,14,9,'#f3a35d',ink,2);
+        oval(-7,-12,2.5,4,ink);oval(7,-12,2.5,4,ink);
+        for(const d of [-1,1])oval(d*11,23,9,7,'#b94d3d',ink,2);
+        return;
+      }
+      if(name==='Conductor'){
+        for(const d of [-1,1]){oval(d*12,19,9,8,'#334c67',ink,2);oval(d*16,-12,8,8,'#c78a55',ink,3);}
+        box(-14,2,28,21,'#286a7c',5,ink,3);oval(0,-6,18,16,'#d7a76d',ink,3);
+        oval(0,0,10,7,'#f3d7a0',ink,2);oval(0,-2,3,2.5,ink);
+        oval(-7,-9,2.5,3,ink);oval(7,-9,2.5,3,ink);
+        path([-19,-18,-16,-31,16,-31,20,-18],'#2f5974',ink,3);box(-23,-20,46,6,'#ffcb63',2,ink,2);
+        oval(0,-26,4,4,'#ffe7ae',ink,1.5);path([-5,4,0,15,5,4],'#e25543',ink,2);
+        return;
+      }
       const chick=name==='Peep', scout=name==='Scout';
       const fur=chick?'#ffcd35':scout?'#91a6b4':name==='Teddy'?'#ee9137':'#f2ce94';
       if(chick)path([-6,-17,-11,-28,0,-24,8,-31,6,-17],fur,ink);
@@ -513,11 +531,79 @@
       }
       ctx.restore();
     }
+    function station(canvas,book,elapsed=3){
+      const ctx=canvas.getContext('2d'), art=R.art(ctx);
+      const {box,oval,path,text}=art;
+      const progress=reduced.matches?1:Math.min(1,elapsed/1.45);
+      const ease=progress*progress*(3-2*progress);
+      ctx.save();ctx.setTransform(canvas.width/640,0,0,canvas.height/230,0,0);ctx.lineJoin='round';
+      const sky=ctx.createLinearGradient(0,0,0,150);
+      sky.addColorStop(0,'#416b91');sky.addColorStop(1,'#f6d7a5');
+      box(0,0,640,230,sky);
+      oval(506,28,34,34,'#fff2c1');
+      path([0,95,0,72,105,6,190,73,276,22,360,81,461,8,640,86,640,111],'#819cb4');
+      path([63,30,105,6,143,40,112,29,101,42,90,26,78,42],'#edf5ee');
+      path([417,45,461,8,506,46,476,35,463,49,447,37,433,50],'#f3f7f0');
+      path([0,120,36,91,80,112,139,79,216,121,313,92,394,129,512,81,640,116,640,150],'#aac5c6');
+      box(18,76,235,97,'#b44a37',5,ink,4);
+      path([6,78,135,31,264,78],'#394d68',ink,4);
+      path([6,78,135,31,264,78,253,67,135,21,17,67],'#ffefd6',ink,2);
+      box(37,82,197,25,'#fff2cf',3,ink,3);text('SUMMIT STATION',136,95,16,ink,'');
+      box(43,119,48,45,'#eaba6e',4,ink,3);box(100,116,71,56,'#274e6a',3,ink,3);
+      box(178,119,48,45,'#eaba6e',4,ink,3);
+      path([67,119,67,163,43,141,91,141],'',ink,2);
+      path([202,119,202,163,178,141,226,141],'',ink,2);
+      for(const x of [296,365,485,553]){oval(x,174,21,21,'#3a4254',ink,4);oval(x,174,13,13,'#926a58',ink,2);}
+      box(253,98,233,68,'#287a80',6,ink,4);box(250,95,241,13,'#f6bb5d',3,ink,3);
+      for(const x of [269,315,361])box(x,117,36,31,'#ffdf92',5,ink,3);
+      box(405,111,59,56,'#263a4a',5,ink,4);box(413,159,44,8,'#bc8551',2,ink,2);
+      box(482,115,103,46,'#bd5134',6,ink,4);box(557,88,48,76,'#245e70',5,ink,4);
+      box(564,96,34,26,'#ffe4ac',4,ink,2);box(573,78,17,10,'#dca94e',2,ink,3);
+      box(498,94,15,23,'#765047',2,ink,3);box(494,90,23,7,'#263a4a',2,ink,3);
+      oval(593,135,9,9,'#ffe9a3',ink,3);
+      for(let i=0;i<3;i++)oval(503+i*12,80-i*8,14+i*5,7+i*3,'#fff6df9a');
+      path([0,179,640,179,640,230,0,230],'#c3ae8a',ink,4);
+      box(0,177,640,7,'#ffedbb',0,ink,2);box(0,219,640,11,'#35485b',0,ink,2);
+      for(let x=0;x<640;x+=42)path([x,186,x+22,219],'','#7c776a55',2);
+      // The final four campers disembark with the toys actually returned.
+      for(let i=0;i<4;i++){
+        const target=214+i*87, x=434+(target-434)*ease;
+        const y=191-12*Math.sin(progress*Math.PI);
+        ctx.save();ctx.translate(x,y);
+        oval(0,19,24,5,'#25384845');
+        const coat=['#c84c39','#326e8b','#b67a35','#377b68'][i];
+        for(const d of [-1,1])box(d*10-5,2+Math.sin(progress*15+i+d)*4,11,15,'#213849',3,ink,2);
+        box(-18,-22,36,31,coat,10,ink,3);
+        oval(0,-36,17,16,'#d59c72',ink,3);box(-20,-49,40,12,coat,4,ink,2);
+        oval(-6,-35,2,2,ink);oval(6,-35,2,2,ink);
+        if(book.cards[16+i].toy){ctx.save();ctx.translate(7,-6);ctx.scale(.49,.49);plush(art,R.tracks[16+i].toy);ctx.restore();}
+        else path([-12,-8,-2,1,9,-8],'','#eed5a7',5);
+        ctx.restore();
+      }
+      ctx.save();ctx.translate(80,211);ctx.scale(1.25,1.25);pip({x:0,y:0,face:1,time:0,vx:0},ctx,art);ctx.restore();
+      for(let i=0;i<14;i++){
+        const x=14+i*46,y=6+18*Math.sin(i*Math.PI/13);
+        path([x,y,x+46,6+18*Math.sin((i+1)*Math.PI/13),x+20,y+20],['#e65b46','#fbd06a','#42b2ab'][i%3],ink,2);
+      }
+      ctx.restore();
+    }
     function burst(e){
       if(reduced.matches)return;
       if(['stick','honey','waxdrum','waxplug'].includes(e.kind)){
         particles.push({honey:e.kind==='waxplug'?'waxdrum':e.kind,x:e.x,y:e.y,life:.28});
         if(e.kind==='waxdrum')rebound=.32;
+        return;
+      }
+      if(e.kind==='vent'||e.kind==='pedal'){
+        const vent=e.kind==='vent';
+        particles.push({passGlint:true,x:e.x,y:e.y,sign:1,life:.3});
+        for(let i=0;i<16;i++){
+          const angle=i*Math.PI/8;
+          particles.push({x:e.x+Math.cos(angle)*22,y:e.y-5,vx:Math.cos(angle)*145,
+            vy:vent?-130-i%5*38:-65-i%4*18,life:.35+i%4*.07,
+            color:vent?'#eef9e9':['#ffc24d','#fff5bc','#e6893e'][i%3],angle});
+        }
+        if(vent)rebound=.32;
         return;
       }
       if(['sledcatch','sledfork'].includes(e.kind)){
@@ -883,8 +969,9 @@
         canvas.width=Math.round(width*scale);canvas.height=Math.round(540*scale);
       }
       // Leave room for Nectar above the thorns and for the train below the hive.
-      const tallCourse=s.index===8, zoom=tallCourse ? .85 : s.index>=11 ? .9 : 1;
-      const headroom=tallCourse ? 102 : 0;
+      const tallCourse=s.index===8, finale=s.index===19;
+      const zoom=finale ? .82 : tallCourse ? .85 : s.index>=11 ? .9 : 1;
+      const headroom=finale ? 76 : tallCourse ? 102 : 0;
       const w=width/zoom, magnification=scale*zoom;
       c.setTransform(magnification,0,0,magnification,0,0);c.lineJoin='round';
       clock+=elapsed;
@@ -893,7 +980,7 @@
       const lead=s.index ? 0 : Math.min(1,Math.max(0,(s.x-1920)/460));
       const ahead=Math.max(0,Math.min(w*.14,558-w*.72))*(s.index>=12 ? 1 : lead);
       const rightEdge=t.end+(s.index===3?270:85); // keep the coupling visible
-      let camera=s.x-w*.28+ahead;
+      let camera=finale ? s.x-w*(.5-.16*Math.max(-1,Math.min(1,s.vx/460))) : s.x-w*.28+ahead;
       if(s.index===4){
         // Keep the targeted wall and its landing together until the rebound ends.
         for(const f of t.faces){
@@ -985,6 +1072,6 @@
       rebound=Math.max(0,rebound-elapsed);
       c.restore();
     }
-    return {draw,burst,reunion,clear(){particles.length=wake.length=0;rebound=0;}};
+    return {draw,burst,reunion,station,clear(){particles.length=wake.length=0;rebound=0;}};
   };
 })(window.RX);

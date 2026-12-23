@@ -1,6 +1,6 @@
 # Rattletrap Express · campaign and module contract
 
-On December 14, 2026 Pacific the user selected number 1 on the replacement platformer slate (653e84a). Preserve the following scope. Keep FIRST PLAYABLE and full game in development visible until all twenty stages, the unlocks, the ending and the replay loop are in place.
+On December 14, 2026 Pacific the user selected number 1 on the replacement platformer slate (653e84a). Preserve the following scope. The twenty authored stages, both unlocks, the ending and the replay loop are implemented on dev. The original scope remains the release contract.
 
 ## The ride
 
@@ -16,12 +16,13 @@ Pip, a little armadillo, sees the camp train pull out without its driver. The ca
 | Highwire Pass | 13 Cross swaying freight hooks as the train turns below. 14 Dive beneath a gust and roll through a wind tunnel upside down. 15 Cut across a collapsing trestle by bouncing between support drums. 16 Race a rival on a handcar and take the high track to reach the points first. |
 | Redline Summit | 17 Sprint along the train’s shadow to jump aboard at the only low bend. 18 Steer a detached roof down the snow chute and leap clear at the fork. 19 Punch through the boiler car’s false floor and climb its vent-driven platforms. 20 Chase the runaway engine up three switchbacks, land on each brake pedal and roll the campers safely into the station. |
 
-- [ ] Give each stage its own start, route, recognizable goal and authored hazard or traversal problem. Make short failures recoverable. Gate the next stage on a finish. A rescue or speed challenge stays optional.
-- [ ] Save active stage and safe checkpoint, unlocked moves, delivered toys, three-hit chain stamps, best attempt scores and passenger reunions. Reopening earlier tracks must retain later unlocks.
-- [ ] Award wall kicks at the quarry and sticky rebounds in the hive. Both unlock previously unreachable roof shortcuts. Teach the move on a safe landing before a required use.
-- [ ] Climb all three final switchbacks, land on three brake pedals, slow the engine visibly and let the campers disembark into the station with their recovered toys. Return to the route map after the ending.
-- [ ] Per-stage 600 for finishing, 250 for delivering the lost toy on this attempt, 150 for linking all three marked impacts without stopping. Sum independent single-attempt bests up to 20,000. Preserve a collected toy and earned chain stamp separately even when scores tie. No grinding or merging bonuses between attempts.
-- [ ] Desktop, touch, pause, instant restart, local resume, offline disk operation and an explicit online rank and post flow. Browser verification, human play, listening, actual devices and performance each need their own evidence.
+- [x] Give each stage its own start, route, recognizable goal and authored hazard or traversal problem. Make short failures recoverable. Gate the next stage on a finish. A rescue or speed challenge stays optional.
+- [x] Save active stage and safe checkpoint, unlocked moves, delivered toys, three-hit chain stamps, best attempt scores and passenger reunions. Reopening earlier tracks must retain later unlocks.
+- [x] Award wall kicks at the quarry and sticky rebounds in the hive. Both unlock previously unreachable roof shortcuts. Teach the move on a safe landing before a required use.
+- [x] Climb all three final switchbacks, land on three brake pedals, slow the engine visibly and let the campers disembark into the station with their recovered toys. Return to the route map after the ending.
+- [x] Per-stage 600 for finishing, 250 for delivering the lost toy on this attempt, 150 for linking all three marked impacts without stopping. Sum independent single-attempt bests up to 20,000. Preserve a collected toy and earned chain stamp separately even when scores tie. No grinding or merging bonuses between attempts.
+- [x] Desktop, touch, pause, instant restart, local resume, offline disk operation and an explicit online rank and post flow.
+- [ ] Human play, listening, actual devices, sustained performance and independent shipping review. Record each kind of evidence separately.
 
 ## Physics and opening
 

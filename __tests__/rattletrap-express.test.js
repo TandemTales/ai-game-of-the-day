@@ -699,3 +699,92 @@ test('a sixteen-stage journal preserves old reunions and files the two snow stag
   expect(restored.index).toBe(17);
   expect(R.total(restored)).toBe(18000);
 });
+
+function boilerRoute(s){
+  return {roll:s.hits[0]||s.x<625||s.x>=745,
+    jump:s.ground===0&&s.x>=530||s.ground===1&&s.x>=1220};
+}
+function brakeRoute(s){
+  const left=s.hits[0]&&!s.hits[1];
+  return {roll:true,left,right:!left,
+    jump:s.ground===0&&s.x>=650||s.ground===1&&s.vx<-330&&s.x<=980||
+      s.ground===2&&s.vx>330&&s.x>=715};
+}
+
+test('the boiler hatch must be punched and both vent platforms carry the mastery climb',()=>{
+  const run=play(18,boilerRoute);
+  expect(run.events.filter(kind=>['floor','save','vent','toy','finish'].includes(kind)))
+    .toEqual(['floor','save','vent','vent','toy','finish']);
+  expect(run.s.falls).toBe(0);
+  expect(R.points(run.s)).toBe(1000);
+  const retry=play(18,boilerRoute,true);
+  expect(retry.s.falls).toBe(0);
+  expect(R.points(retry.s)).toBe(850);
+  const missed=play(18,()=>({roll:true}),false,400);
+  expect(missed.s.hits[0]).toBe(false);
+  expect(missed.s.done).toBe(false);
+});
+
+test('the brake switchbacks require three ordered landings and bring the engine to a stop',()=>{
+  const s=R.start(19), speeds=[], hits=[];
+  for(let i=0;i<1800&&!s.done;i++){
+    R.step(s,brakeRoute(s));
+    if(s.events.some(e=>e.kind==='pedal')){speeds.push(s.engineSpeed);hits.push(s.x);}
+  }
+  expect(speeds).toEqual([2/3,1/3,0]);
+  expect(hits[1]).toBeLessThan(hits[0]);
+  expect(hits[2]).toBeGreaterThan(hits[1]);
+  expect(s.falls).toBe(0);
+  expect(R.points(s)).toBe(1000);
+  const retry=R.start(19,true);
+  expect(retry.hits).toEqual([true,false,false]);
+  expect(retry.engineSpeed).toBe(2/3);
+  expect(retry.chain).toBe(0);
+  expect(R.points(play(19,brakeRoute,true).s)).toBe(850);
+});
+
+test('landing on the last brake or station before the others cannot finish the tour',()=>{
+  const s=R.start(19), t=R.tracks[19];
+  const p=t.platforms[3];
+  Object.assign(s,{x:p.x+p.w/2,y:p.y-1,vy:180,ground:-1});
+  R.step(s,{roll:true});
+  expect(s.hits).toEqual([false,false,false]);
+  expect(s.engineSpeed).toBe(1);
+  const goal=t.platforms.at(-1);
+  Object.assign(s,{x:goal.x+100,y:goal.y-1,vy:180,ground:-1});
+  R.step(s,{roll:true});
+  expect(s.events.map(e=>e.kind)).toContain('brakeMiss');
+  expect(s.done).toBe(false);
+});
+
+test('old journals can finish the full campaign and retain all toys and best scores across replays',()=>{
+  const book=R.journal({index:17,cards:Array(18).fill({best:1000})});
+  expect(book.cards.slice(18).map(c=>c.best)).toEqual([0,0]);
+  book.index=18;R.file(book,play(18,boilerRoute).s);
+  book.index=19;R.file(book,play(19,brakeRoute).s);
+  const complete=R.journal(JSON.parse(JSON.stringify(book)));
+  expect(complete.cards).toHaveLength(20);
+  expect(complete.cards.every(c=>c.toy&&c.chain)).toBe(true);
+  expect(R.total(complete)).toBe(20000);
+  R.file(complete,play(19,brakeRoute,true).s);
+  expect(R.total(complete)).toBe(20000);
+});
+
+
+test('both finale toys can be left behind without blocking the required route',()=>{
+  let afterVent=0;
+  const boiler=play(18,s=>{
+    if(!s.hits[2])return boilerRoute(s);
+    afterVent++;
+    return {roll:afterVent<=20||afterVent>32,right:afterVent>32};
+  });
+  const brakes=play(19,s=>{
+    const keys=brakeRoute(s);
+    return {...keys,jump:keys.jump||s.ground===3&&s.x>=1250};
+  });
+  for(const run of [boiler,brakes]){
+    expect(run.s.falls).toBe(0);
+    expect(run.s.toy).toBe(false);
+    expect(R.points(run.s)).toBe(750);
+  }
+});

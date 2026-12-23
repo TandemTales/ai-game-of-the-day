@@ -5,7 +5,7 @@
   try { raw=JSON.parse(localStorage.getItem(key)); } catch (_) {}
   const book=R.journal(raw), render=R.renderer($('scene'));
   let s=R.start(book.index,book.checkpoint,book.kickUnlocked,book.honeyUnlocked), paused=false, sound=false, modal=false;
-  let last=0, carry=0, toast=0;
+  let last=0, carry=0, toast=0, endingAge=0;
   const keyboard=new Set(), pointers=new Map(), taps=new Set();
   const buttons=[...document.querySelectorAll('[data-key]')];
   const codes={KeyA:'left',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',
@@ -197,6 +197,32 @@
       }
       return s.sledFork?'Land on the train →':'Land on the loose roof →';
     }
+    if(s.index===18){
+      const t=R.tracks[s.index];
+      if(!s.hits[0]){
+        if(s.dive)return 'Punch through the false floor ↓';
+        if(s.ground<0){
+          if(s.rollHeld)return 'Release Roll to set up a dive';
+          return s.x<700||s.grace?'Wait over the hatch…':'Roll now! Dive through the floor ↓';
+        }
+        if(s.x>1080)return 'Turn left to the hatch and dive ←';
+        return s.x>=t.strips[0][0]?'Jump now! Dive through the false floor':'Roll to green · Jump toward the hatch';
+      }
+      if(s.ground===t.checkpoint[2])return s.x>=t.strips[1][0]?'Jump now! Catch the first vent':'Hold Roll · Jump to the first vent →';
+      return s.hits[2]?'Land on the engine car →':'Hold Roll · Bounce on the vent platforms →';
+    }
+    if(s.index===19){
+      const t=R.tracks[s.index], brakes=s.hits.filter(Boolean).length;
+      if(s.ground===0)return s.x>=t.strips[0][0]?'Jump now! Land on brake 1':'Hold Roll · Jump at green to brake 1';
+      if(s.ground===1 && brakes===1){
+        return s.x<=1035 && s.vx<=-300?'Jump now! Keep LEFT to brake 2':'Brake 1/3 · Hold LEFT and Roll ←';
+      }
+      if(s.ground===2 && brakes===2){
+        return s.x>=665 && s.vx>=300?'Jump now! Keep RIGHT to brake 3':'Brake 2/3 · Hold RIGHT and Roll →';
+      }
+      if(brakes===3)return 'All brakes down · Roll right to the station →';
+      return 'Land on brake '+(brakes+1)+' ↓';
+    }
     if(s.ground===4){
       const distance=s.x-R.left(R.tracks[1].platforms[4],s.time)-280;
       if(!s.rolling && Math.abs(s.vx)<45)return distance>0?'Walk left to the mail sack ←':'Walk right to the mail sack →';
@@ -219,7 +245,8 @@
     label('chain',s.chain+'/3');label('toy',s.toy?'1/1':'0/1');
     label('score',R.total(book));label('count',book.cards.filter(c=>c.best).length+'/20');
     label('cue',cue());
-    $('progress').style.width=(s.done?100:Math.min(99,s.x/t.end*100))+'%';
+    const progress=s.index===19?s.hits.filter(Boolean).length/3:s.x/t.end;
+    $('progress').style.width=(s.done?100:Math.min(99,progress*100))+'%';
     $('rank').disabled=!R.total(book);
     $('pause').disabled=s.done;
     $('pause').textContent=paused?'▶':'Ⅱ';
@@ -228,26 +255,32 @@
   function start(i){
     if(!R.tracks[i] || (i && !book.cards[i-1].best))return;
     book.index=i;book.checkpoint=false;
-    s=R.start(i,false,book.kickUnlocked,book.honeyUnlocked);render.clear();resetKeys();toast=0;carry=0;paused=false;last=0;
+    s=R.start(i,false,book.kickUnlocked,book.honeyUnlocked);render.clear();resetKeys();toast=0;endingAge=0;carry=0;paused=false;last=0;
     $('overlay').hidden=true;$('callout').hidden=true;
     save();hud();render.draw(s,0);
   }
-  function portrait(id,first=0){
+  function portrait(id,first=0,elapsed=3){
     const picture=$(id);
     picture.hidden=!book.cards[first+3].best;
     if(!picture.hidden){
-      render.reunion(picture,book,first);
-      picture.setAttribute('aria-label',R.tracks[first].region+' reunion · '+rescues(first)+' of 4 toys returned');
+      if(first===16){
+        render.station(picture,book,elapsed);
+        picture.setAttribute('aria-label','Redline Summit station reunion · '+rescues(first)+' of 4 Summit toys returned · '+totalRescues()+' of 20 toys returned on the tour');
+      }else{
+        render.reunion(picture,book,first);
+        picture.setAttribute('aria-label',R.tracks[first].region+' reunion · '+rescues(first)+' of 4 toys returned');
+      }
     }
   }
   const rescues=(first=0)=>book.cards.slice(first,first+4).filter(c=>c.toy).length;
+  const totalRescues=()=>book.cards.filter(c=>c.toy).length;
   function overlay(){
     $('overlay').hidden=!(paused||s.done);
     if($('overlay').hidden)return;
     const next=s.index+1<R.tracks.length;
     label('stamp',paused?R.tracks[s.index].region:R.points(s)+' points · Best '+book.cards[s.index].best);
     const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!','Outran the wheel!','Ramp raised!','Out of the quarry!','Above the thorns!','Through the wax!','Aboard the hanging carriage!','Out of the hive!',
-      'Across the freight hooks!','Through the wind tunnel!','Over the trestle!','Points switched!','Aboard at the low bend!','Across the snow chute!'];
+      'Across the freight hooks!','Through the wind tunnel!','Over the trestle!','Points switched!','Aboard at the low bend!','Across the snow chute!','Through the boiler car!','Safe at Summit Station!'];
     const hints=['Jump the baggage cars next.','Next up, dive through the hay.','Climb the drums next.',
       rescues()+'/4 toys home. Wall kick unlocked!', 'Race the ore wheel next.', 'Tip the skips next.',
       'Catch the ore bucket next.',rescues(4)+'/4 Mesa toys home. Sticky rebound unlocked!',
@@ -255,8 +288,9 @@
       rescues(8)+'/4 Heights toys home. Highwire Pass ahead.',
       'Dive under the gust next.', 'Cross the collapsing trestle next.',
       'Race the handcar to the points next.', rescues(12)+'/4 Highwire toys home. Redline Summit ahead.',
-      'Steer the loose roof next.', 'The boiler car and engine are ahead.'];
-    if(!paused && s.index%4===3)portrait('reunion',s.index-3);
+      'Steer the loose roof next.', 'The boiler car and engine are ahead.',
+      'Land on all three engine brakes next.',totalRescues()+'/20 toys home. The campers are safe!'];
+    if(!paused && s.index%4===3)portrait('reunion',s.index-3,s.index===19?endingAge:3);
     else $('reunion').hidden=true;
     label('result',paused?'Taking a breather':titles[s.index]);
     label('summary',paused?'Hold Roll to speed up. Release to brake.':
@@ -272,7 +306,7 @@
   }
   function event(e){
     R.note(e);
-    if(['wall','crate','drum','floor','spring','toy','land','finish','kick','tip','catch','skylight','stick','honey','waxdrum','beetle','waxplug','hook','gustgate','windland','windplate','sledcatch','sledfork'].includes(e.kind) || (s.index===6 && e.kind==='launch'))render.burst(e);
+    if(['wall','crate','drum','floor','spring','toy','land','finish','kick','tip','catch','skylight','stick','honey','waxdrum','beetle','waxplug','hook','gustgate','windland','windplate','sledcatch','sledfork','vent','pedal'].includes(e.kind) || (s.index===6 && e.kind==='launch'))render.burst(e);
     if(e.kind==='toy')message(R.tracks[s.index].toy+' found!');
     if(e.kind==='save'){book.checkpoint=true;save();}
     if(e.kind==='caught'){render.clear();message('Caught! Hold Roll to race again');}
@@ -281,6 +315,9 @@
     if(e.kind==='points')message('Points switched!');
     if(e.kind==='sledMiss'){render.clear();message('Retry · Steer RIGHT, jump at green');}
     if(e.kind==='sledfork')message('Green chute!');
+    if(e.kind==='pedal')message(s.engineSpeed===0?'Engine stopped!':'Brake '+s.hits.filter(Boolean).length+' of 3!');
+    if(e.kind==='brakeMiss'){render.clear();message('Land on all three brake pedals in order');}
+    if(e.kind==='boilerMiss'){render.clear();message('Dive through the hatch and climb both vents');}
     if(e.kind==='hivemiss'){render.clear();message('Ride the released hive before jumping');}
     if(e.kind==='fall'){render.clear();message(s.checkpoint?'Checkpoint · Try again!':s.index===13?'Try again · Dive below the gust':s.index>=6?'Try again · Jump at green':'Jump at the edge!');}
     if(e.kind==='finish'){R.file(book,s);save();resetKeys();overlay();}
@@ -301,6 +338,10 @@
       }
       if(toast>0 && (toast-=dt)<=0)$('callout').hidden=true;
       render.draw(s,dt);
+      if(s.done && s.index===19 && endingAge<1.5){
+        endingAge+=dt;
+        render.station($('reunion'),book,endingAge);
+      }
     }
     requestAnimationFrame(frame);
   }
@@ -370,6 +411,7 @@
     portrait('mesa',4);
     portrait('heights',8);
     portrait('highwire',12);
+    portrait('summit',16);
     open('map');
   };
   $('rank').onclick=async()=>{

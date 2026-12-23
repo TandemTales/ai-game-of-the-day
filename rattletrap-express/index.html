@@ -10,7 +10,7 @@
 </head>
 <body>
 <main>
-  <header><a href="../index.html">‹ Back to Arcade</a><span>First playable · Full game in development</span>
+  <header><a href="../index.html">‹ Back to Arcade</a><span>20-stage campaign</span>
     <button id="sound" aria-pressed="false">Sound off</button></header>
   <div class="brand"><h1>Rattletrap <em>Express</em></h1></div>
   <section id="cab" aria-labelledby="region title">
@@ -23,7 +23,7 @@
     </div>
     <div class="rail"><div id="progress"></div></div>
     <div class="window">
-      <canvas id="scene" width="960" height="540" aria-label="Pip the armadillo chases a runaway camp train. Move right toward the caboose."></canvas>
+      <canvas id="scene" width="960" height="540" aria-label="Pip the armadillo chases a runaway camp train across five regions."></canvas>
       <div id="callout" hidden></div>
       <div id="overlay" hidden>
         <div class="ticket">
@@ -56,11 +56,12 @@
     <canvas id="mesa" width="640" height="230" hidden></canvas>
     <canvas id="heights" width="640" height="230" hidden></canvas>
     <canvas id="highwire" width="640" height="230" hidden></canvas>
+    <canvas id="summit" width="640" height="230" hidden></canvas>
     <p id="move" hidden>Wall kick unlocked! Jump from the teal strip in 03 to take the roof.</p>
     <p id="honey-move" hidden>Sticky rebound unlocked! Jump at the amber strip in 05 for the shortcut.</p>
     <div id="routes"></div>
     <p>Hold Roll for speed. Release to brake. Tap Roll in the air to dive. Use ← → or A/D to run, Space to jump and Shift to roll. R restarts and P pauses.</p>
-    <p><span id="available"></span> stages playable. The rest of the line are in development.</p>
+    <p><span id="available"></span> stages playable.</p>
     <button class="close">Close</button>
   </dialog>
   <dialog id="board"><small>Rattletrap Express</small><h2>Tour score</h2>

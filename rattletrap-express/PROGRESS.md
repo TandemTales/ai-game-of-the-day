@@ -252,3 +252,7 @@ All 809 Jest tests across 33 suites passed, including all 54 Rattletrap checks. 
 Cloudflare dev matched all ten checked files. The hosted 390×844 touch check opened Featured, completed the first stage, upgraded a sixteen-stage journal, cleared the snowy approach and the roof, and reloaded at 18,000 with all four earlier reunions. No public score posted.
 
 Next build 19, the boiler car false floor and vent-driven climbing platforms, then 20, all three engine switchbacks and brake pedals, and the station ending. Two stages and the finale remain. The first eligible release date is Saturday December 26 Pacific. Human play, physical devices, listening, sustained performance and independent shipping review remain open.
+
+### December 22 Pacific · Summit finale intent
+
+Complete 19 around the boiler car's false floor and vent-driven climb, then 20 around three engine switchbacks and brake pedals. Add the final passenger reunion and station ending, keep replay and earlier journals working, and verify the full twenty-stage route before updating dev.

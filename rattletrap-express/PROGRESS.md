@@ -280,3 +280,7 @@ Inspected actual gameplay and station-ending screenshots at all six sizes. After
 Cloudflare dev matched all ten checked files from runtime commit 42eaa18. In a fresh 390×844 context, emulated touch opened Featured and completed the opener, loaded an eighteen-stage journal and completed both new stages for 20,000. All five portraits persisted after reload. A separate journal variant with Conductor missed displayed 19 of 20 toys and 19,750. The hosted station-ending frame was inspected. No public scores posted.
 
 The full twenty-stage campaign is now playable on dev. A subsequent hosted live-clock touch run completed 19 and 20 at 320×568 and 390×844 from an eighteen-stage journal with 110–120 ms reaction delays on the visible cues. Both earned 20,000 and showed the station ending. The next run should broaden real-time touch timing and seek listening/performance evidence, then polish the most visible material/contact and staging deficits under independent comparisons. Human first-play, physical devices, listening, sustained performance and independent shipping review remain open. December 26 Pacific is the first eligible release Saturday, and the production branch still serves the previous release.
+
+### December 23 Pacific · campaign polish intent
+
+Check how the complete campaign runs in the browser. Improve the material and contact cues that explain where to land, with attention to the Summit train and brake platforms. Compare the result at phone and desktop sizes. Keep the full campaign and December 26 release gate intact.

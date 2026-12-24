@@ -284,3 +284,11 @@ The full twenty-stage campaign is now playable on dev. A subsequent hosted live-
 ### December 23 Pacific · campaign polish intent
 
 Check how the complete campaign runs in the browser. Improve the material and contact cues that explain where to land, with attention to the Summit train and brake platforms. Compare the result at phone and desktop sizes. Keep the full campaign and December 26 release gate intact.
+
+### Redline Summit · rail materials and contact feedback
+
+The snow deck now has layered steel faces and localized pier shadows. The lower train follows the grade on two visible rails, with warmer windows, axle shadows and linked drive rods. At the brake switchbacks, the larger steel gussets meet the pier caps. The reflective landing faces, painted brake numbers and directional signs stay distinct as the brakes change from amber to mint.
+
+Pip throws low powder while rolling on the snowy rails. A pedal hit now draws a brief, shallow amber skid and directional sparks at the solver contact point. The simultaneous hard landing on that pedal uses the same effect. Reduced-motion mode suppresses the particles.
+
+The baseline arcade suite passed 814 tests, and the inherited campaign cleared all six controlled Edge viewports. Live-clock emulated touch cleared the final two stages for 20,000 at 320×568, 390×844 and 844×390 with 180 ms waits after the cues. The new art cleared targeted stages 17 and 20 at 320×568, 390×844 and 1440×900 with no app errors or horizontal overflow. The independent critic passed the scoped material improvements and readability. Donkey Kong Country: Tropical Freeze still led in the broader comparison for occlusion, staging and material detail. The final integrated browser, timing and hosted checks are underway.

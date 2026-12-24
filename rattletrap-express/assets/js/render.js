@@ -5,6 +5,7 @@
     const {oval,path,box,ink,cream}=a;
     const particles=[], wake=[];
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const brakeFlashSeconds=.18;
     let clock=0, rebound=0, trailColor;
     // Fold the legs against the wall, then extend them as the shell pushes off.
     function bank(s){
@@ -594,16 +595,25 @@
         if(e.kind==='waxdrum')rebound=.32;
         return;
       }
-      if(e.kind==='vent'||e.kind==='pedal'){
-        const vent=e.kind==='vent';
+      if(e.kind==='pedal'){
+        particles.push({brakeFlash:true,x:e.x,y:e.y,life:brakeFlashSeconds});
+        for(const direction of [-1,1])for(let i=0;i<4;i++){
+          particles.push({spark:true,x:e.x+direction*(9+6*i),y:e.y-3,
+            vx:direction*(95+35*i),vy:-55-i*22,life:.14+i*.025,
+            angle:direction*(.1-i*.065),spin:direction*1.8,color:i%2?'#ffd895':'#fff7d7'});
+        }
+        return;
+      }
+      // The solver can send a hard landing after pressing the brake in the same step.
+      if(e.kind==='land' && particles.some(p=>p.brakeFlash && p.life===brakeFlashSeconds && p.x===e.x && p.y===e.y))return;
+      if(e.kind==='vent'){
         particles.push({passGlint:true,x:e.x,y:e.y,sign:1,life:.3});
         for(let i=0;i<16;i++){
           const angle=i*Math.PI/8;
           particles.push({x:e.x+Math.cos(angle)*22,y:e.y-5,vx:Math.cos(angle)*145,
-            vy:vent?-130-i%5*38:-65-i%4*18,life:.35+i%4*.07,
-            color:vent?'#eef9e9':['#ffc24d','#fff5bc','#e6893e'][i%3],angle});
+            vy:-130-i%5*38,life:.35+i%4*.07,color:'#eef9e9',angle});
         }
-        if(vent)rebound=.32;
+        rebound=.32;
         return;
       }
       if(['sledcatch','sledfork'].includes(e.kind)){
@@ -677,7 +687,7 @@
         const k=i*2.4;
         particles.push({x:e.x+(floor?Math.sin(k)*70:0),y:e.y-(e.kind==='wall'?i*5:0),vx:Math.sin(k)*235,
           vy:-100-(i%7)*52,life:e.kind==='finish'?1.5:floor ? .72 : .48,
-          color:colors[i%colors.length],angle:k,floor,star:e.kind==='toy'});
+          color:colors[i%colors.length],angle:k,floor,star:e.kind==='toy',landing:e.kind==='land'});
       }
     }
     function recoil(p,t){
@@ -830,6 +840,11 @@
         else if(p.flare)flare(p);
         else if(p.kick)ricochet(p);
         else if(p.honey)honeySplash(p);
+        else if(p.brakeFlash){
+          const span=20+(brakeFlashSeconds-p.life)*270;
+          oval(p.x,p.y-1,span,5,'#ffb84f58');
+          path([p.x-span,p.y,p.x-8,p.y-3,p.x+8,p.y-3,p.x+span,p.y],'','#fff2bd',2.5);
+        }
         else if(p.beetleGlint){
           const reach=18+(.16-p.life)*125;
           path([p.x-reach,p.y+2,p.x-9,p.y-1,p.x+4,p.y-5,p.x+reach,p.y-3],
@@ -855,6 +870,8 @@
           }
           else if(p.floor)path([-17,1,-2,-3,16,-1,0,2],p.color,'#883a24',1.5);
           else if(p.star)path([0,-13,3,-3,10,0,3,3,0,13,-3,3,-10,0,-3,-3],p.color,ink,1.5);
+          else if(p.spark)path([-9,0,0,-1.5,6,0,0,1.5],p.color);
+          else if(p.landing && t.shadowRun)oval(0,0,5,2.5,'#d4edf6');
           else box(-8,-3,16,7,p.color,2);
         }
         c.restore();
@@ -1045,11 +1062,18 @@
         c.restore();
       }
       if(s.rolling && !s.braced && support && !t.wax && !reduced.matches){
+        const snowyRail=t.shadowRun && support.kind==='rail';
         for(let i=0;i<6;i++){
           const n=(clock*2+i/6)%1;
           c.globalAlpha=.85*(1-n);
           const dx=-s.face*(28+n*99);
-          if(support.kind==='ramp'){
+          if(snowyRail){
+            const speed=Math.min(1,Math.abs(s.vx)/500);
+            const x=s.x-Math.sign(s.vx)*(23+n*73)*speed;
+            if(speed>.12 && x>=support.x && x<=support.x+support.w){
+              oval(x,s.y-3-n*12,5+n*10,2+n*3,i%2?'#e5f7fa':'#bcdfe9');
+            }
+          }else if(support.kind==='ramp'){
             const y=R.surface(support,s.x+dx,s)-8-25*n;
             const r=11*(1-n)+1;
             oval(s.x+dx,y,r*1.75,r,'#ffce85');

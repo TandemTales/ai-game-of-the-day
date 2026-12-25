@@ -306,3 +306,7 @@ Cloudflare dev matched all ten checked files from runtime commit 39fd5f1. A fres
 December 26 Pacific remains the first eligible Saturday. The whole twenty-stage scope remains on dev. Next prioritize real-time touch through more of the campaign, sustained moving-route and physical-device evidence, first-time player feedback, listening and outstanding independent shipping review. Continue improving broader material and lighting depth within the remaining polish time.
 
 The separate final live-clock keyboard tour also opened from Featured, completed the full campaign using the visible cues and reached 20,000 at the station ending.
+
+### December 24 Pacific · final pre-release polish intent
+
+Preserve the twenty authored stages. Review the sound cues and broaden live-clock touch and moving-route frame pacing evidence. Improve the visual material and depth deficiencies in the earlier regions, then verify all six required viewports. December 26 remains the first release-eligible Saturday.

@@ -310,3 +310,9 @@ The separate final live-clock keyboard tour also opened from Featured, completed
 ### December 24 Pacific · final pre-release polish intent
 
 Preserve the twenty authored stages. Review the sound cues and broaden live-clock touch and moving-route frame pacing evidence. Improve the visual material and depth deficiencies in the earlier regions, then verify all six required viewports. December 26 remains the first release-eligible Saturday.
+
+### Sound feedback and momentum pulse
+
+The dry oscillator-only contact cues now layer short filtered material sounds with their pitch signals. The train rhythm follows speed and ground contact, giving airborne moves more sonic space. Toy, checkpoint, retry and station signals are distinct. The sound toggle cancels scheduled voices, ramps the bus down and starts a fresh pulse on re-enable.
+
+The baseline arcade suite passed 814 of 814. The independent audio review inspected the actual 48 kHz offline renders and compared the before/after PCM spectra and levels. The revised impact reel, opening and Summit samples peaked at 0.3197, 0.2395 and 0.3248 respectively, with no samples above 0.95. Overall RMS was similar or lower than before. The wall, crate and floor cues gained differentiated higher-frequency transients. Live Edge AudioContext instrumentation measured exact zero RMS in muted windows even when notes and rhythm were called, no new source starts while muted, and resumed signal in the same context when enabled again. Offline renders also showed silence during mute and signal after re-enable. The independent critic passed the scoped signal and material distinction check. Its attempted playback did not expose audio for listening, so human or model listening and a broader reference-quality audio assessment remain open.

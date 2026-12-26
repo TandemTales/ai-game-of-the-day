@@ -26,11 +26,50 @@ const server = http.createServer((req,res) => {
   res.writeHead(200,{'Content-Type':mime[path.extname(file)] || 'application/octet-stream'});
   fs.createReadStream(file).pipe(res);
 });
+// Delay the full-size sheets without changing any game code. The launch
+// preview must be drawable while they are pending. Then simulate a broken
+// preview in a clean context and check that the normal files still arrive.
+async function openingArt(browser,base){
+  for(const missing of [false,true]){
+    const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+    p.on('pageerror',e=>errors.push(String(e)));
+    let release;
+    const hold=new Promise(resolve=>{release=resolve;});
+    const url=base+'/'+id+'/index.html';
+    const art=base+'/'+id+'/assets/art/';
+    await p.route(art+'*.webp',async route=>{
+      const name=route.request().url().slice(art.length);
+      if(missing && name==='departure.webp')return route.fulfill({contentType:'image/webp',body:'invalid'});
+      if(!missing && ['junction.webp','pip.webp'].includes(name))await hold;
+      await route.continue();
+    });
+    try{
+      await p.goto(url,{waitUntil:'domcontentloaded'});
+      if(!missing){
+        await p.waitForFunction(()=>RX.gallery.ready('pip')?.width===346 && RX.gallery.ready('junction')?.width===398);
+        const icons=await p.evaluate(()=>['plush','passes canvas'].map(id=>{
+          const node=document.querySelector('#'+id),c=node.getContext('2d');
+          return c.getImageData(0,0,node.width,node.height).data.some((n,i)=>i%4===3 && n>100);
+        }));
+        assert.deepEqual(icons,[true,true]);
+        await p.screenshot({path:path.join(out,'preview.png')});
+      }
+      release();
+      await p.waitForFunction(()=>RX.gallery.ready('pip')?.width===1725 &&
+        RX.gallery.ready('junction')?.width===1983 && RX.gallery.ready('wilds')?.width===1536);
+      await p.waitForLoadState('load');
+      assert.deepEqual(errors,[]);
+    }finally{release();await p.close();}
+  }
+  console.log('Opening preview, full-size replacement and missing-preview recovery passed');
+}
 async function run() {
   const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
   const browser = await chromium.launch({headless:true,executablePath:fs.existsSync(edge)?edge:undefined});
   const base = 'http://127.0.0.1:'+server.address().port;
   try {
+    if(!process.argv.includes('--catalog-only'))await openingArt(browser,base);
+    if(process.argv.includes('--loading-only'))return;
     if (!process.argv.includes('--catalog-only')) for (const [width,height] of [[320,568],[390,844],[844,390],[768,1024],[1440,900],[3840,2160]]) {
       const touch = width < 1000;
       const p = await browser.newPage({viewport:{width,height}, hasTouch:touch});
@@ -76,7 +115,9 @@ async function run() {
       async function jump(){await key('jump',true);await tick(3);await key('jump',false);}
       async function shot(name){
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' overflow');
-        await p.screenshot({path:path.join(out,width+'-'+name+'.png')});
+        // The 8 MP PNG transfer can take longer than the input timeout.
+        // Only the screenshot gets extra time. The game clock is stopped.
+        await p.screenshot({path:path.join(out,width+'-'+name+'.png'),timeout:width===3840?20000:5000});
       }
       await load();
       await shot('start');
@@ -105,7 +146,7 @@ async function run() {
       await until(914);await shot('spring');await until(1130);await shot('crest');await until(1220);await shot('drums');
       await until(1840);await shot('cart');await tick(50);await key('roll',false);
       assert.equal(await read('#score'),'4000');
-      await shot('reunion');
+      await tick(100);await shot('reunion');
       assert.ok(await p.isVisible('#reunion'));
       await click('#go');await tick(3);
       assert.equal(await read('#region'),'Pickaxe Mesa');
@@ -136,7 +177,7 @@ async function run() {
       await until(1185);await shot('break');await until(1330);await shot('daylight');
       await until(1760);await shot('sunny');await jump();await tick(65);await key('roll',false);
       assert.equal(await read('#score'),'8000');
-      await shot('mesa');
+      await tick(100);await shot('mesa');
       assert.match(await p.getAttribute('#reunion','aria-label'),/Pickaxe Mesa reunion · 4 of 4/);
       await click('#go');await tick(3);
       assert.equal(await read('#region'),'Honeycomb Heights');
@@ -181,7 +222,7 @@ async function run() {
       await heightsStage(11);
       await click('#go');await tick(3);
       await heightsStage(12);
-      await shot('heights-reunion');
+      await tick(100);await shot('heights-reunion');
       assert.match(await p.getAttribute('#reunion','aria-label'),/Honeycomb Heights reunion · 4 of 4/);
       const waitRider=condition=>p.evaluate(condition=>{
         const matches={
@@ -273,7 +314,7 @@ async function run() {
       await waitRider('done');await key('roll',false);
       assert.equal(await read('#score'),'16000');
       assert.match(await p.locator('#reunion').getAttribute('aria-label'),/Highwire Pass.*4 of 4/);
-      await shot('highwire-reunion');
+      await tick(100);await shot('highwire-reunion');
       async function summitRoute(retry=false,captures=false){
         if(!retry){
           await until(665);

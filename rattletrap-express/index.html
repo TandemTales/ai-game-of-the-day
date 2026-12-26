@@ -6,15 +6,14 @@
 <meta name="theme-color" content="#123541">
 <title>Rattletrap Express · Bot Built Arcade</title>
 <link rel="icon" href="data:,">
-<link rel="preload" href="assets/art/pip.webp" as="image">
-<link rel="preload" href="assets/art/insignia.webp" as="image">
+<link rel="preload" id="departure" href="assets/art/departure.webp" as="image" fetchpriority="high">
 <link rel="stylesheet" href="assets/css/game.css">
 </head>
 <body>
 <main>
   <header>
     <a href="../index.html" aria-label="Back to Arcade">‹ <span>Back to </span>Arcade</a>
-    <div class="brand"><h1>Rattletrap Express</h1></div>
+    <div class="brand"><h1><img width="2172" height="724" src="assets/art/wordmark.webp" alt="Rattletrap Express"></h1></div>
     <button id="sound" aria-pressed="false">Sound off</button>
   </header>
   <section id="cab" aria-labelledby="region title">
@@ -34,16 +33,24 @@
       <div id="callout" hidden></div>
       <div id="overlay" role="region" aria-labelledby="result" hidden>
         <div class="ticket">
+          <div id="rest" class="fitting" aria-hidden="true" hidden></div>
           <small id="stamp"></small>
           <canvas id="award" width="184" height="184" hidden></canvas>
           <h2 id="result"></h2>
           <canvas id="reunion" width="960" height="345" hidden></canvas>
           <div id="receipt">
             <canvas id="prize" width="180" height="180"></canvas>
-            <div><b id="clock"></b><span id="runDetail"></span></div>
+            <div>
+              <b id="clock"></b>
+              <div id="punches" aria-hidden="true">
+                <canvas width="108" height="68"></canvas><canvas width="108" height="68"></canvas><canvas width="108" height="68"></canvas>
+              </div>
+              <span id="runDetail"></span>
+            </div>
           </div>
           <p id="summary"></p>
           <p id="hint" hidden></p>
+          <label id="practice" hidden>Ride speed <select id="pauseSpeed"></select></label>
           <div class="actions"><button id="again">Replay</button><button class="primary" id="go">Next stage</button></div>
         </div>
       </div>
@@ -81,6 +88,7 @@
       <h2>Passenger book</h2>
       <div id="pins"></div>
       <p id="collection"></p>
+      <button id="lost" hidden>Find a missing toy</button>
       <button id="missing">Find a missing stamp</button>
       <p id="move" hidden>Wall kick unlocked! Jump from the teal strip in 03 to take the roof.</p>
       <p id="honey-move" hidden>Sticky rebound unlocked! Jump at the amber strip in 05 for the shortcut.</p>
@@ -98,14 +106,14 @@
     <dl>
       <dt>Run &amp; roll</dt><dd>Use ← → or A and D to run. Hold Roll (Shift) for speed. Let go to brake.</dd>
       <dt>Jump &amp; dive</dt><dd>Tap Jump (Space) on green arrows. To dive, release Roll and tap it again in the air.</dd>
-      <dt>Gold tickets</dt><dd>Gold arrows mark an optional early takeoff. The winged ticket gives one extra jump before landing. Tap Jump again for the other two. Finish with all three to stamp this stage. Four stamps in a region earn a pin.</dd>
+      <dt>Gold tickets</dt><dd>Gold arrows mark an optional early takeoff. The winged ticket gives one extra jump before landing. Tap Jump again when the button glows gold. Finish with all three tickets to stamp this stage. Four stamps in a region earn a pin.</dd>
       <dt>Score</dt><dd>Finish for 600, rescue the toy for 250 and chain all three numbered hits without stopping for 150. Only your best single run per stage counts.</dd>
-      <dt>Ride at your pace</dt><dd>Open Stages to slow the game down or race your best run. The game clock starts when you move. Retries earn points but cannot set a time.</dd>
+      <dt>Ride at your pace</dt><dd>Pause to slow the game down. Open Stages to race your best run or ride nonstop. The game clock starts when you move. Retries earn points but cannot set a time.</dd>
     </dl>
     <p>R restarts · P pauses · Enter continues</p>
     <button class="close">Close</button>
   </dialog>
-  <dialog id="board" aria-labelledby="boardTitle"><canvas data-icon="medal" width="140" height="140"></canvas><small>Rattletrap Express</small><h2 id="boardTitle">Tour score</h2>
+  <dialog id="board" aria-labelledby="boardTitle"><div class="fitting crest" aria-hidden="true"></div><small>Rattletrap Express</small><h2 id="boardTitle">Tour score</h2>
     <p id="message"></p>
     <form id="submit" hidden><label>Display name <input id="name" maxlength="20" autocomplete="off" required></label>
     <button class="primary">Post score</button></form>

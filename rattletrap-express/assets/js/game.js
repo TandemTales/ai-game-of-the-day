@@ -5,13 +5,24 @@
   try { raw=JSON.parse(localStorage.getItem(key)); } catch (_) {}
   const book=R.journal(raw), render=R.renderer($('scene'));
   R.gallery.prepare(book.index);
-  let s=R.start(book.index,book.checkpoint,book.kickUnlocked,book.honeyUnlocked), paused=false, sound=false, modal=false;
+  let s=R.start(book.index,book.checkpoint,book.kickUnlocked,book.honeyUnlocked), paused=false, sound=false, modal=null;
   let last=0, carry=0, toast=0, endingAge=0;
   let throughDelay=0,previousTime=0,stamped=false,award=-1;
   const links=[...$('links').querySelectorAll('i')];
   document.querySelectorAll('canvas[data-icon]').forEach(el=>R.gallery.icon(el,el.dataset.icon));
   const keyboard=new Set(), pointers=new Map(), taps=new Set();
   const buttons=[...document.querySelectorAll('[data-key]')];
+  // Prepare the dashed rim before the first timing-critical release.
+  for(const b of buttons){
+    if(!['roll','jump'].includes(b.dataset.key))continue;
+    const mark=document.createElement('canvas');
+    mark.className='releaseMark';mark.width=288;mark.height=144;
+    mark.setAttribute('aria-hidden','true');
+    const brush=mark.getContext('2d',{willReadFrequently:true});
+    brush.strokeStyle='#ffdf91';brush.lineWidth=6;brush.setLineDash([17,11]);
+    brush.beginPath();brush.roundRect(3,3,282,138,69);brush.stroke();
+    b.appendChild(mark);
+  }
   const codes={KeyA:'left',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',
     Space:'jump',ArrowUp:'jump',KeyW:'jump',ShiftLeft:'roll',ShiftRight:'roll'};
   function input(){
@@ -34,8 +45,15 @@
       $('stored').textContent=book.checkpoint?'Checkpoint saved':'Progress saved locally';
     } catch (_){ $('stored').textContent='Playing without saves'; }
   }
-  function message(text){
-    $('callout').textContent=text;$('callout').hidden=false;toast=.88;
+  function message(text,duration=.88){
+    $('callout').textContent=text;$('callout').hidden=false;toast=duration;
+  }
+  function retryHint(text){
+    render.clear();
+    // Give the specific recovery cue first. Suggest the speed selector
+    // just once if the rider immediately runs into trouble again.
+    if(s.falls===2 && book.speed===100)message('Pause Ⅱ to slow the ride',1.8);
+    else message(text);
   }
   function label(id,value){
     const el=$(id);
@@ -58,11 +76,12 @@
     label('elapsed',(book.speed<100?book.speed+'% · ':'')+(s.fromSave||s.falls?'Retry':R.seconds(s.ticks)));
     label('score',R.total(book));label('count',book.cards.filter(c=>c.best).length+'/20');
     const signal=R.signal(s,paused);
-    label('cue',signal.text);
+    label('cue',throughDelay>0?'Hold Roll for the next stage →':signal.text);
     $('pad').classList.toggle('bonus',signal.bonus);
-    $('pad').classList.toggle('takeoff',signal.takeoff);
+    if($('pad').dataset.prompt!==signal.action)$('pad').dataset.prompt=signal.action;
     const progress=s.index===19?s.hits.filter(Boolean).length/3:s.x/t.end;
-    $('progress').style.width=(s.done?100:Math.min(99,progress*100))+'%';
+    // A horizontal transform keeps the glowing rail out of layout as it fills.
+    $('progress').style.transform='scaleX('+(s.done?1:Math.min(.99,Math.max(0,progress)))+')';
     $('rank').disabled=!R.total(book);
     $('pause').disabled=s.done;
     label('pause',paused?'▶':'Ⅱ');
@@ -81,6 +100,7 @@
     }else resetKeys();
     toast=endingAge=throughDelay=carry=last=0;paused=false;award=-1;
     $('overlay').hidden=true;$('callout').hidden=true;
+    if(!keepRoll)showCab();
     save();hud();render.draw(s,0);
   }
   function portrait(id,first=0,elapsed=3){
@@ -91,30 +111,51 @@
         render.station(picture,book,elapsed);
         picture.setAttribute('aria-label','Redline Summit station reunion · '+rescues(first)+' of 4 Summit toys returned · '+totalRescues()+' of 20 toys returned on the tour');
       }else{
-        render.reunion(picture,book,first);
+        render.reunion(picture,book,first,elapsed);
         picture.setAttribute('aria-label',R.tracks[first].region+' reunion · '+rescues(first)+' of 4 toys returned');
       }
     }
   }
   const rescues=(first=0)=>book.cards.slice(first,first+4).filter(c=>c.toy).length;
   const totalRescues=()=>book.cards.filter(c=>c.toy).length;
+  function showCab(){
+    // The landscape footer scrolls below the game on a short phone.
+    if($('cab').getBoundingClientRect().top<-1)$('cab').scrollIntoView({block:'start'});
+  }
+  function resultTime(){
+    if(s.falls||s.fromSave)return 'Finished after a retry';
+    const time=R.seconds(s.ticks);
+    if(!previousTime)return 'New best  '+time;
+    if(previousTime===s.ticks)return 'Matched best  '+time;
+    const gap=R.seconds(Math.abs(previousTime-s.ticks));
+    return time+' · '+gap+(previousTime>s.ticks?' faster':' behind');
+  }
   function overlay(){
     $('overlay').hidden=!(paused||s.done);
     if($('overlay').hidden)return;
     const next=s.index+1<R.tracks.length;
-    label('stamp',paused?R.tracks[s.index].region:R.points(s)+' points · Best '+book.cards[s.index].best);
+    const best=book.cards[s.index].best;
+    label('stamp',paused?R.tracks[s.index].region:
+      R.points(s)+' points · '+(best>R.points(s)?'Best '+best:R.tracks[s.index].region));
+    $('rest').hidden=!paused;
     $('award').hidden=paused || award<0;
     const reunion=!paused && s.index%4===3;
-    const timed=!s.falls&&!s.fromSave,run=book.runs[s.index];
+    $('practice').hidden=!paused;
+    if(paused)$('pauseSpeed').value=book.speed;
+    const run=book.runs[s.index];
     $('receipt').hidden=paused||reunion;
-    if(!paused){
+    if(!paused&&!reunion){
       R.gallery.icon($('prize'),R.tracks[s.index].toy,!s.toy);
-      const best=timed && (!previousTime||s.ticks<previousTime);
-      label('clock',timed?(best?'New best  ':'Time  ')+R.seconds(s.ticks):'Finished after a retry');
+      [...$('punches').children].forEach((canvas,i)=>{
+        const caught=!!(s.tickets&(1<<i));
+        R.gallery.icon(canvas,'ticket',!caught);
+        canvas.classList.toggle('caught',caught);
+      });
+      label('clock',resultTime());
       label('runDetail',s.tickets===7?(stamped?'★ New ticket stamp!':'★ Ticket strip complete'):
         R.ticketCount(s.tickets)+'/3 tickets'+(run.stamp?' · Stamped':''));
     }
-    const titles=['Aboard the caboose!','Mail delivered!','Under the bridge!','Cart uncoupled!','Across the washout!','Outran the wheel!','Ramp raised!','Out of the quarry!','Above the thorns!','Through the wax!','Aboard the hanging carriage!','Out of the hive!',
+    const titles=['Aboard the caboose!','Mail delivered!','Through the hayloft!','Cart uncoupled!','Across the washout!','Outran the wheel!','Ramp raised!','Out of the quarry!','Above the thorns!','Through the wax!','Aboard the hanging carriage!','Out of the hive!',
       'Across the freight hooks!','Through the wind tunnel!','Over the trestle!','Points switched!','Aboard at the low bend!','Across the snow chute!','Through the boiler car!','Safe at Summit Station!'];
     const hints=['Jump the baggage cars next.','Next up, dive through the hay.','Climb the drums next.',
       rescues()+'/4 toys home. Wall kick unlocked!', 'Race the ore wheel next.', 'Tip the skips next.',
@@ -125,14 +166,14 @@
       'Race the handcar to the points next.', rescues(12)+'/4 Highwire toys home. Redline Summit ahead.',
       'Steer the loose roof next.', 'The boiler car and engine are ahead.',
       'Land on all three engine brakes next.',totalRescues()+'/20 toys home. The campers are safe!'];
-    if(reunion)portrait('reunion',s.index-3,s.index===19?endingAge:3);
+    if(reunion)portrait('reunion',s.index-3,endingAge);
     else $('reunion').hidden=true;
     label('result',paused?'Taking a breather':titles[s.index]);
     label('summary',paused?(s.wing?'Tap Jump again before landing to reach the high tickets.':cueForResume()):
       (s.toy?R.tracks[s.index].toy+' rescued! ':'Toy missed. ')+(s.chain===3?'Full chain! ':'Chain '+s.chain+'/3. ')+
       hints[s.index]);
     $('hint').hidden=reunion||(!paused&&(s.index>0||s.tickets===7));
-    label('hint',paused?'Hold Roll for speed. Release to brake.': 'Replay tip · Jump in midair at the winged ticket.');
+    label('hint',paused?(s.wing?'Gold means an optional jump.':R.signal(s).text):'Replay tip · Jump in midair at the winged ticket.');
     if(award>=0 && !paused){
       R.gallery.icon($('award'),'pin'+award);
       label('stamp',R.points(s)+' points · '+(award===5?'Golden Pip earned!':'Region pin earned!'));
@@ -146,7 +187,10 @@
   }
   function pause(value){
     if(s.done||modal)return;
-    resetKeys();paused=value;carry=0;last=0;hud();overlay();
+    if(!value)showCab();
+    // Pause discards pending taps. The normal keyup and pointerup
+    // handlers still release controls while the simulation is stopped.
+    taps.clear();highlight();paused=value;carry=0;last=0;hud();overlay();
   }
   function event(e){
     R.note(e);
@@ -156,24 +200,23 @@
     if(e.kind==='toy')message(R.tracks[s.index].toy+' found!');
     if(e.kind==='save'){
       book.checkpoint=true;save();
-      R.gallery.approach(s.index);
       const split=book.runs[s.index].split;
       if(book.showGhost && split && !s.falls && !s.fromSave){
         const gap=s.split-split;
         message(!gap?'Checkpoint · Tied':R.seconds(Math.abs(gap))+(gap<0?' ahead':' behind'));
       }
     }
-    if(e.kind==='caught'){render.clear();message('Caught! Hold Roll to race again');}
-    if(e.kind==='raceLost'){render.clear();message('Handcar won · Try the high track');}
-    if(e.kind==='missedPoints'){render.clear();message('Reach the points on the high track first');}
+    if(e.kind==='caught')retryHint('Caught! Hold Roll to race again');
+    if(e.kind==='raceLost')retryHint('Handcar won · Try the high track');
+    if(e.kind==='missedPoints')retryHint('Reach the points on the high track first');
     if(e.kind==='points')message('Points switched!');
-    if(e.kind==='sledMiss'){render.clear();message('Retry · Steer RIGHT, jump at green');}
+    if(e.kind==='sledMiss')retryHint('Retry · Steer RIGHT, jump at green');
     if(e.kind==='sledfork')message('Green chute!');
     if(e.kind==='pedal')message(s.engineSpeed===0?'Engine stopped!':'Brake '+s.hits.filter(Boolean).length+' of 3!');
-    if(e.kind==='brakeMiss'){render.clear();message('Land on all three brake pedals in order');}
-    if(e.kind==='boilerMiss'){render.clear();message('Dive through the hatch and climb both vents');}
-    if(e.kind==='hivemiss'){render.clear();message('Ride the released hive before jumping');}
-    if(e.kind==='fall'){render.clear();message(s.checkpoint?'Checkpoint · Try again!':s.index===13?'Try again · Dive below the gust':s.index>=6?'Try again · Jump at green':'Jump at the edge!');}
+    if(e.kind==='brakeMiss')retryHint('Land on all three brake pedals in order');
+    if(e.kind==='boilerMiss')retryHint('Dive through the hatch and climb both vents');
+    if(e.kind==='hivemiss')retryHint('Ride the released hive before jumping');
+    if(e.kind==='fall')retryHint(s.checkpoint?'Checkpoint · Try again!':s.index===13?'Try again · Dive below the gust':s.index>=6?'Try again · Jump at green':'Jump at the edge!');
     if(e.kind==='finish'){
       previousTime=book.runs[s.index].best;
       stamped=s.tickets===7&&!book.runs[s.index].stamp;
@@ -194,10 +237,14 @@
     // stored ghost on the same simulation clock at every ride speed.
     const dt=real*book.speed/100;
     if(!paused&&!modal){
-      if(throughDelay>0 && (throughDelay-=real)<=0)start(s.index+1,true);
+      if(throughDelay>0 && (throughDelay-=real)<=0){
+        start(s.index+1,true);last=now;
+      }
       if(!s.done){
         carry+=dt;
         const keys=input();
+        // Start the next painting when the player commits to the ride.
+        if(!s.ticks && (keys.roll||keys.jump||keys.left||keys.right))R.gallery.approach(s.index);
         while(carry>=R.dt && !s.done){
           R.step(s,keys);
           for(const e of s.events)event(e);
@@ -208,18 +255,22 @@
       }
       if(toast>0 && (toast-=real)<=0)$('callout').hidden=true;
       render.draw(s,dt,book.showGhost?book.runs[s.index]:null);
-      if(s.done && s.index===19 && endingAge<1.5){
+      if(s.done && s.index%4===3 && endingAge<1.5){
         endingAge+=real;
-        render.station($('reunion'),book,endingAge);
+        if(s.index===19)render.station($('reunion'),book,endingAge);
+        else render.reunion($('reunion'),book,s.index-3,endingAge);
       }
     }
     requestAnimationFrame(frame);
   }
+  // The mail sack ends with Roll released. Accept a new hold during a
+  // Nonstop transfer. start() drops taps and all other controls at the cut.
+  const accepts=key=>!paused&&!modal&&(!s.done||(throughDelay>0&&key==='roll'));
   buttons.forEach(b=>{
     b.oncontextmenu=e=>e.preventDefault();
     b.onpointerdown=e=>{
       e.preventDefault();
-      if(s.done||paused||modal)return;
+      if(!accepts(b.dataset.key))return;
       b.setPointerCapture(e.pointerId);
       const k=b.dataset.key;
       pointers.set(e.pointerId,k);taps.add(k);highlight();
@@ -229,19 +280,46 @@
     };
   });
   window.addEventListener('keydown',e=>{
-    if(modal||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(modal||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
+    if(e.code==='Tab'){
+      // Shift may be part of reverse focus navigation instead of a roll.
+      keyboard.delete('ShiftLeft');keyboard.delete('ShiftRight');
+      taps.delete('roll');highlight();
+      return;
+    }
     if(e.code==='Enter' && (paused||s.done) && !e.repeat && !throughDelay && !e.target.closest('button:focus-visible,a:focus-visible')){
       e.preventDefault();$('go').click();return;
     }
     if(e.code==='KeyR'&&!e.repeat){start(s.index);return;}
     if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat){pause(!paused);return;}
-    if(!codes[e.code]||s.done||paused)return;
+    if(!codes[e.code])return;
+    if(!accepts(codes[e.code])){
+      // The map opener can still have focus. A Jump during a transfer
+      // must not click that button on keyup or scroll the next stage away.
+      if(throughDelay>0)e.preventDefault();
+      return;
+    }
+    // When the player starts moving, Space should jump even if the last
+    // click was Sound or Stages. Leave Tab, Shift+Tab and button activation
+    // alone until an actual movement command takes over.
+    const control=e.target.closest('button:not([data-key]),a');
+    if(e.code==='Space' && control?.matches('button:focus-visible')){
+      const held=input();
+      if(!held.roll&&!held.left&&!held.right)return;
+    }
     e.preventDefault();
+    if(control && codes[e.code]!=='roll')control.blur();
     if(!e.repeat){keyboard.add(e.code);taps.add(codes[e.code]);highlight();}
   });
-  window.addEventListener('keyup',e=>{keyboard.delete(e.code);highlight();});
+  window.addEventListener('keyup',e=>{
+    // Shift on its own could still become Shift+Tab. Once released after
+    // a roll, the next Space is a jump even on the low road, on foot.
+    if(keyboard.delete(e.code) && codes[e.code]==='roll' && !paused && !modal)
+      e.target.closest?.('button:not([data-key]),a')?.blur();
+    highlight();
+  });
   window.addEventListener('blur',()=>{if(s.time>0&&!s.done&&!modal&&(s.ground===-1||Math.abs(s.vx)>0))pause(true);resetKeys();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true);});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){resetKeys();pause(true);}});
   window.addEventListener('resize',()=>render.draw(s,0));
   $('sound').onclick=()=>{
     sound=R.sound(!sound);
@@ -250,6 +328,24 @@
   };
   $('retry').onclick=$('again').onclick=()=>start(s.index);
   $('pause').onclick=()=>pause(!paused);
+  // A second finger on Pause or Resume gets a touchend but may not
+  // generate a click while the first finger holds Roll. Handle just that
+  // contact, retaining native single taps, keyboard activation and drag-out.
+  for(const button of [$('pause'),$('go'),$('again'),$('retry')]){
+    let second=null;
+    button.addEventListener('touchstart',e=>{
+      second=e.touches.length>1?e.changedTouches[0].identifier:null;
+    },{passive:true});
+    button.addEventListener('touchcancel',()=>{second=null;});
+    button.addEventListener('touchend',e=>{
+      if(second===null)return;
+      const finger=Array.from(e.changedTouches).find(t=>t.identifier===second);
+      if(!finger)return;
+      second=null;
+      e.preventDefault();
+      if(button.contains(document.elementFromPoint(finger.clientX,finger.clientY)))button.click();
+    },{passive:false});
+  }
   $('go').onclick=()=>{
     if(paused)pause(false);
     else if(s.index+1<R.tracks.length)start(s.index+1);
@@ -258,13 +354,23 @@
   let ticket;
   for(const d of document.querySelectorAll('dialog')){
     d.querySelector('.close').onclick=()=>d.close();
-    d.onclose=()=>{modal=false;ticket=null;last=0;};
+    d.onclose=()=>{
+      // A route selection already started its own clock. A queued close
+      // must not drop its first input frame or interrupt a newer dialog.
+      if(modal!==d || d.open)return;
+      modal=null;ticket=null;last=0;
+      showCab();
+    };
   }
-  function open(id){resetKeys();modal=true;$(id).showModal();$(id).scrollTop=0;}
+  function open(id){resetKeys();modal=$(id);modal.showModal();modal.scrollTop=0;}
   $('guide').onclick=()=>open('help');
   $('ghost').onchange=()=>{book.showGhost=$('ghost').checked;save();};
   $('through').onchange=()=>{book.through=$('through').checked;save();};
-  $('speed').onchange=()=>{book.speed=Number($('speed').value);save();hud();};
+  for(const option of $('speed').options)$('pauseSpeed').add(option.cloneNode(true));
+  $('speed').onchange=$('pauseSpeed').onchange=e=>{
+    book.speed=Number(e.target.value);
+    save();hud();
+  };
   $('route').onclick=()=>{
     $('routes').replaceChildren();
     $('jumpTo').replaceChildren();
@@ -272,23 +378,32 @@
     $('album').hidden=!book.cards[3].best;
     $('move').hidden=!book.kickUnlocked;
     $('honey-move').hidden=!book.honeyUnlocked;
-    const stamps=R.stamps(book);
-    label('tally',totalRescues()+' toys home  ·  '+stamps+' stamps  ·  '+R.total(book)+' pts');
+    const rescued=totalRescues(),stamps=R.stamps(book);
+    label('tally',rescued+(rescued===1?' toy':' toys')+' home  ·  '+
+      stamps+(stamps===1?' stamp':' stamps')+'  ·  '+R.total(book)+' pts');
     const add=(el,tag,content,style)=>{
       const node=document.createElement(tag);
       node.textContent=content;if(style)node.className=style;el.appendChild(node);
       return node;
     };
+    // The route sheet packs the twenty small vistas in four-stop rows.
+    // The full-resolution level images stay out of the menu's working set.
+    const panorama=(el,i)=>{
+      const scene=add(el,'span','','vista');
+      scene.setAttribute('aria-hidden','true');
+      scene.style.backgroundPosition=((i%4)*100/3)+'% '+Math.floor(i/4)*25+'%';
+    };
     R.tracks.forEach((t,i)=>{
       if(t.region!==R.tracks[i-1]?.region){
-        const heading=add($('routes'),'h3',t.region);
+        const heading=add($('routes'),'h3','');
+        panorama(heading,i);
+        add(heading,'b',t.region);
         const count=R.stamps(book,i/4);
         const pin=add(heading,'canvas','');
         pin.width=pin.height=128;
         pin.setAttribute('aria-label',count+'/4 stamps');
         R.gallery.icon(pin,'pin'+(i/4),count<4);
-        add(heading,'span',count+'/4');
-        heading.style.backgroundImage='linear-gradient(90deg,#031d2efa,transparent),url(assets/art/'+R.gallery.scenes[i]+'.webp)';
+        add(heading,'span',count+'/4','pinCount');
         const stop=add($('jumpTo'),'button',String(i+1).padStart(2,'0')+'–'+String(i+4).padStart(2,'0'));
         stop.title=t.region;
         stop.classList.toggle('current',i<=s.index&&s.index<i+4);
@@ -298,9 +413,13 @@
       b.disabled=i>0&&!book.cards[i-1].best;
       if(i===s.index)b.setAttribute('aria-current','step');
       add(b,'b',String(i+1).padStart(2,'0'),'number');
+      panorama(b,i);
       const title=add(b,'span',t.name,'routeTitle');
       if(card.best)add(title,'small',card.best+' pts'+(run.best?'  ·  '+R.seconds(run.best):'')+(card.chain?'  ·  Chain':''));
-      if(b.disabled)add(b,'small','Locked');
+      if(b.disabled){
+        add(b,'span','','fitting lock').setAttribute('aria-hidden','true');
+        add(b,'small','Locked');
+      }
       else{
         const ticket=add(b,'canvas','');
         ticket.width=80;ticket.height=72;
@@ -312,7 +431,7 @@
         icon.setAttribute('aria-label',t.toy+(card.toy?' rescued':' missing'));
       }
       // The native close event arrives on a later frame. Accept the first key immediately.
-      b.onclick=()=>{$('map').close();modal=false;start(i);};
+      b.onclick=()=>{$('map').close();modal=null;start(i);};
       $('routes').appendChild(b);
     });
     portrait('passengers');
@@ -332,12 +451,14 @@
       }
       label('collection',stamps===20?'All 20 stamped! Golden Pip is yours.':
         'Stamp all four stages in a region for its pin. All 20 earn Golden Pip.');
-      const missing=book.runs.findIndex((r,i)=>book.cards[i].best&&!r.stamp);
-      $('missing').hidden=missing<0;
-      if(missing>=0){
-        label('missing','Hunt tickets in '+R.tracks[missing].name+' →');
-        $('missing').onclick=()=>$('routes').querySelectorAll('button')[missing].click();
+      function replay(id,i,goal){
+        $(id).hidden=i<0;
+        if(i<0)return;
+        label(id,goal(R.tracks[i])+' →');
+        $(id).onclick=()=>$('routes').querySelectorAll('button')[i].click();
       }
+      replay('lost',book.cards.findIndex(c=>c.best&&!c.toy),t=>'Rescue '+t.toy+' in '+t.name);
+      replay('missing',book.runs.findIndex((r,i)=>book.cards[i].best&&!r.stamp),t=>'Hunt tickets in '+t.name);
       const album=add($('jumpTo'),'button','Book');
       album.onclick=()=>$('album').scrollIntoView({block:'start'});
     }

@@ -1,0 +1,32 @@
+# Rattletrap Express | Screen playtest | December 26, 2026
+# Each row starts with the stage and its finishing tick at 120 Hz.
+# The remaining fields are the keys held for a number of display frames at 60 Hz.
+# S holds Shift, J presses Space, L and R steer with the arrow keys.
+# A number alone means coast with no keys down. SJ1 is a one-frame jump tap during a roll.
+# Begin on the first frame of movement in each stage with no checkpoint.
+#
+# Decisions were made from browser screenshots with the game clock stopped between
+# observations. This is a compact replay of those choices. Startup and result waits
+# are omitted. In the last frame a course can end on the first of two physics steps.
+# Values were checked against the final fixed-step simulation.
+
+01 720 S134 SJ1 S171 SJ1 S53 # Catch the caboose
+02 765 S59 SJ1 S20 SJ1 S59 SJ1 S83 SJ1 S86 SJ1 S60 11 # Special delivery
+03 557 S66 SJ1 S9 24 S120 SJ1 S13 SJ1 S44 # Hayloft dive
+04 550 S61 SJ1 S14 SJ1 S11 16 S171 # Drum roll
+05 970 S100 SJ1 S112 SJ1 S10 12 S51 SJ1 S56 SJ1 S81 SJ1 S58 # Washout wall
+06 784 S60 SJ1 S189 SJ1 S12 SJ1 S80 SJ1 S47 # Ore rush
+07 631 S35 SJ1 S22 SJ1 S85 SJ1 S171 # Tip the skips
+08 559 S67 SJ1 S68 SJ1 S19 SJ1 S73 SJ1 S49 # Sky high
+09 634 S10 SJ1 S16 SJ1 S69 SJ1 S83 SJ1 S73 SJ1 S61 # Honey wall high
+10 531 S112 SJ1 S91 SJ1 S14 SJ1 S46 # Wax drum run
+11 635 S29 SJ1 S19 SJ1 S166 SJ1 S101 # Beetle backstairs
+12 601 S116 SJ1 S15 SJ1 S110 SJ1 S57 # Drop the hive
+13 828 S54 SJ1 S70 SJ1 S72 SJ1 S20 SJ1 S65 SJ1 S68 SJ1 S59 # Freight hook crossing
+14 591 S26 SJ1 S14 SJ1 S24 29 S201 # Upside down draft
+15 700 S61 SJ1 S171 SJ1 S67 SJ1 S48 # The falling trestle
+16 754 S78 SJ1 S133 SJ1 S14 SJ1 S91 SJ1 S57 # Race to the points
+17 550 S85 SJ1 S16 SJ1 S121 SJ1 S50 # Chase the shadow
+18 722 S86 SJ1 S14 SJ1 S54 RS148 RSJ1 RS56 # Snow-chute roof
+19 640 S72 SJ1 S11 19 S64 SJ1 S58 SJ1 S93 # Boiler backdraft
+20 882 S83 SJ1 S16 SJ1 S44 LS72 LSJ1 LS47 RS67 RSJ1 RS108 # Brake the engine

@@ -62,7 +62,7 @@
         {kind:'bank', x:-80, w:700, y:390},
         {kind:'path', x:480, w:1420, y:504},
         spring(930,435), spring(1300,360), spring(1670,285),
-        {kind:'cart', x:1920, w:405, y:210, swing:38, rate:2, lever:155}
+        {kind:'cart', x:1920, w:405, y:210, swing:38, rate:2, lever:206}
       ],
       impacts:[2,3,4].map(on=>({kind:'spring',on,offset:106,h:10}))
     },
@@ -178,8 +178,8 @@
     {
       name:'Beetle backstairs', region:'Honeycomb Heights', toy:'Thimble',
       gold:[180,320],
-      start:110, end:2770, pickup:[2237,73], checkpoint:[1540,290,3],
-      strips:[[415,430,85],[1660,290,55]],
+      start:110, end:2770, pickup:[2286,65], checkpoint:[1540,290,3],
+      strips:[[400,430,100],[1645,290,70]],
       thorns:[[660,760,525],[1795,480,525]],
       platforms:[
         {kind:'hive',x:-80,w:740,y:430},
@@ -255,7 +255,7 @@
     {
       name:'Race to the points', region:'Highwire Pass', toy:'Buttonhook',
       start:110, end:3030, pickup:[2605,116], checkpoint:[1320,410,1],
-      race:{start:0,points:2190,speed:405,on:2,y:515},
+      race:{start:0,points:2190,speed:405,on:2,y:552},
       strips:[[580,410,75],[1600,410,70],[2425,265,85]],
       platforms:[
         {kind:'rail',x:-80,w:800,y:410},
@@ -288,7 +288,7 @@
     {
       name:'Snow-chute roof', region:'Redline Summit', toy:'Flurry',
       start:110, end:2650, pickup:[2115,290], checkpoint:[420,420,0],
-      sled:{on:1,forkX:1510,jumpX:1700,endX:1820,speed:300,drop:120,steer:50},
+      sled:{on:1,forkX:1510,jumpX:1700,frontJump:1940,endX:1820,speed:300,drop:120,steer:50},
       strips:[[620,420,100]],
       platforms:[
         {kind:'rail',x:-80,w:850,y:420},
@@ -303,14 +303,14 @@
     },
     {
       name:'Boiler backdraft', region:'Redline Summit', toy:'Cinder',
-      start:110, end:2700, pickup:[2170,100], checkpoint:[1020,455,1,1],
-      strips:[[510,222,120],[1180,455,125]],
+      start:110, end:2700, pickup:[2180,107], checkpoint:[1020,455,1,1], ticketVent:2, toyVent:3,
+      strips:[[510,222,120],[1145,455,160]],
       platforms:[
         {kind:'loft',x:-80,w:1320,y:222},
         {kind:'rail',x:580,w:760,y:455},
         {kind:'vent',x:1430,w:300,y:365,lift:22,rate:1.6},
-        {kind:'vent',x:1840,w:300,y:275,lift:18,rate:1.9,phase:1},
-        {kind:'train',x:2240,w:510,y:230,swing:18,rate:1.7}
+        {kind:'vent',x:1820,w:320,y:275,lift:18,rate:1.9,phase:1},
+        {kind:'train',x:2220,w:530,y:230,swing:18,rate:1.7}
       ],
       impacts:[
         {kind:'floor',on:0,offset:980,w:520},
@@ -324,7 +324,7 @@
       strips:[[620,490,120],[925,365,110],[665,260,115]],
       platforms:[
         {kind:'rail',x:-80,w:840,y:490},
-        {kind:'pedal',x:850,w:530,y:365,turn:-1},
+        {kind:'pedal',x:850,w:595,y:365,turn:-1},
         {kind:'pedal',x:190,w:600,y:260,turn:1},
         {kind:'pedal',x:930,w:430,y:145,turn:1},
         {kind:'train',x:1510,w:480,y:275}
@@ -341,26 +341,45 @@
   const lines = [
     [[1298,192],[1475,96],[1615,98]],    // launch from the station lip
     [[610,194],[768,89],[880,76]],       // between cars one and two
-    [[1775,332],[1934,212],[2060,209]],
-    [[593,238],[754,134],[866,158]],     // dive back onto the first drum
-    [[998,265],[1130,205],[1240,212]],   // drift off the wall-kick shelf
+    [[1775,332],[1934,212],[2040,226]],
+    [[593,238],[754,134],[818,162]],     // dive back onto the first drum
+    [[998,265],[1130,225],[1215,215]],   // drift off the wall-kick shelf
     [[1974,338],[2135,205],[2265,204]],
     [[428,216],[592,124],[720,137]],
-    [[1175,264],[1336,164],[1467,161]],
-    [[202,311],[346,185],[476,183]],
+    [[1189,272],[1348,172],[1467,161]],
+    [[202,311],[346,185],[464,205]],
     [[1849,295],[2036,166],[2188,163]],
     [[385,269],[548,170],[678,167]],
-    [[1030,262],[1190,154],[1320,151]],
-    [[1582,202],[1742,102],[1874,99]],
+    [[1048,270],[1200,164],[1320,151]],
+    [[1650,207],[1805,110],[1940,107]],
     [[271,201],[432,59],[562,56]],
-    [[2286,238],[2450,117],[2580,114]],
+    [[2330,245],[2480,133],[2604,132]],
     [[1720,280],[1880,159],[2010,156]],
     [[754,285],[915,166],[1045,163]],
     [[754,287],[915,168],[1045,165]],
-    [[1631,234],[1792,105],[1922,102]],
-    [[777,327],[938,228],[1068,225]]
+    [[1640,234],[1844,110],[1915,135]],
+    [[777,327],[942,236],[1060,241]]
   ];
   R.tracks.forEach((t,i)=>{t.tickets=lines[i];});
+  // The steam lifts the first two tickets. Both art and collision use the
+  // same line. The last ticket is a stationary target above the next vent.
+  R.ticketLine=function(t,s){
+    if(t.ticketVent==null)return t.tickets;
+    const vent=t.platforms[t.ticketVent], rise=R.surface(vent,vent.x,s)-vent.y;
+    const [[x,y],[u,v],last]=t.tickets;
+    return [[x,y+1.5*rise],[u,v+.5*rise],last];
+  };
+  // The second jet carries Cinder just above the piston. Follow its
+  // stroke so the toy stays within reach on a high or low rebound.
+  R.toyPosition=function(t,s){
+    if(t.toyVent==null)return t.pickup;
+    const vent=t.platforms[t.toyVent], rise=R.surface(vent,vent.x,s)-vent.y;
+    return [t.pickup[0],t.pickup[1]+1.25*rise];
+  };
+  // The aerial route can land at the front of the loose roof. The same
+  // mark drives its green light and its jump cue, even at that far end.
+  R.sledReady=(s,{sled})=>s.ground===sled.on && s.sledFork &&
+    (s.sledX>=sled.jumpX || s.x>=sled.frontJump);
   R.left = (p, time, s) => p.kind==='sled' && s?.sledX!=null ? s.sledX : p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);
   R.rampReady = s => s.hits[0] && s.hits[1];
   R.surface = function (p, x, s, time=s?.time??0) {

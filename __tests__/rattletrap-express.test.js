@@ -1,6 +1,6 @@
 const fs=require('fs'), path=require('path'), vm=require('vm');
 const window={};
-for (const file of ['tracks','logic']) {
+for (const file of ['tracks','logic','advice']) {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../rattletrap-express/assets/js',file+'.js'),'utf8'),{window});
 }
 const R=window.RX;
@@ -858,5 +858,203 @@ test('a fall preserves a completed strip but clears a partial strip and disquali
     R.file(b,s);
     expect(b.runs[1].best).toBe(0);
     expect(b.runs[1].stamp).toBe(delay!==null);
+  }
+});
+test('the optional jump light is off until the nose of a gold strip, then yields to the main route',()=>{
+  for(const [i,t] of R.tracks.entries()){
+    if(!t.gold)continue;
+    const s=R.start(i);
+    s.x=t.gold[0]-1;
+    expect(R.signal(s).action).toBe('');
+    s.x++;
+    expect(R.signal(s)).toMatchObject({action:'jump',bonus:true});
+    expect(R.signal(s,true)).toMatchObject({action:'',bonus:false});
+    s.x=t.gold[1];
+    expect(R.signal(s).bonus).toBe(false);
+  }
+});
+test('a tap just before the winged ticket fires exactly once and cannot redirect a dive',()=>{
+  for(const dive of [false,true]){
+    const s=R.start(1),[x,y]=R.tracks[1].tickets[0];
+    Object.assign(s,{x:x-53,y:y+25,vx:460,ground:-1,rollHeld:true});
+    const flight=[];
+    for(let j=0;j<12;j++){
+      R.step(s,{jump:j===0,roll:!dive||j!==1});
+      flight.push(...s.events.map(e=>e.kind));
+    }
+    expect(flight.filter(k=>k==='wing')).toHaveLength(dive?0:1);
+    expect(flight).toContain('ticket');
+    expect(s.wing).toBe(false);
+    expect(s.dive).toBe(dive);
+  }
+});
+test('the wing cue asks for release before lighting a fresh jump',()=>{
+  const s=R.start(1);
+  for(let k=0;k<220&&!s.wing;k++)R.step(s,{roll:true,jump:s.x>=505});
+  expect(s.wing).toBe(true);
+  expect(R.signal(s)).toEqual({text:'Let go of Jump · Tap again!',action:'',bonus:true});
+  R.step(s,{roll:true});
+  expect(R.signal(s)).toMatchObject({action:'jump',bonus:true});
+  R.step(s,{roll:true,jump:true});
+  expect(s.events.map(e=>e.kind)).toContain('wing');
+  expect(R.signal(s).bonus).toBe(false);
+});
+test('the wing changes only lift and cannot steer Pip or collect tickets at a distance',()=>{
+  const make=()=>{
+    const s=R.start(0);
+    for(let tick=0;tick<400&&!s.wing;tick++)R.step(s,{roll:true});
+    expect(s.wing).toBe(true);
+    return s;
+  };
+  const high=make(),low=make();
+  R.step(high,{roll:true,jump:true});R.step(low,{roll:true});
+  expect(high.vx).toBe(low.vx);
+  expect(high.x).toBe(low.x);
+  expect(high.vy).toBeLessThan(low.vy);
+  expect(high.tickets).toBe(1);
+  for(let tick=0;tick<22;tick++){
+    R.step(high,{left:true});R.step(low,{left:true});
+    expect(high.x).toBe(low.x);
+  }
+  for(let tick=0;tick<80;tick++)R.step(high,{left:true});
+  expect(high.tickets).not.toBe(7);
+});
+test('the steam carries the first two tickets and catches at their displayed heights',()=>{
+  const t=R.tracks[18],vent=t.platforms[t.ticketVent];
+  const base=JSON.stringify(t.tickets);
+  for(const sign of [1,-1]){
+    const s=R.start(18,true);
+    s.time=Math.PI*(sign===1?.5:1.5)/vent.rate;
+    const line=R.ticketLine(t,s);
+    expect(line[0][1]).toBeCloseTo(t.tickets[0][1]+sign*1.5*vent.lift);
+    expect(line[1][1]).toBeCloseTo(t.tickets[1][1]+sign*.5*vent.lift);
+    expect(line[2]).toEqual(t.tickets[2]);
+    // Stand 35 units towards the displaced edge, beyond a static pickup.
+    Object.assign(s,{x:line[0][0],y:line[0][1]+25+sign*35,ground:-1});
+    R.step(s,{});
+    expect(s.tickets).toBe(1);
+    const event=s.events.find(e=>e.kind==='ticket');
+    expect(event.y).toBeCloseTo(R.ticketLine(t,s)[0][1]);
+  }
+  expect(JSON.stringify(t.tickets)).toBe(base);
+});
+test('Cinder floats on the second vent and the rescue uses the displayed center',()=>{
+  const t=R.tracks[18],vent=t.platforms[t.toyVent];
+  const base=t.pickup.slice();
+  for(const sign of [1,-1]){
+    const s=R.start(18,true);
+    s.time=(Math.PI*(sign===1?.5:1.5)-vent.phase)/vent.rate;
+    const [x,y]=R.toyPosition(t,s);
+    expect(x).toBe(base[0]);
+    expect(y).toBeCloseTo(base[1]+sign*1.25*vent.lift);
+    // A static pickup would fail the first catch and award the second.
+    for(const [delta,found] of [[36,true],[-48,false]]){
+      const run=R.start(18,true);
+      Object.assign(run,{time:s.time,x,y:y+25+sign*delta,ground:-1});
+      R.step(run,{});
+      expect(run.toy).toBe(found);
+    }
+  }
+  expect(t.pickup).toEqual(base);
+  for(const other of R.tracks.filter(track=>track!==t)){
+    expect(R.toyPosition(other,{time:2})).toBe(other.pickup);
+  }
+});
+test('edge grace preserves a bucket takeoff for breaking the skylight',()=>{
+  const s=R.start(7),bucket=R.tracks[7].platforms[1];
+  Object.assign(s,{x:bucket.x+bucket.w-1,y:bucket.y,ground:1,rollHeld:true,vx:460});
+  R.step(s,{roll:true});
+  expect(s.ground).toBe(-1);
+  R.step(s,{roll:true,jump:true});
+  expect(s.bucketJump).toBe(true);
+  for(let i=0;i<40;i++)R.step(s,{roll:true});
+  expect(s.hits[2]).toBe(true);
+});
+test('a rider at the front of the sled is told to jump after steering, before overshooting Flurry',()=>{
+  const s=R.start(17),t=R.tracks[17];
+  Object.assign(s,{ground:t.sled.on,sledX:t.sled.jumpX-43,x:t.sled.frontJump});
+  expect(R.signal(s).action).toBe('right');
+  s.sledSteer=1;s.sledFork=true;
+  expect(R.signal(s).action).toBe('jump');
+  s.x-=50;
+  expect(R.signal(s).action).toBe('');
+  s.sledX=t.sled.jumpX;
+  expect(R.signal(s).action).toBe('jump');
+});
+test('an older book gets safe defaults while valid pace and personal preferences round trip',()=>{
+  const old=R.journal({cards:[{best:850}],speed:0,through:1,showGhost:'yes'});
+  expect(old).toMatchObject({speed:100,through:false,showGhost:false});
+  expect(old.runs[0]).toEqual({stamp:false,best:0,split:0,trail:[]});
+  for(const speed of [50,75,100]){
+    const loaded=R.journal({...old,speed,through:true,showGhost:true});
+    expect(loaded).toMatchObject({speed,through:true,showGhost:true});
+    expect(R.total(loaded)).toBe(850);
+  }
+});
+
+function artwork(createImageBitmap,preview=false){
+  const root=path.join(__dirname,'../rattletrap-express');
+  const window={RX:{tracks:R.tracks}};
+  const document={getElementById:id=>preview&&id==='departure'?{}:null};
+  const requested=[];
+  class Image {
+    addEventListener(event,fn){if(event==='load')this.listener=fn;}
+    set src(relative){
+      requested.push(relative);
+      this.complete=fs.existsSync(path.join(root,relative));
+      this.naturalWidth=this.complete?1:0;
+      if(this.complete){this.listener?.();this.onload?.();}
+      else this.onerror?.();
+    }
+  }
+  vm.runInNewContext(fs.readFileSync(path.join(root,'assets/js/illustration.js'),'utf8'),
+    {window,document,Image,createImageBitmap});
+  return {gallery:window.RX.gallery,requested};
+}
+test('each panorama and required sprite sheet resolves locally and scenes outside the current region can be revisited',()=>{
+  const {gallery,requested}=artwork();
+  expect(new Set(gallery.scenes).size).toBe(R.tracks.length);
+  for(const i of [...R.tracks.keys(),0]){
+    gallery.prepare(i);
+    gallery.approach(i);
+    expect(gallery.ready(gallery.scenes[i])).toBeTruthy();
+  }
+  for(const src of requested)expect(fs.existsSync(path.join(__dirname,'../rattletrap-express',src))).toBe(true);
+  expect(requested.filter(name=>name.endsWith('/crossings.webp'))).toHaveLength(1);
+  expect(requested.filter(name=>name.endsWith('/suspension.webp'))).toHaveLength(1);
+  expect(requested).not.toContain('assets/art/departure.webp');
+  expect(gallery.ready('unavailable')).toBeNull();
+});
+test('the opening sheet starts first and the full-size and reunion paintings replace their images when decoded',async()=>{
+  const bitmap=jest.fn(img=>Promise.resolve({source:img}));
+  const {gallery,requested}=artwork(bitmap,true);
+  gallery.prepare(0);
+  expect(requested[0]).toBe('assets/art/departure.webp');
+  expect(requested).toContain('assets/art/crossing.webp');
+  expect(requested).not.toContain('assets/art/crossings.webp');
+  expect(requested).not.toContain('assets/art/suspension.webp');
+  const pip=gallery.ready('pip',true);
+  await Promise.resolve();
+  expect(gallery.ready('pip').source).toBe(pip);
+  for(const [stage,name] of [[3,'postcards'],[4,'crossings'],[10,'suspension'],[19,'arrival']]){
+    gallery.prepare(stage);
+    expect(requested).toContain('assets/art/'+name+'.webp');
+    const source=gallery.ready(name);
+    await Promise.resolve();
+    expect(gallery.ready(name).source).toBe(source);
+  }
+});
+test('drawing a sign can use the image immediately and survives a rejected bitmap decode',async()=>{
+  for(const ok of [true,false]){
+    const texture={};
+    const {gallery}=artwork(()=>ok?Promise.resolve(texture):Promise.reject(Error('unsupported bitmap')));
+    const ctx={drawImage:jest.fn()};
+    const source=gallery.ready('hardware');
+    expect(gallery.sprite(ctx,'greenPlate',3,4,105,34)).toBe(true);
+    expect(ctx.drawImage.mock.calls[0][0]).toBe(source);
+    await Promise.resolve();
+    gallery.sprite(ctx,'greenPlate',3,4,105,34);
+    expect(ctx.drawImage.mock.calls[1][0]).toBe(ok?texture:source);
+    expect(ctx.drawImage.mock.calls[1].slice(-4)).toEqual([3,4,105,34]);
   }
 });

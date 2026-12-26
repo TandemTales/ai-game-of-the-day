@@ -46,9 +46,7 @@
       c.restore();
     }
     function glow(x,y,r,color){
-      const g=c.createRadialGradient(x,y,0,x,y,r);
-      g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');
-      box(x-r,y-r,r*2,r*2,g);
+      R.gallery.light(c,x,y,r,color,color.slice(0,7)+'00');
     }
     function quarryMesa(x,y,w,h,index,near){
       c.save();c.translate(x,y);c.scale(w/200,h/235);
@@ -188,7 +186,40 @@
         box(x+33,y-1,10+mod(37*i,42),3,'#fff8cc96',2);
       }
     }
+    function washout(view,w,time){
+      const clock=reduced.matches?0:time;
+      if(!R.gallery.ready('crossings')){
+        const water=c.createLinearGradient(0,488,0,540);
+        water.addColorStop(0,'#4ba8b0');water.addColorStop(1,'#114061');
+        box(view,488,w,60,water);box(view,488,w,2,'#fbe9b4');
+        return;
+      }
+      // The river passes behind each support. Mirror alternate lengths
+      // so the wave profiles meet, with a small overlap for fractional zoom.
+      const width=1140,shift=clock*58;
+      const level=442+1.8*Math.sin(clock*2.3);
+      for(let i=Math.floor((view+shift)/width);i*width-shift<view+w;i++){
+        const flip=i%2;
+        c.save();c.translate((i+flip)*width-shift,level);
+        if(flip)c.scale(-1,1);
+        sprite('current',-1,0,width+2,122);c.restore();
+      }
+    }
     function foam(x,y,time){
+      time=reduced.matches?0:time;
+      if(R.gallery.ready('crossings')){
+        const t=time*3.4+x;
+        sprite('breaker',x+13+6*Math.sin(t),y+9,162,38+6*Math.cos(t),.5,1);
+        sprite('eddy',x-7,y+9+Math.cos(t)*3,105,51+8*Math.sin(t),.77,1);
+        // Sunlit spray rises from the breaking crest and falls downstream.
+        if(!reduced.matches)for(let i=0;i<9;i++){
+          const u=mod(time*1.48+i*.31,1);
+          const y0=y-8-(35+i%4*7)*4*u*(1-u);
+          const r=1.1+1.3*Math.sin(u*Math.PI);
+          oval(x+16-i*4-53*u,y0,r,r,'#fffae4bd');
+        }
+        return;
+      }
       for(let i=0;i<17;i++){
         const t=mod(time*1.35+i*.31,1),a=x+Math.cos(i*13.2)*33-t*72,b=y-11*Math.sin(t*Math.PI);
         oval(a,b+i%3*6,17*(1-t)+2,10*(1-t)+2,i%2?'#b7ffeb':'#63c9ca');
@@ -436,6 +467,12 @@
       // Mid-distance props and atmosphere move at different depths.
       const snow=i>=16&&i!==18, pollen=i>=8&&i<=11;
       const clock=reduced.matches?0:time;
+      if(!i && view<254){
+        c.save();c.translate(-29-view*1.12,-37);
+        c.rotate(Math.sin(clock*.92)*.012);
+        sprite('cottonwood',0,0,250,0);
+        c.restore();
+      }
       if(i===4||i===6){
         c.save();c.globalAlpha=.74;
         const anchor=730-view*.6;
@@ -582,17 +619,30 @@
       if(rock){
         const left=top[0][0],right=left+p.w,line=top.flat();
         if(p.kind==='hill'){
-          sprite('pear',4,222,139,0,.5,1);
-          sprite('cactus',389,342,174,0,.5,1);
-          sprite('poppy',303,289,116,0,.5,1);
+          sprite('pear',-6,222,128,0,.5,1);
+          sprite('shale',461,390,277,0,.5,1);
+          sprite('cactus',390,342,174,0,.5,1);
+          sprite('blossom',315,292,174,0,.5,1);
+          sprite('yucca',596,448,144,0,.5,1);
+          sprite('quail',1030,444,154,0,.5,1);
         }
         if(p.kind==='bank'){
-          sprite(quarryCut?'quartz':'pear',left+46,p.y+14,151,0,.5,1);
-          sprite(quarryCut?'gold':'poppy',left+142,p.y+12,82,0,.5,1);
+          sprite(quarryCut?'amethyst':'pear',left+46,p.y+14,151,0,.5,1);
+          sprite(quarryCut?'gold':'blossom',left+152,p.y+10,121,0,.5,1);
         }
+        // Undercut the sandstone below the contact line. Keep the painted
+        // lip at the exact x of the launch and the lower path unobstructed.
+        const y=top.at(-1)[1];
+        const face=p.kind==='path'?[right,580]:[
+          right-2,y+15,right-15,y+39,right-13,y+44,right-25,y+61,
+          right-35,y+69,right-53,y+112,right-62,y+116,right-70,580
+        ];
+        const base=Math.min(...top.map(a=>a[1]));
+        const under=p.kind==='bank'?[left+61,580,left+50,base+112,left+45,base+97,
+          left+30,base+83,left+25,base+49,left+8,base+32,left,base+11]:[left,580];
         c.save();
-        path([...line,right,580,left,580],'#7a3331',ink,5);c.clip();
-        const size=914,base=Math.min(...top.map(a=>a[1]));
+        path([...line,...face,...under],'#7a3331',ink,4);c.clip();
+        const size=914;
         for(let j=0;j*size<p.w;j++){
           const x=left+j*size;
           if(x+size<view||x>view+w)continue;
@@ -603,6 +653,11 @@
         const grad=c.createLinearGradient(0,base,0,556);
         grad.addColorStop(0,quarryCut?'#702a5359':'#84261700');grad.addColorStop(1,'#21092992');
         box(left,base,p.w,580-base,grad);
+        if(p.kind!=='path'){
+          path([...face,right-87,y+112,right-53,y+84,right-40,y+47,right-5,y+18],'#2e142b78');
+          path([right-1,y+13,...face.slice(0,10)],'','#f9973d',5);
+          path([right-12,y+37,right-57,y+68,right-54,y+85,right-68,y+97],'','#42172890',3);
+        }
         const rim=(offset,color,lw)=>path(line.map((n,i)=>i%2?n+offset:n),'',color,lw);
         rim(13,'#441825a6',37);rim(9,'#b4501d',27);rim(6,'#f7a340',18);
         rim(2,'#ffd37f',10);rim(0,'#fff6c2',4);
@@ -611,6 +666,11 @@
           oval(x,R.surface(p,x)+10+k*3,3+k*2,1.4,'#aa4a2775');
         }
         c.restore();
+        if(p.kind==='hill'){
+          sprite('shale',282,561,398,0,.5,1);
+          sprite('yucca',316,562,221,0,.5,1);
+          sprite('poppy',460,567,152,0,.5,1);
+        }
         return;
       }
       if(p.kind==='hill'){
@@ -677,7 +737,17 @@
       }
       c.restore();
     }
-    function depot(){
+    function depot(time){
+      if(!reduced.matches && R.gallery.ready('depot')){
+        c.save();
+        for(let i=0;i<5;i++){
+          const f=(time*.46+i/5)%1;
+          c.globalAlpha=.42*(1-f);
+          const x=757+f*(103+10*Math.sin(time)),y=147-f*133;
+          sprite('steam',x,y,36+f*120,46+f*131,.5,.64);
+        }
+        c.restore();
+      }
       if(sprite('depot',820,447,346,325,.5,1)){
         c.save();c.translate(859,260);
         c.textAlign='center';c.textBaseline='middle';c.fillStyle='#482619';
@@ -717,7 +787,18 @@
       text('STATION',809,208,30);
       box(673,236,12,192,'#5e3030');
     }
-    function train(x,y,w,id,time,car='redCar',junction=false){
+    // On all four carriage paintings the last wheel row is 238 in a
+    // 245-pixel crop. At the roof anchor that is -16 + 239 * 189 / 245.
+    const wheelLine=168;
+    function train(x,y,w,id,time,car='redCar',junction=false,hanging=false){
+      if(!hanging && R.gallery.ready('railcars')){
+        const scale=(w+44)/710;
+        for(const centre of [156,555]){
+          const at=x-22+centre*scale;
+          oval(at,y+wheelLine,91*scale,3.5,'#25142366');
+          for(const d of [-44,44])oval(at+d*scale,y+wheelLine,32*scale,2.6,'#24141cb8');
+        }
+      }
       if(sprite(car,x-22,y-16,w+44,189)){
         // A level rim, the full length of the collision strip, sits above the
         // moulded roof. The couplers outside it aren't landing surfaces.
@@ -775,15 +856,13 @@
       for(let i=0;i<3;i++)path([x+i*25,y,x+i*25+9,y,x+i*25+21,y-12,x+i*25+30,y-12,x+i*25+13,y+7,x+i*25+1,y+7],cream);
     }
     function jumpStrip(x,y,w){
-      const enamel=c.createLinearGradient(0,y,0,y+28);
-      enamel.addColorStop(0,'#14c990');enamel.addColorStop(.25,'#009765');enamel.addColorStop(1,'#025346');
-      box(x,y,w,29,enamel,5,'#112938',4);
-      box(x,y,w,4,'#bdff83',2);
-      const n=Math.max(1,Math.round(w/35));
+      if(!sprite('greenPlate',x-1,y-1,w+2,34))box(x,y,w,29,'#007955',5,'#112938',4);
+      box(x+3,y,w-6,3,'#bdff83',2);
+      const n=Math.max(1,Math.round(w/36));
       for(let j=0;j<n;j++){
-        const a=x+(j+.5)*w/n;
-        path([a-10,y+21,a,y+11,a+10,y+21],'','#04342f',8);
-        path([a-10,y+20,a,y+10,a+10,y+20],'','#e6ff86',5);
+        const a=x+w*(.08+.84*(j+.5)/n);
+        path([a-9,y+22,a,y+12,a+9,y+22],'','#04342f',8);
+        path([a-9,y+21,a,y+11,a+9,y+21],'','#e6ff86',5);
       }
     }
     function rail(x,y,w,dim=false,mine=false){
@@ -890,7 +969,7 @@
       const [[x,y],[b,h]]=p.points, w=Math.hypot(b-x,h-y), r=w/2;
       const a=(b+x)/2, head=(h+y)/2+59;
       oval(a,base,76,6,'#3917339c');
-      if(base>head+14){
+      if(base>head+14 && !sprite('coil',a,head,64,base-head,.5)){
         box(a-16,head,32,base-head,'#503453',4,ink);
         box(a-10,head,9,base-head,'#b37551');
         for(let z=head;z<base-18;z+=21)path([a-22,z+15,a+22,z+4],'','#df9050',8);
@@ -927,7 +1006,8 @@
         for(let a=left+5;a<left+w+420;a+=220){
           sprite('trestle',a,railY+10,210,Math.max(175,625-railY));
         }
-        deck('rail',left,railY-5,w+445,38);
+        // The rail has four rows of transparent padding in a 96-row crop.
+        deck('rail',left,y+wheelLine-2,w+445,38);
         return;
       }
       for(let a=left+24;a<left+w+397;a+=172){
@@ -951,7 +1031,7 @@
       const railY=p.y+173, depth=Math.max(75,570-railY);
       if(R.gallery.ready('bridges')){
         deck('wood',left,railY+4,width,depth);
-        deck('rail',left,railY-5,width,32);
+        deck('rail',left,p.y+wheelLine-2,width,32);
         return;
       }
       for(let a=left+22;a<left+width-20;a+=154){
@@ -1064,6 +1144,7 @@
         c.translate(w,0);c.scale(-1,1);
         if(optional)c.globalAlpha=.84;
         const n=Math.max(1,Math.round(h/95));
+        if(n>1)sprite('post',w*.5,0,w*.84,h,.5);
         for(let i=0;i<n;i++)sprite('kicker',-10,i*h/n,w+11,h/n+1);
         box(w-4,4,5,h-8,'#a4fdec',2,'#0d4958',1.5);
         c.restore();return;
@@ -1088,13 +1169,12 @@
       c.restore();
     }
     function medallion(x,y,i){
-      const metal=c.createLinearGradient(x-8,y-20,x+8,y+22);
-      metal.addColorStop(0,'#fff5bc');metal.addColorStop(.4,'#ffd956');metal.addColorStop(1,'#eb8127');
-      path([x,y-24,x+24,y,x,y+24,x-24,y],metal,'#48211a',3);
-      path([x-18,y,x,y-18,x+18,y],'','#fff4cd',2);
+      if(!sprite('diamond',x,y,55,55,.5,.5))
+        path([x,y-24,x+24,y,x,y+24,x-24,y],'#ffd956','#48211a',3);
       text(String(i+1),x,y+1,24,'#341f24','');
     }
     function axle(x,y,r){
+      if(sprite('hub',x,y,r*2.16,r*2.16,.5,.5))return;
       oval(x,y,r,r,'#385475',ink,4);
       oval(x,y,r*.71,r*.71,'#be7332',ink,3);
       oval(x,y-1,r*.55,r*.45,sand);
@@ -1106,9 +1186,8 @@
       const slope=skip?(R.surface(p,x+w,s)-R.surface(p,x,s))/w:0;
       const on=s.hits[p.mark];
       if(skip){
-        path([mid-94,554,mid-20,y+20,mid+20,y+20,mid+94,554],'#7b3c46',ink,6);
-        path([mid-74,540,mid-14,y+34,mid+3,y+40,mid-44,540],'#cf6840');
-        path([mid-21,540,mid,y+92,mid+24,540],'#43293d');
+        if(!sprite('stand',mid,y+23,195,560-y,.5))
+          path([mid-94,554,mid-20,y+20,mid+20,y+20,mid+94,554],'#7b3c46',ink,6);
       }else{
         const left=p.x-p.swing, right=p.x+w+p.swing;
         box(left-75,y+84,right-left+158,16,'#475973',5,ink,5);
@@ -1120,38 +1199,28 @@
         for(const a of [x+77,x+w-77])axle(a,y+88,21);
       }
       c.save();c.translate(x,y-slope*half);c.transform(1,slope,0,1,0,0);
-      const tin=c.createLinearGradient(0,14,0,95);
-      tin.addColorStop(0,'#322e47');tin.addColorStop(.39,skip?'#cf6232':'#5687a0');
-      tin.addColorStop(.93,skip?'#772539':'#29506a');tin.addColorStop(1,'#1c2943');
-      path([3,11,w-3,11,w-51,88,47,88],tin,ink,6);
-      path([18,23,36,23,70,82,57,82],skip?'#ffa144':'#9ed2d9');
-      path([w-21,19,w-55,82,w-124,82,w-56,42],'#241e365c');
-      // A travelling reflection under the lip. The bucket runs through the skylight beam.
-      const glint=skip?half+slope*w:1015-x;
-      const shine=c.createLinearGradient(glint-80,0,glint+90,45);
-      shine.addColorStop(0,'#ffefab00');shine.addColorStop(.46,'#ffefab52');
-      shine.addColorStop(.5,'#ffefab16');shine.addColorStop(.58,'#fff8bb56');shine.addColorStop(1,'#ffefab00');
-      path([10,17,w-10,17,w-51,82,51,82],shine);
-      path([28,31,w-21,31,w-34,47,33,41],'#21143777');
-      for(let i=1;i<6;i++){
-        const a=Math.round(w*i/6);
-        path([a+4,32,a+27,32,a+16,82,a+4,83],'#33192876');
-        box(a-10,21,20,65,'#32263b',4);
-        box(a-8,23,12,58,skip?'#ab4935':'#46718b',3);
-        box(a-7,31,3,31,skip?'#ff9c4a':'#88bdcb',2);
-        oval(a-2,69,4,4,sand,ink,2);
-        oval(a-3,67,1.4,1.4,cream);
+      if(!sprite('skip',0,-10,w,136)){
+        path([3,11,w-3,11,w-51,88,47,88],skip?'#cf6232':'#5687a0',ink,6);
+        for(let i=1;i<6;i++){
+          const a=Math.round(w*i/6);
+          box(a-10,21,20,65,'#32263b',4);
+          box(a-8,23,12,58,skip?'#ab4935':'#46718b',3);
+          oval(a-2,69,4,4,sand,ink,2);
+        }
       }
-      sprite('skip',0,-10,w,136);
-      box(0,0,w,30,'#35607c',6,ink,5);
-      box(1,2,w-2,5,cream,2);
+      // The reflection follows the tilt of the skip or the skylight above the bucket.
+      c.save();c.translate(skip?half+slope*w:1015-x,44);c.scale(1,.38);
+      glow(0,0,79,'#fff4bb52');c.restore();
+      if(!sprite('bluePlate',0,-1,w,36))box(0,0,w,30,'#35607c',6,ink,5);
+      box(3,0,w-6,3,cream,2);
       if(skip){
         const a=p.mark?half:0;
-        box(a,0,half,30,on?'#a74429':'#ffb726',4,ink,4);
-        box(a+3,2,half-6,6,on?cream:'#fff3ad',2);
+        if(!sprite('goldPlate',a,-1,half,36))box(a,0,half,30,'#ffb726',4,ink,4);
+        if(on)box(a+6,5,half-12,25,'#892514dc',4);
+        box(a+3,0,half-6,3,on?cream:'#fff3ad',2);
         for(let i=0;i<5;i++){
-          const b=a+(i+.5)*half/5;
-          path([b-10,11,b,20,b+10,11],'',on?cream:'#713037',5);
+          const b=a+half*(.1+.8*(i+.5)/5);
+          path([b-10,12,b,22,b+10,12],'',on?cream:'#58251c',5);
         }
         if(!on){
           glow(a+half/2,0,100,'#ffda498c');
@@ -1168,17 +1237,20 @@
       const up=R.rampReady(s);
       for(let x=p.x+34;x<p.x+p.w;x+=105){
         const y=R.surface(p,x,s);
-        box(x-18,y+12,36,540-y,'#644052',3,ink,4);
-        box(x-13,y+12,8,540-y,'#c1795e');
-        box(x-24,y+41,48,18,'#48607b',3,ink,4);
+        if(!sprite('pistonPost',x,y+14,61,548-y,.5)){
+          box(x-18,y+12,36,540-y,'#644052',3,ink,4);
+          box(x-13,y+12,8,540-y,'#c1795e');
+          box(x-24,y+41,48,18,'#48607b',3,ink,4);
+        }
         axle(x,y+44,12);
       }
       for(let j=1;j<p.points.length;j++){
         const x=p.points[j-1][0],y=R.surface(p,x,s),end=p.points[j][0],w=end-x;
         c.save();c.translate(x,y);c.transform(1,(R.surface(p,end,s)-y)/w,0,1,0,0);
-        box(0,0,w,35,ink);
-        box(0,3,w,25,up?'#087b8f':'#7a4148');
-        box(0,1,w,6,cream);
+        if(!sprite(up?'bluePlate':'goldPlate',0,0,w+1,36))
+          box(0,0,w,35,up?'#087b8f':'#7a4148');
+        if(!up)box(2,4,w-4,27,'#722619db',4);
+        box(0,0,w,3,cream);
         for(let a=18;a<w-7;a+=29)path([a-6,10,a+4,18,a-6,26],'',up?'#85ffe2':'#d67c5e',6);
         c.restore();
       }
@@ -1386,6 +1458,25 @@
       }
     }
     function beetle(x,y,w,time,hit){
+      if(R.gallery.ready('suspension')){
+        // The pivot is the brass stud at the root of each wing. Keep the
+        // saddle rim exactly on the moving collision surface under Pip.
+        c.save();c.translate(x,y);
+        for(let i=0;i<2;i++){
+          const pulse=reduced.matches?0:Math.sin(time*25+x*.012+i);
+          c.save();c.translate(w*.29,37+i*6);c.rotate(.52-i*.36+pulse*.32);
+          c.globalAlpha=.65-i*.14;
+          sprite('gossamer',0,0,w*(.59-i*.04),44+10*pulse,.97,.55);
+          c.restore();
+        }
+        sprite('jewelBeetle',w*.5,-1,w*1.16,96,.455);
+        sprite('saddleRim',-1,-.5,w+2,9);
+        if(hit){
+          box(5,1,w-10,5,'#5ff4b6',2.5);
+          box(9,1,w-18,2,'#edfff3',1);
+        }
+        c.restore();return;
+      }
       c.save();c.translate(x,y);c.scale(w/180,1);
       const pulse=Math.sin(time*21+x*.013);
       for(const d of [-1,1]){
@@ -1425,13 +1516,24 @@
       box(1,1,178,6,hit?'#c4d9a1':'#ffeba0',3);
       c.restore();
     }
-    function hangingCable(x,y,w){
-      const top=y-146;
-      c.beginPath();c.moveTo(x-420,top-45);
-      c.quadraticCurveTo(x+w*.45,top+46,x+w+460,top-49);
-      c.lineWidth=8;c.strokeStyle='#48334b';c.stroke();
-      c.lineWidth=2;c.strokeStyle='#e7be8ca3';c.stroke();
+    function cable(){
+      c.save();
+      c.lineWidth=8;c.strokeStyle='#352439';c.stroke();
+      c.lineWidth=4;c.strokeStyle='#a87e64';c.stroke();
+      c.lineWidth=2;c.strokeStyle='#ffdc9db5';c.setLineDash([2,3]);c.stroke();
+      c.restore();
+    }
+    function hangingCable(p,x){
+      // The carriage moves along the flat part between two rising spans.
+      // Both ends run out through the canopy, even on a wide screen.
+      const {y,w}=p,top=y-152,left=p.x+w*.28-p.swing,right=p.x+w*.75+p.swing;
+      c.beginPath();c.moveTo(left-1180,top-330);
+      c.quadraticCurveTo(left-365,top,left,top);
+      c.lineTo(right,top);
+      c.quadraticCurveTo(right+365,top,right+1180,top-330);
+      cable();
       for(const a of [x+w*.28,x+w*.75]){
+        if(sprite('carriageHanger',a,y+2,176,191,.5,1))continue;
         const b=top-1;
         oval(a,b,13,13,'#8b544e',ink,4);
         oval(a,b,4,4,'#ffda96');
@@ -1442,10 +1544,15 @@
     }
     function droppingDeck(p,x,y){
       const moving=y>p.y+.3 && y<p.y+p.drop-.3;
-      for(const a of [x+26,x+p.w-26]){
+      const posts=[x+15,x+p.w-15];
+      for(const a of posts){
         const top=p.y-83,bottom=p.y+p.drop+34;
-        path([a-9,top+14,a-9,top-26,a-41,top-59],'','#4f3848',6);
-        path([a+9,top+14,a+9,top-26,a-21,top-59],'','#876454',4);
+        path([a,-120,a,top+9],'','#442334',7);
+        path([a-1.5,-120,a-1.5,top+7],'','#f7c071',2);
+        if(sprite('liftPost',a,top-52,51,bottom-top+108,.5)){
+          R.gallery.light(c,a,bottom+14,35,'#ffffcd','#ffbf1000','#ffb02c80');
+          continue;
+        }
         box(a+3,top+9,20,bottom-top,'#30233887',5);
         box(a-9,top,18,bottom-top,'#654653',3,'#503650',4);
         box(a-6,top+4,3,bottom-top-7,'#bb966d',2);
@@ -1458,7 +1565,11 @@
         }
       }
       honeyDeck({x,y,w:p.w});
-      for(const a of [x+26,x+p.w-26]){
+      for(const a of posts){
+        if(sprite('clamp',a,y+9,40,39,.5,.5)){
+          if(moving)R.gallery.light(c,a,y+9,27,'#c5ffe9','#8fffbb00','#66ffa497');
+          continue;
+        }
         box(a-12,y+3,35,24,'#412e3d91',5);
         box(a-16,y-6,32,27,'#354b57',5,ink,3);
         path([a-12,y+11,a-12,y-3,a+9,y-3],'',moving?'#ffe5a0':'#b3c9b2',moving?3:2);
@@ -1777,8 +1888,9 @@
         for(let j=0;j<4;j++)sprite('hatch',x-half+j*panel.w*.25,y-4,panel.w*.25+2,66);
       }
       const sign=x+half*.55;
-      box(sign-3,y-106,6,104,'#604149',2,'#302b36',2);
-      box(sign-60,y-108,120,39,'#663136',4,'#f5bb65',3);
+      if(!sprite('post',sign,y-101,20,100,.5))box(sign-3,y-106,6,104,'#604149',2,'#302b36',2);
+      if(!sprite('nameplate',sign,y-90,141,49,.5,.5))
+        box(sign-60,y-108,120,39,'#663136',4,'#f5bb65',3);
       text('DIVE',sign-11,y-90,21,'#fff0a8','');
       path([sign+29,y-101,sign+29,y-78,sign+20,y-87,sign+29,y-78,sign+38,y-87],'','#fff0a8',3);
     }
@@ -1789,8 +1901,10 @@
       // White steam pushes against the metal lift. Vertical guide rods show the travel.
       for(const a of [x+24,x+p.w-24]){
         const top=p.y-(p.lift||0)-6;
-        box(a-8,top,16,base-top,'#51434a',5,'#352d3a',3);
-        box(a-4,top+3,5,base-top-6,'#aa8263',2);
+        if(!sprite('pistonPost',a,top,23,base-top,.5)){
+          box(a-8,top,16,base-top,'#51434a',5,'#352d3a',3);
+          box(a-4,top+3,5,base-top-6,'#aa8263',2);
+        }
         box(a-15,y+13,30,20,'#a37b55',4,'#50383a',3);
       }
       const nozzleWidth=Math.min(p.w*.5,125), left=center-nozzleWidth/2;
@@ -1807,17 +1921,20 @@
         sprite('piston',0,0,84,base-y+14,.28);
         c.restore();
       }
-      const vapor=c.createLinearGradient(0,y+22,0,base);
-      vapor.addColorStop(0,'#edf4de45');vapor.addColorStop(.5,'#e3ead260');
-      vapor.addColorStop(1,'#f5f4d799');
-      path([center-nozzleWidth*.65,y+21,center+nozzleWidth*.65,y+21,
-        center+nozzleWidth*.36,base,center-nozzleWidth*.36,base],vapor);
-      for(let j=0;j<9;j++){
-        const age=mod(time*1.45+j/9,1),spread=(.28+age*.72)*nozzleWidth;
-        const a=center+Math.sin(j*2.21+age*2)*spread*.42;
-        const b=base-3-age*Math.max(14,base-y-22);
-        oval(a,b,10+age*22,7+age*13,'rgba(251,245,219,'+(.17+.27*(1-age))+')');
+      // Fresh steam rises from the fixed pipe and expands against the lift.
+      // The column shortens as the platform approaches the nozzle.
+      const travel=Math.max(18,base-y-25);
+      R.gallery.light(c,center,base-12,63,'#fff9c7ae','#ffc45e00','#ffb65657');
+      c.save();
+      for(let j=0;j<7;j++){
+        const age=mod((reduced.matches?0:time*1.48)+j/7,1);
+        const a=center+Math.sin(j*2.21+age*2)*nozzleWidth*(.12+.22*age);
+        const b=base-5-age*travel, size=53+age*76;
+        c.globalAlpha=.85*Math.sin(age*Math.PI);
+        if(!sprite('steam',a,b,size,Math.min(travel*1.35,size),.5,.86))
+          oval(a,b,10+age*22,7+age*13,'#fbf5db86');
       }
+      c.restore();
       const puddle=c.createRadialGradient(center,y+24,4,center,y+24,Math.max(74,p.w*.44));
       puddle.addColorStop(0,used?'#fff2cc73':'#ffba6d85');puddle.addColorStop(1,'#ffc77b00');
       oval(center,y+24,p.w*.48,35,puddle);
@@ -1877,12 +1994,16 @@
         path([a,y+4,a+17+drift,y+4,a+14+drift,y+9,a+8,y+11],'#b0ccd4');
       }
     }
+    function trailSign(x,y,w,h,danger=false){
+      if(!sprite(danger?'dangerSign':'trailSign',x,y,w,h,.5,.62))
+        box(x-w/2,y-h*.34,w,h*.68,danger?'#965054':'#235e66',5,'#e7ebd3',2);
+    }
     function turnBeacon(x,y,dir,label){
-      box(x-3,y-74,6,75,'#415b6d',3,'#334757',2);
-      box(x-69,y-89,138,43,'#275d68',5,'#e7ebd3',3);
-      text(label,x-dir*15,y-67,21,'#f6ffdf','');
-      const a=x+dir*43;
-      path([a-dir*12,y-67,a+dir*9,y-67,a,y-76,a+dir*9,y-67,a,y-58],'','#baf9dd',4);
+      if(!sprite('post',x,y-95,16,95,.5))box(x-3,y-94,6,94,'#415b6d',3,'#334757',2);
+      trailSign(x,y-92,154,58);
+      text(label,x-dir*15,y-92,20,'#f6ffdf','');
+      const a=x+dir*41;
+      path([a-dir*12,y-92,a+dir*9,y-92,a,y-101,a+dir*9,y-92,a,y-83],'','#baf9dd',4);
     }
     function switchbackGuide(t){
       const [base,...decks]=t.platforms;
@@ -1913,7 +2034,8 @@
       }
       for(let i=0;i<t.strips.length;i++){
         const [x,y,w]=t.strips[i],dir=i===1?-1:1;
-        const a=dir===1?x+Math.min(15,w*.2):x+w-12;
+        // Put the left turn above the brake instead of across the ticket arc.
+        const a=dir===1?x+Math.min(15,w*.2):R.propX(t,t.impacts[0],0)+75;
         turnBeacon(a,y,dir,i===0?'START':'TURN');
       }
     }
@@ -1935,9 +2057,10 @@
         '','#2e4357',8);
       path([signX-76,y+38,signX-58,y+21,signX+92,y+21,signX+104,y+34],
         '',on?'#78a896':'#c49e78',2.5);
-      box(signX-51,y+31,102,29,bed,5,'#2d4155',3);
-      box(signX-47,y+33,94,3,on?'#a6fbe0':'#ffe0a4',2);
-      text('BRAKE '+(i+1),signX,y+44,18,on?'#e2ffe7':'#fff3bc','');
+      if(!sprite('nameplate',signX,y+45,117,39,.5,.5))
+        box(signX-51,y+31,102,29,bed,5,'#2d4155',3);
+      box(signX-43,y+33,86,3,on?'#a6fbe0':'#ffe0a4',2);
+      text('BRAKE '+(i+1),signX,y+46,18,on?'#a6fbe0':'#fff3bc','');
       const speed=s.engineSpeed??t.impacts.filter((mark,j)=>mark.kind==='pedal'&&!s.hits[j]).length/3;
       const remaining=Math.round(speed*3), flywheel=signX-76;
       oval(flywheel,y+46,16,16,'#7c7777','#344759',3);
@@ -1960,8 +2083,8 @@
       if(R.gallery.ready('railcars')&&R.gallery.ready('depot')){
         const speed=s.engineSpeed,turn=s.engineTravel*8;
         sprite('chalet',mid+28,deck,463,445,.5,1);
-        box(mid-113,y-143,226,38,'#103f4e',9,'#532518',6);
-        box(mid-113,y-143,226,38,'#113545',9,'#ffcd77',2);
+        if(!sprite('nameplate',mid,y-124,253,57,.5,.5))
+          box(mid-113,y-143,226,38,'#113545',9,'#ffcd77',2);
         text('SUMMIT STATION',mid,y-123,21,'#ffedbd','');
         summitDeck(left,deck,right-left,null);
         sprite('snow',left,deck-4,right-left,85);
@@ -2180,9 +2303,13 @@
           path([28,-11+crank,104,-11+crank],'','#354b60',5);
           path([28,-12+crank,104,-12+crank],'','#d0b79b',2);
         }
-        for(let i=0;i<5;i++){
-          const age=mod(time*.66+i/5,1);
-          oval(119-age*128,-84-age*69,11+age*26,8+age*17,'#e8f3eb'+(i%2?'4a':'64'));
+        const opacity=c.globalAlpha;
+        for(let i=0;i<7;i++){
+          const age=mod((reduced.matches?0:time*.85)+i/7,1);
+          const sx=126-age*140,sy=-68-age*72;
+          c.globalAlpha=opacity*.76*(1-age);
+          if(!sprite('steam',sx,sy,37+age*88,0,.5,.72))
+            oval(sx,sy,11+age*26,8+age*17,'#e8f3eb94');
         }
         c.restore();
       }
@@ -2193,9 +2320,9 @@
       const [x,y,width]=t.strips[t.strips.length-1];
       if(x<view-170||x>view+w+110)return;
       const sign=x-35;
-      box(sign-4,y-91,8,88,'#42546a',3,'#334155',2);
-      box(sign-59,y-101,118,43,'#235a68',5,'#e6e8d8',2);
-      text('LOW BEND',sign,y-79,16,'#f5efce','');
+      if(!sprite('post',sign,y-104,19,104,.5))box(sign-4,y-105,8,103,'#42546a',3,'#334155',2);
+      trailSign(sign,y-104,141,54);
+      text('LOW BEND',sign,y-104,16,'#f5efce','');
       path([x+width+12,y-12,x+width+24,y-4,x+width+12,y+4],'','#e9efc5',4);
     }
     function chuteGuide(t,s,view,w){
@@ -2203,70 +2330,85 @@
       const half=p.w/2+4,origin=p.x+half,bend=forkX+half,last=endX+half;
       const base=x=>p.y+drop*(x-origin)/(endX-p.x)+37;
       const entry=origin-55,finish=last+35;
-      // The central gully opens into the upper safe shelf and lower ice break.
-      const powder=c.createLinearGradient(bend,base(bend)-100,bend+55,base(bend)+93);
-      powder.addColorStop(0,'#cbdedfe8');powder.addColorStop(.48,'#99c0d1e8');
-      powder.addColorStop(1,'#7198b9ed');
-      path([entry,base(entry)-22,origin+70,base(origin+70)-21,bend-62,base(bend-62)-28,
-        bend+7,base(bend)-steer-28,finish,base(finish)-steer-34,
-        finish+28,base(finish)-steer+34,bend+7,base(bend)-steer+48,
-        bend-62,base(bend-62)+52,origin+70,base(origin+70)+46,entry,base(entry)+42],
-        powder,'#587f9d',3);
-      const upper=[entry,base(entry)+4,origin+70,base(origin+70)+9,bend-70,base(bend-70)+13,
-        bend-22,base(bend-22)-steer*.6+13,bend+20,base(bend+20)-steer,last,base(last)-steer];
-      c.save();c.lineJoin='round';c.lineCap='round';
-      // Recessed twin runners with a lit powder bank above and deep ice below.
-      path(upper.map((v,i)=>i%2?v+14:v),'','#6088a4b5',27);
-      path(upper,'','#d9edeb',23);
-      path(upper.map((v,i)=>i%2?v+5:v),'','#8bb7cb',15);
-      path(upper.map((v,i)=>i%2?v+2:v),'','#537f9f',5);
-      path(upper.map((v,i)=>i%2?v-8:v),'','#f2f9ea',5);
-      const safeRail=upper.slice(6);
-      path(safeRail.map((v,i)=>i%2?v+6:v),'','#a5d4c3',17);
-      path(safeRail.map((v,i)=>i%2?v+2:v),'','#427f80',6);
-      path(safeRail.map((v,i)=>i%2?v-7:v),'','#e9ffe1',4);
+      // A bank of ice carries the sled on the high side when steering right.
+      // The lip and the false exit meet at the same fork as the solver.
+      const high=x=>base(x)-steer+18;
+      const low=x=>base(x)+18;
+      const switchX=bend-153, badEnd=bend+181;
+      const bottom=low(badEnd)+steer+27;
+      const hasIce=!!R.gallery.ready('crossings');
+      function beam(name,x0,y0,x1,y1,h){
+        if(x1<view-5||x0>view+w+5)return;
+        c.save();c.transform(1,(y1-y0)/(x1-x0),0,1,x0,y0);
+        if(hasIce)sprite(name,-2,-4,x1-x0+4,h);
+        else{
+          box(0,0,x1-x0,h*.58,'#78adc7',2,'#537895',2);
+          box(0,0,x1-x0,8,'#e8fbff');
+          box(0,h*.54,x1-x0,9,'#553d33');
+        }
+        c.restore();
+      }
+      for(const x of [origin+32,bend-281,bend+156]){
+        if(x<view-138||x>view+w+138)continue;
+        const y=high(x)+29;
+        sprite('trestle',x,y,188,222,.5);
+      }
+      // A second rail widens the bed into the channel where Pip can steer.
+      beam('glacier',entry,low(entry)-10,switchX+12,low(switchX)+4,68);
+      beam('iceBreak',switchX,low(switchX),badEnd,bottom,63);
+      beam('glacier',entry,high(entry),bend+12,high(bend+12),73);
+      beam('iceLip',bend-12,high(bend-12),finish,high(finish),72);
+      const pulse=reduced.matches?0:Math.sin(s.time*4);
+      c.save();c.lineCap='round';
+      const safeRail=[switchX,high(switchX)+5,finish-10,high(finish-10)+5];
+      path(safeRail,'',s.sledFork?'#27e9abbd':'#39be949c',9);
+      path(safeRail,'','#baffda',3);
+      for(let x=switchX+22;x<finish-20;x+=56){
+        const y=high(x)+5;
+        path([x-5,y-4,x+3,y+1,x-6,y+5],'','#f7fff1',2.5);
+      }
       c.restore();
-      for(let x=origin-42;x<last;x+=36){
-        const y=base(x)+27-(x>bend-30?steer*.9:0);
-        const jut=11+mod(x*.73,12);
-        path([x,y,x+jut,y+2,x+jut+4,y+10,x-4,y+8],'#89b5c7a6');
-        path([x+2,y+1,x+jut-1,y+3],'','#dfecdfae',2);
+      if(!reduced.matches){
+        const u=mod(s.time*.75,1);
+        const x=switchX+u*(finish-switchX);
+        const size=(27+6*pulse)*Math.sin(Math.PI*u);
+        sprite('star',x,high(x)+5,size,size,.5,.5);
       }
-      const badEnd=bend+151,badBase=base(badEnd)+steer+48;
-      path([bend-115,base(bend-115)+35,bend+18,base(bend+18)+steer+8,badEnd,badBase-14,
-        badEnd+26,badBase+45,bend+2,base(bend+2)+steer+71,bend-119,base(bend-119)+59],
-        '#6389aceb','#567999',3);
-      path([bend-83,base(bend-83)+40,bend+13,base(bend+13)+steer+45,badEnd,badBase],
-        '','#c4ddea8c',5);
-      for(let i=0;i<5;i++){
-        const x=badEnd-55+i*24,y=badBase+(i%2)*12;
-        path([x-8,y+44,x+4,y-15,x+14,y+35],'#86bad8','#4a7c9d',2);
-        path([x+4,y-15,x+8,y+30,x+1,y+27],'#e3f0ec');
-      }
-      // A steering sign before the fork stays readable even on a narrow camera.
-      for(const x of [origin+26,bend-125]){
+      // Keep the sign above the rider even after steering onto the high edge.
+      for(const x of [origin+26,bend-163]){
         if(x<view-80||x>view+w+80)continue;
-        const y=base(x)-steer-71;
-        box(x-3,y+11,6,73,'#4c6074',2,'#30485c',2);
-        box(x-62,y-14,124,39,'#2a6374',5,'#e4efdd',2);
-        text('STEER',x-17,y+5,16,'#f1f0d1','');
-        path([x+16,y+5,x+45,y+5,x+35,y-4,x+45,y+5,x+35,y+14],'','#9ff2dd',4);
+        const y=high(x)-159;
+        sprite('post',x,y,21,159,.5);
+        trailSign(x,y,139,55);
+        text('STEER',x-13,y,16,'#f1f0d1','');
+        path([x+17,y,x+43,y,x+33,y-8,x+43,y,x+33,y+8],'','#9ff2dd',4);
       }
-      const safeY=base(bend)-steer-63;
-      const badSign=bend+67,badSignY=base(badSign)-25;
-      box(bend+47,safeY+3,5,56,'#426d7e',2,'#37596c',2);
-      box(bend+12,safeY-25,78,34,'#235e66',4,'#bddfc8',2);
-      text('SAFE ↗',bend+51,safeY-7,17,'#d2ffe7','');
-      path([badSign,badSignY+10,badSign+16,badSignY+100],'','#67455b',6);
-      box(badSign-35,badSignY-14,70,32,'#965054',4,'#ffddb9',2);
-      text('×  ↘',badSign,badSignY+3,21,'#ffe7cc','');
-      const barrier=badSign+42,barrierY=badSignY+41;
-      for(const d of [-1,1])box(barrier+d*32-3,barrierY-8,6,48,'#68465a',2,'#453e52',2);
-      box(barrier-35,barrierY-13,70,11,'#b75056',2,'#544252',2);
-      for(let i=0;i<4;i++)path([barrier-27+i*15,barrierY-12,barrier-21+i*15,barrierY-3],'','#ffe1b6',4);
+      const sign=bend+54,safeY=high(sign)-137;
+      sprite('post',sign,safeY,21,137,.5);
+      trailSign(sign,safeY,99,50);
+      text('SAFE ↗',sign,safeY,16,'#d2ffe7','');
+      const badSign=bend+70,badSignY=low(badSign)+13;
+      const barrier=badSign+43;
+      const y=low(switchX)+(bottom-low(switchX))*(barrier-switchX)/(badEnd-switchX);
+      sprite('post',badSign,badSignY,19,y-badSignY,.5);
+      trailSign(badSign,badSignY,86,46,true);
+      text('×  ↘',badSign,badSignY,19,'#ffe7cc','');
+      if(!sprite('barricade',barrier,y+2,90,49,.5,1))
+        box(barrier-38,y-16,76,14,'#bd443b',3,'#fff1d6',3);
+    }
+    // The loose roof is horizontal for the catch. Its runners settle onto
+    // the slope over the first 96 units of travel. Pivot at Pip's feet so
+    // the visible launch surface and the fixed-step support stay together.
+    function sledSlope(t,s){
+      const p=t.platforms[t.sled.on];
+      const pitch=t.sled.drop/(t.sled.endX-p.x);
+      const f=Math.min(1,Math.max(0,(s.sledX-p.x)/96));
+      return pitch*f*f*(3-2*f);
     }
     function snowSled(p,t,s,x,y,time){
       const {w}=p, sliding=s.sledActive&&s.ground===t.sled.on;
+      const pivot=Math.max(x,Math.min(x+w,s.x));
+      c.save();c.translate(pivot,y);c.rotate(Math.atan(sledSlope(t,s)));c.translate(-pivot,-y);
       const glowColor=s.sledFork?'#8de9cc':'#a5d4e9';
       oval(x+w*.5,y+51,w*.46,14,'#293d5975');
       for(let i=0;i<5;i++){
@@ -2293,7 +2435,7 @@
       path([signal-32,y+20,signal+32,y+20],'','#789dad',3);
       path([signal+19,y+15,signal+31,y+20,signal+19,y+25],'','#abedcf',3);
       oval(signal+lean*30,y+20,5,5,glowColor,'#334d66',1);
-      if(s.sledFork&&s.sledX>=t.sled.jumpX&&!s.done){
+      if(!s.done && R.sledReady(s,t)){
         jumpStrip(x+w*.21,y,w*.58);
       }
       if(sliding){
@@ -2311,6 +2453,7 @@
           if(i%3===0)path([x-13-age*75,y+40+age*5,x-3-age*75,y+36+age*5],'','#f9fff2aa',2);
         }
       }
+      c.restore();
     }
     function passDeck(x,y,w){
       const truss=c.createLinearGradient(x,y,x,y+74);
@@ -2328,6 +2471,7 @@
       path([a-8,y+23,a+9,y+23,a+9,y+6],'','#df9865',4);
     }
     function ravinePillar(x,y,depth){
+      if(sprite('post',x,y,66,depth,.5))return;
       path([x-37,y+depth,x-21,y+6,x+20,y+6,x+37,y+depth],
         '#514555','#30394d',5);
       path([x-15,y+12,x-22,y+depth,x-8,y+depth,x-5,y+12],'#a37d70');
@@ -2347,17 +2491,17 @@
       const stressed=deadline!=null && !fallen;
       if(fallen)sprite('broken',x,y+47,w,Math.min(157,w*.63));
       for(let a=x+46;a<x+w;a+=152)ravinePillar(a,y+45,Math.max(148,600-y));
-      for(let a=x+8;a<x+w-42;a+=80){
-        const bulk=Math.min(x+w-a,80);
-        path([a,y+49,a+bulk*.5,y+77,a+bulk,y+49],'','#424050',10);
-        path([a,y+49,a+bulk*.5,y+74,a+bulk,y+49],'','#967166',3);
-      }
       if(!fallen){
-        const body=c.createLinearGradient(0,y,0,y+48);
-        body.addColorStop(0,'#a16a53');body.addColorStop(1,'#5c464f');
-        box(x,y,w,43,body,4,'#3f3546',4);
-        box(x,y,w,7,stressed?'#ffc185':'#f4d5a0',3);
-        box(x,y+26,w,9,'#6a5055',1);
+        if(!sprite(w>240?'wood':'woodSpan',x,y+13,w,79)){
+          for(let a=x+8;a<x+w-42;a+=80){
+            const bulk=Math.min(x+w-a,80);
+            path([a,y+49,a+bulk*.5,y+77,a+bulk,y+49],'','#424050',10);
+            path([a,y+49,a+bulk*.5,y+74,a+bulk,y+49],'','#967166',3);
+          }
+          box(x,y,w,43,'#71493b',4,'#3f3546',4);
+        }
+        box(x,y,w,17,'#56382b',3);
+        box(x,y,w,5,stressed?'#ffc185':'#f4d5a0',3);
       }
       if(fallen && since>.82)return;
       for(let a=x+4,j=0;a<x+w-6;a+=27,j++){
@@ -2368,9 +2512,11 @@
         c.save();
         c.translate(a+fall*(j%2?24:-19),b);
         if(fall)c.rotate(fall*(j%2?1.7:-2));
-        box(0,3,plank,fallen?20:22,j%3===1?'#ad765d':'#c78f66',2,'#705053',2);
-        path([3,8,plank-2,7],'','#ebbb88',2);
-        oval(5,18,2,2,'#483d4b');
+        if(!sprite(j%3===1?'oak':'pine',0,2,plank+2,fallen?20:22)){
+          box(0,3,plank,fallen?20:22,j%3===1?'#ad765d':'#c78f66',2,'#705053',2);
+          path([3,8,plank-2,7],'','#ebbb88',2);
+        }
+        oval(6,15,2.4,2.4,'#694130','#fdd693',1.2);
         c.restore();
       }
       if(stressed){
@@ -2384,26 +2530,32 @@
       const {y,points}=t.race, left=Math.max(-80,view-65), right=Math.min(t.end+60,view+w+40);
       for(let x=Math.max(-40,Math.floor(left/112)*112);x<right;x+=112)
         ravinePillar(x,y+26,Math.max(58,591-y));
-      box(left,y,right-left,19,'#4a4958',1,'#353643',3);
-      for(let x=Math.floor(left/32)*32;x<right;x+=32){
-        box(x,y-1,12,23,'#78595c',2);
-        box(x+2,y+14,8,3,'#ad8177',1);
+      if(R.gallery.ready('bridges')){
+        for(let x=Math.floor(left/336)*336;x<right;x+=336)
+          sprite('rail',x,y-3,338,37);
+      }else{
+        box(left,y,right-left,19,'#4a4958',1,'#353643',3);
+        for(let x=Math.floor(left/32)*32;x<right;x+=32){
+          box(x,y-1,12,23,'#78595c',2);
+          box(x+2,y+14,8,3,'#ad8177',1);
+        }
+        box(left,y,right-left,3,'#ad9784');
+        box(left,y+9,right-left,4,'#756b72');
       }
-      box(left,y,right-left,3,'#ad9784');
-      box(left,y+9,right-left,4,'#756b72');
       if(points>=left&&points<right){
         box(points-3,y-35,6,36,'#4c4354',2);
-        path([points-19,y-39,points+17,y-39,points+15,y-22,points-18,y-23],
-          '#9b5357','#4c4354',3);
-        path([points-13,y-34,points+12,y-34],'','#edbb8b',3);
+        if(!sprite('nameplate',points,y-30,47,19,.5,.5))
+          box(points-19,y-39,38,17,'#9b5357',2,'#4c4354',3);
+        path([points-12,y-30,points+12,y-30],'','#ffda97',3);
       }
     }
     function handcar(x,y,time,moving){
-      if(sprite('handcar',x,y,136,128,.5,1)){
+      // Leave the transparent margin below the two painted wheel rims.
+      if(sprite('handcar',x,y+5,136,128,.5,1)){
         if(moving){
-          for(const off of [-42,37]){
+          for(const off of [-30,34]){
             const a=time*12;
-            oval(x+off+9*Math.cos(a),y-16+9*Math.sin(a),2.6,2.6,cream);
+            oval(x+off+9*Math.cos(a),y-18+9*Math.sin(a),2.6,2.6,cream);
           }
         }
         return;
@@ -2463,10 +2615,13 @@
       const {points,on}=t.race, y=t.platforms[on].y;
       const color=s.pointsWon?'#64efb6':'#ffd674';
       leverArt(points,y,s.pointsWon,76);
-      box(points+36,y-104,6,104,'#524b5e',2,ink,2);
-      box(points-48,y-105,103,30,'#424351',5,ink,4);
-      box(points-45,y-102,97,24,s.pointsWon?'#336e66':'#884c4e',4);
-      text(s.pointsWon?'SET':'POINTS',points+4,y-89,17,cream,'');
+      if(!sprite('post',points+39,y,22,98,.5,1))
+        box(points+36,y-104,6,104,'#524b5e',2,ink,2);
+      if(!sprite('nameplate',points+4,y-92,130,43,.5,.5)){
+        box(points-48,y-107,103,30,'#424351',5,ink,4);
+        box(points-45,y-104,97,24,s.pointsWon?'#336e66':'#884c4e',4);
+      }
+      text(s.pointsWon?'SET':'POINTS',points+4,y-92,18,s.pointsWon?'#aaffd5':cream,'');
       glow(points+52,y-69,32,color+'44');
       oval(points+52,y-69,7,7,color,ink,3);
     }
@@ -2475,7 +2630,15 @@
         .map(p=>[R.left(p,s.time)+p.w*.5,p.y-141]);
       const left=[150,113],right=[t.end-155,64];
       for(const [x,y] of [left,right]){
-        if(x<view-51 || x>view+w+51)continue;
+        if(x<view-72 || x>view+w+72)continue;
+        const first=x===left[0],deck=first?t.platforms[0]:t.platforms.at(-1);
+        // Vary only the tower height. The wheels stay round at both ends.
+        const foot=deck.y+(first?4:175);
+        c.save();c.translate(x,y);c.scale(first?1:-1,1);
+        const painted=sprite('sheave',0,-34,110,116,.59);
+        if(painted)sprite('tower',0,81,110,foot-y-81,.59);
+        c.restore();
+        if(painted)continue;
         path([x-11,y-25,x-26,540,x+28,540,x+12,y-25],'#6e6b7d','#3d495d',5);
         path([x-8,y+16,x-17,540],'','#c5a99c88',4);
         box(x-21,y-19,42,38,'#8e7078',5,'#3d495d',4);
@@ -2487,8 +2650,7 @@
         const [x,y]=joints[i], [px,py]=joints[i-1];
         c.quadraticCurveTo((px+x)*.5,(py+y)*.5+28,x,y);
       }
-      c.strokeStyle='#3e4d63';c.lineWidth=7;c.stroke();
-      c.strokeStyle='#c5b1a0';c.lineWidth=2;c.stroke();
+      cable();
     }
     function freightHook(p,x,i,marked){
       const y=p.y, mid=x+p.w*.5;
@@ -2509,32 +2671,46 @@
       }
       deck('rail',x,y,p.w,41);
       box(x,y,p.w,5,marked?'#80ecce':'#ffe2aa',2);
-      box(mid-28,y+17,56,16,'#614758',3,ink,2);
+      if(!sprite('nameplate',mid,y+25,61,22,.5,.5))box(mid-28,y+17,56,16,'#614758',3,ink,2);
       text('H'+(i+1),mid,y+25,12,'#ffe2b5','');
       if(p.strip)jumpStrip(x+p.strip[0],y,p.strip[1]);
     }
     function gustField(wind,time){
       const {left,right,bottom}=wind,width=right-left;
-      const air=c.createLinearGradient(left,0,right,0);
-      air.addColorStop(0,'#b8e8e945');air.addColorStop(.64,'#b8e8e920');
-      air.addColorStop(1,'#b8e8e900');
-      box(left,0,width,bottom,air);
-      c.save();c.beginPath();c.rect(left,0,width,bottom);c.clip();
-      c.globalAlpha=.62;
+      // Feather the air upstream. The brass intake and the arrow mark
+      // the physical edge that Pip has to dive beneath.
+      c.save();c.translate(left+width*.5,bottom*.45);c.scale(1,1.54);
+      R.gallery.light(c,0,0,width*.72,'#d9fff847','#96efff00','#aefff829');
+      c.restore();
+      c.save();
       for(let i=0;i<3;i++){
-        const x=right+95-mod(i*79+time*168,width+198);
-        sprite('draft',x,bottom-52-i*101,188,83,.5,.5);
+        const f=mod(i*.37+time*.6,1);
+        c.globalAlpha=.72*Math.sin(Math.PI*f);
+        sprite('draft',right-f*width,bottom-59-i*91,175,79,.5,.5);
       }
-      c.globalAlpha=1;
       for(let i=0;i<13;i++){
-        const x=right-mod(i*41+time*(100+i%4*21),width+73);
+        const f=mod(i*41+time*(100+i%4*21),width+73)/(width+73);
+        const x=right-f*(width+44);
+        c.globalAlpha=Math.sin(Math.PI*f);
         const y=bottom-12-i*26;
         path([x+66,y-12,x+31,y,x,y],'','#d9fcf5a0',i%3===1?3:2);
         if(i%3===1)path([x+10,y-7,x,y,x+10,y+5],'','#d9fcf5a0',2);
       }
       c.restore();
+      sprite('post',right+15,bottom-50,64,395,.5,1);
       for(const y of [bottom-235,bottom-159,bottom-83]){
-        if(sprite('fan',right+15,y-8,76,74,.5,.5))continue;
+        if(sprite('fan',right+15,y-8,76,74,.5,.5)){
+          if(!reduced.matches){
+            c.save();c.translate(right+15,y-8);
+            c.strokeStyle='#bcfff844';c.lineWidth=4;
+            for(let blade=0;blade<4;blade++){
+              const theta=time*6+blade*Math.PI/2;
+              c.beginPath();c.arc(0,0,24,theta,theta+.65);c.stroke();
+            }
+            c.restore();
+          }
+          continue;
+        }
         path([right+43,y-25,right+26,y-32,right+5,y-19,right-12,y-9,right-12,y+12,
           right+15,y+12,right+43,y-4],'#52667d','#304659',3);
         path([right+31,y-22,right+10,y-12,right-4,y-5],'','#acbac9',3);
@@ -2546,18 +2722,28 @@
       path([left+41,bottom+29,left+53,bottom+36,left+41,bottom+43],
         '','#89f4d4',5);
     }
+    let updraft;
     function draftRail(t,s,time){
       const {left,right,y}=t.inversion;
       const width=right-left;
       const runway=t.platforms[t.checkpoint[2]].y;
-      const lift=c.createLinearGradient(left,runway,left+123,y);
-      lift.addColorStop(0,'#8ffed351');
-      lift.addColorStop(.56,'#89ffdc17');lift.addColorStop(1,'#72e3d258');
-      c.beginPath();c.moveTo(left-26,runway);
-      c.bezierCurveTo(left+7,runway-56,left-39,y+10,left+142,y);
-      c.lineTo(left+214,y);
-      c.bezierCurveTo(left+98,y+64,left+75,runway-36,left+26,runway);
-      c.closePath();c.fillStyle=lift;c.fill();
+      // The light column has fixed geometry. Rasterize it once before the
+      // rider reaches the vent. Streamers and sparks stay animated above it.
+      const rise=runway-y;
+      if(!updraft || updraft.height!==rise*2){
+        updraft=document.createElement('canvas');
+        updraft.width=480;updraft.height=rise*2;
+        const brush=updraft.getContext('2d',{willReadFrequently:true});
+        brush.scale(2,2);brush.translate(26,0);
+        const lift=brush.createLinearGradient(0,rise,123,0);
+        lift.addColorStop(0,'#8ffed351');
+        lift.addColorStop(.56,'#89ffdc17');lift.addColorStop(1,'#72e3d258');
+        brush.beginPath();brush.moveTo(-26,rise);
+        brush.bezierCurveTo(7,rise-56,-39,10,142,0);brush.lineTo(214,0);
+        brush.bezierCurveTo(98,64,75,rise-36,26,rise);
+        brush.closePath();brush.fillStyle=lift;brush.fill();
+      }
+      c.drawImage(updraft,left-26,y,240,rise);
       for(let i=0;i<7;i++){
         const progress=mod(time*.9+i/7,1), a=left+18+135*progress*progress,b=runway-(runway-y)*progress;
         const length=15+17*progress;
@@ -2567,9 +2753,8 @@
       path([left-26,runway-1,left-21,runway-13,left+18,runway-13,left+27,runway-1],
         '#326b69','#233a4c',3);
       box(left-18,runway-13,36,4,'#9dffe1',2);
-      const metal=c.createLinearGradient(0,y-76,0,y);
-      metal.addColorStop(0,'#35475c');metal.addColorStop(.76,'#486579');metal.addColorStop(1,'#265960');
-      box(left,y-38,width,38,metal,5,ink,4);
+      // The painted iron and glowing edge cover this entire support.
+      box(left,y-38,width,38,'#365766',5,ink,4);
       for(let x=left+33;x<right-12;x+=74){
         path([x-20,y-38,x-8,y-77,x+16,y-77,x+20,y-38],
           '#415469','#263a50',3);
@@ -2586,7 +2771,9 @@
       for(const [i,item] of t.impacts.entries()){
         if(item.kind!=='windplate')continue;
         const x=R.propX(t,item,s.time);
-        box(x-22,y-28,44,28,s.hits[i]?'#43ab91':'#a56951',5,ink,3);
+        if(sprite('clamp',x,y,48,44,.5,1)){
+          if(s.hits[i])R.gallery.light(c,x,y-22,39,'#e6fff6','#60ffc000','#5affca98');
+        }else box(x-22,y-28,44,28,s.hits[i]?'#43ab91':'#a56951',5,ink,3);
         box(x-18,y-4,36,4,s.hits[i]?'#bdffe6':'#ffdc9a',2);
         if(!s.hits[i])medallion(x,y+35,i);
       }
@@ -2603,7 +2790,7 @@
       sky(view,w,s,time);
       c.restore();
       c.save(); c.translate(-view,headroom);
-      if(!s.index && view<980) depot();
+      if(!s.index && view<980)depot(time);
       if(track.wheel)axleGuide(track,s.wheelX,view,w);
       if(s.index===7)skylight(track,s,time);
       if(track.platforms.some(p=>p.kind==='hook'))freightCable(track,s,w,view);
@@ -2615,10 +2802,13 @@
       if(s.index===19)switchbackGuide(track);
       if(s.index===4){
         const wall=track.faces[1], post=wall.x+53;
-        box(post-16,wall.bottom-8,32,83,'#843e43',4,ink,4);
-        box(post-12,wall.bottom-6,7,78,'#d48156');
-        foam(post,508,time);
-        foam(track.platforms[2].x+track.platforms[2].w+7,502,time);
+        washout(view,w,time);
+        if(!sprite('caisson',post,wall.bottom-23,81,64,.5)){
+          box(post-16,wall.bottom-8,32,83,'#843e43',4,ink,4);
+          box(post-12,wall.bottom-6,7,78,'#d48156');
+        }
+        foam(post,514,time);
+        foam(track.platforms[2].x+track.platforms[2].w+7,508,time);
       }
       for(const face of track.faces||[])if(!face.optional||s.kickUnlocked)kicker(face);
       for(const [x,width,top] of track.thorns||[]){
@@ -2626,7 +2816,9 @@
       }
       for(const [i,p] of track.platforms.entries()){
         const x=R.left(p,s.time,s);
-        if(x>view+w+30 || x+p.w<view-30)continue;
+        if(p.hanging && x-1200<view+w)hangingCable(p,x);
+        const margin=p.kind==='beetle'?114:30;
+        if(x>view+w+margin || x+p.w<view-margin)continue;
         if(['hill','path','bank'].includes(p.kind)) earth(p,w,view,s.index===4,s.index<4);
         if(p.kind==='skip'||p.kind==='bucket')bin(p,x,s);
         if(p.kind==='ramp')launchRail(p,s);
@@ -2670,7 +2862,7 @@
         if(p.kind==='hivedrop')droppingDeck(p,x,R.surface(p,x,s));
         if(p.kind==='spring'){
           const mark=track.impacts.findIndex(item=>item.on===i);
-          const support=s.index===14?Math.max(...p.points.map(point=>point[1]))+116:track.platforms[1].y;
+          const support=s.index===14?Math.max(...p.points.map(point=>point[1]))+96:track.platforms[1].y;
           if(s.index===14)ravinePillar(x+p.w/2,support,Math.max(145,580-support));
           spring(p,s.hits[mark],support);
         }
@@ -2705,21 +2897,21 @@
         }
         if(p.kind==='train'||p.kind==='mail'){
           if(s.index===19){summitStation(track,s,p,x,time);continue;}
-          if(p.hanging)hangingCable(x,p.y,p.w);
-          else if(['Pickaxe Mesa','Honeycomb Heights','Highwire Pass'].includes(track.region)){
+          if(!p.hanging && ['Pickaxe Mesa','Honeycomb Heights','Highwire Pass'].includes(track.region)){
             trestle(x,p);
             if(s.index===4)foam(p.x-Math.abs(p.swing||0)+28,p.y+219,time);
           }
           else if(s.index===18){
             for(let a=p.x+20;a<p.x+p.w-50;a+=174)sprite('cylinder',a,p.y+187,87,265);
-            if(R.gallery.ready('bridges'))deck('copper',p.x-12,p.y+170,p.w+24,77);
+            // Copper has three transparent pixels above the track at this scale.
+            if(R.gallery.ready('bridges'))deck('copper',p.x-12,p.y+wheelLine-3,p.w+24,77);
             else boilerDeck(p.x-12,p.y+170,p.w+24);
           }
           else if(track.region==='Redline Summit'&&p.y+170<590)
-            summitDeck(p.x-25,p.y+170,p.w+50,null);
+            summitDeck(p.x-25,p.y+wheelLine-1,p.w+50,null);
           if(s.index<3)junctionRailbed(x,p);
           const car=s.index===1?['baggage','amberCar','redCar','baggage','mailCar'][i]:'redCar';
-          train(x,p.y,p.w,i,time,car,s.index<4);
+          train(x,p.y,p.w,i,time,car,s.index<4,p.hanging);
           if(track.region==='Redline Summit'&&s.index!==18){
             box(x+4,p.y+1,p.w-8,4,'#edf8ed',2);
             for(let a=x+23;a<x+p.w-18;a+=54){
@@ -2822,14 +3014,18 @@
           }
         }else if(item.kind!=='floor' && item.kind!=='spring'){
           const h=item.h;
+          // In the race, the high line passes just above the last crate.
+          // Put its number on the wood, clear of the third ticket.
+          const onCrate=track.race && item.on===track.race.on && item.kind==='crate';
           oval(x,y,44,6,'#30152980');
           if(sprite(item.kind,x,y+2,item.kind==='wall'?94:h+9,h+4,.5,1)){
-            medallion(x,item.kind==='wall'?y-115:y-h-26,i);continue;
+            medallion(x,item.kind==='wall'?y-115:onCrate?y-h/2:y-h-26,i);continue;
           }
           box(x-26,y-h,52,h,'#a24a22',3,ink,4);
           for(let a=y-h+4;a<y-10;a+=22)box(x-23,a,46,18,'#e88b39',2);
           path([x-23,y-4,x+22,y-h+4],'','#ffcd6c',9);
           path([x-23,y-h+4,x+22,y-4],'','#ffcd6c',9);
+          if(onCrate){medallion(x,y-h/2,i);continue;}
         }
         if(!s.hits[i]){
           const b=item.kind==='wall'?y-116:item.kind==='floor'?y+21:item.kind==='spring'?y+39:y-item.h-27;
@@ -2838,6 +3034,6 @@
       }
       c.restore();
     }
-    return {world,path,box,oval,text,ink,cream};
+    return {world,path,box,oval,text,sledSlope,ink,cream};
   };
 })(window.RX);

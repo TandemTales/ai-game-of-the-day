@@ -32,6 +32,18 @@ Arrows or A/D run. Space jumps. Holding Shift tucks into a forward roll with dow
 
 01 opens on a red hill with a wooden station barrier. Smash the boards, ride the roof lip, clear the gap, hit the luggage and rebound from a drum. Jump onto the moving caboose. A lower path lets a slower player get back aboard. 02 uses separating carriage roofs and an actual stop on the mail sack. Later drum stacks reflect a dive on an angled surface. Weakened floors yield to dives. Add moving supports and environmental forces only with the authored stages that teach them.
 
+## Ticket routes and replay
+
+Each of the 20 stages has a three-ticket flight. The winged ticket grants one extra jump in the air. Require a fresh Jump press and give normal grounded jumps, rebounds and dives priority. Gold arrows indicate a different takeoff in 07, 09, 11 and 14. Leave the ordinary rescue and all 1,000 points available without the extra jump. A fall resets an unfinished strip. Protect a complete strip for the rest of the attempt and save its stamp on finishing. The passenger book awards a regional pin for each set of four stamps and Golden Pip for all 20.
+
+Keep the original journal compatible with earlier saves. Store stamps separately from scores. Record a clean time from the first input in 120 Hz simulation ticks, excluding pause, and save a compact trail for the best clean attempt. After a fall or a restored checkpoint allow normal progression and rewards but no time record. The optional ghost is visual only. Switching between 50%, 75% and full ride speed changes the clock rate for the whole scene, with the same physics step throughout. Nonstop ride carries a held roll into the next stage within each region and stops for each reunion.
+
+The wing is a single vertical impulse. Use forward speed and the last ticket to give fast and slow taps a range of good arcs. Leave horizontal movement, gravity, the world and steering under normal control. The first steam vent carries the two nearest tickets. The second carries Cinder. Draw and collect at the same positions. When the takeoff press is still held, ask for release first and light Jump again for the second tap.
+
+The map shows the campaign panoramas as small route previews. Pause puts Pip in his carriage and freezes the clock. A result ticket shows the three pickups from that attempt, the saved stamp status, a time comparison and the toy. Every fourth stop instead shows the reunion and any new enamel pin.
+
+Each of the first four reunion postcards returns only the recovered toys to the campers. Nameplates on the postcard identify the stage of any missing toy. The passenger book links to the first missed toy and first incomplete ticket strip among cleared stages. A replay fills an empty place without erasing later unlocks. With reduced motion on, each reunion shows its final frame immediately.
+
 ## Single-file ownership
 
 | File | Owner | Responsibility |
@@ -39,6 +51,9 @@ Arrows or A/D run. Space jumps. Holding Shift tucks into a forward roll with dow
 | index.html | Lead | DOM, accessibility, in-game help, arcade and board links, ordered classic scripts |
 | assets/js/tracks.js | Course designer | Stage data, terrain, moving roofs, props, checkpoints and goals |
 | assets/js/logic.js | Gameplay | Fixed-step contacts, braking, jumps, dive, score, safe state and campaign progression |
+| assets/js/advice.js | Gameplay | Action cues and input windows on the main and aerial routes |
+| assets/js/illustration.js | Environment | Local image loading, atlas regions, sprite drawing and fallback readiness |
+| assets/art/*.webp | Environment | Twenty landscape paintings, sprite sheets, cover, title and materials |
 | assets/js/art.js | Environment | Illustrated railway landscape, station, bridges and train |
 | assets/js/render.js | Animation | Camera, rider, animation, pickups and impact effects |
 | assets/js/audio.js | Sound | Local synthesis, impact chords, train and mute lifecycle |
@@ -46,8 +61,13 @@ Arrows or A/D run. Space jumps. Holding Shift tucks into a forward roll with dow
 | assets/css/game.css | Interface | Responsive game shell, controls, focus, captions and reduced motion |
 | ../__tests__/rattletrap-express.test.js | Lead | VM rules, valid routes, checkpoint recovery, scoring and replay |
 | ../tools/rattletrap-smoke.cjs | Lead | Local browser and catalog exercise |
+| ../tools/rattletrap-cues.cjs | Gameplay | Reaction delays, varying input timing and starting phases |
+| ../tools/rattletrap-tickets.cjs | Lead | Full ticket, record and pin tours with keyboard and touch |
+| ../tools/rattletrap-live.cjs | Lead | Real-time emulated touch tour using control prompts |
+| ../tools/rattletrap-sheets.cjs | Environment | Rebuild the map and opening preview sheets |
+| ../tools/rattletrap-portable.cjs | Lead | Offline single-file edition |
 
-Each specialist edits only its owned file and reports cross-file needs to the lead. Load tracks, logic, art, render, audio, game in that order. Procedural Canvas art, system fonts and Web Audio must run locally from file URLs. The only remote calls are leaderboard requests after explicit input. GET /api/leaderboard/rank?gameId=rattletrap-express&score=N before a matching, confirmed POST to /api/leaderboard/submit. Reject failed, stale or mismatched ranks. Back to Arcade goes to ../index.html. Local play survives unavailable storage or networking.
+Each specialist edits only its owned file and reports cross-file needs to the lead. Load tracks, logic, advice, illustration, art, render, audio, game in that order. Illustrated Canvas art, procedural fallback, system fonts and Web Audio must run locally from file URLs. The only remote calls are leaderboard requests after explicit input. GET /api/leaderboard/rank?gameId=rattletrap-express&score=N before a matching, confirmed POST to /api/leaderboard/submit. Reject failed, stale or mismatched ranks. Back to Arcade goes to ../index.html. Local play survives unavailable storage or networking. The single-file edition embeds the entire game and omits external navigation and posting.
 
 ## Art, sound and sequence
 

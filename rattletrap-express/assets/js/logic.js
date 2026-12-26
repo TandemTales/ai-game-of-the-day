@@ -107,15 +107,35 @@
     emit(s,item.kind,x,y);
   }
   function collectTickets(s,t){
-    if(!t.tickets || s.tickets===7)return;
+    if(!t.tickets || s.tickets===7 || s.x<t.tickets[0][0]-70 || s.x>t.tickets[2][0]+70)return;
+    const line=R.ticketLine(t,s);
     for(let i=0;i<3;i++){
-      const bit=1<<i, [x,y]=t.tickets[i];
-      if(s.tickets&bit || Math.abs(x-s.x)>46)continue;
-      if(Math.hypot(s.x-x,s.y+(s.inverted?25:-25)-y)>46)continue;
+      const bit=1<<i, [x,y]=line[i];
+      if(s.tickets&bit || Math.abs(x-s.x)>70)continue;
+      // Let the trailing wing catch Pip's shell. Keep the front edge of
+      // the first ticket fixed so the cue never arrives before the launch.
+      const reach=i===0?(s.x>x?22:0):14;
+      const dx=Math.max(0,Math.abs(s.x-x)-reach);
+      if(Math.hypot(dx,s.y+(s.inverted?25:-25)-y)>(i===0?48:49))continue;
       s.tickets|=bit;
       if(i===0 && s.ground<0 && !s.dive && !s.inverted)s.wing=true;
       s.events.push({kind:'ticket',x,y,chain:s.chain,count:R.ticketCount(s.tickets)});
     }
+  }
+  function wingSpeed(s,t) {
+    const [x,y]=t.tickets[2];
+    const flight=(x-s.x)/Math.max(410,s.vx);
+    let lift=Math.max(115-s.vy,530);
+    if(flight>=.175 && s.vx>0){
+      // Solve the vertical step y += (vy + gravity*dt)*dt for the final
+      // ticket at rolling speed. The lower part of its pickup radius gives
+      // a band of good arcs. Preserve the normal lift inside that band.
+      const centre=(s.y-25-y)/flight+.5*gravity*(flight+dt);
+      lift=clamp(lift,centre-41/flight,centre-10/flight);
+    }
+    const headroom=s.index===8?102:s.index===19?76:0;
+    const limit=Math.sqrt(2*gravity*Math.max(0,s.y+headroom-68));
+    return Math.min(limit,clamp(lift,380,740));
   }
   function rebound(s,p) {
     // Reflect the approach vector about the tilted head, then add the spring kick.
@@ -222,9 +242,7 @@
         !s.windLift && !s.inverted && !ridingSled && !inGust){
       s.wing=false;
       s.buffer=0;
-      const headroom=s.index===8?102:s.index===19?76:0;
-      const limit=Math.sqrt(2*gravity*Math.max(0,s.y+headroom-68));
-      s.vy=-Math.min(limit,Math.max(115-s.vy,530));
+      s.vy=-wingSpeed(s,t);
       emit(s,'wing',s.x,s.y-12);
     }
     const shortcut=s.kickUnlocked && oldGround && s.buffer && t.faces?.find(f=>
@@ -463,8 +481,11 @@
     if (s.ground!==-1) s.dive=s.gustDive=false;
     if(s.inverted||s.dive)s.wing=false;
     collectTickets(s,t);
-    if (!s.toy && Math.hypot(s.x-t.pickup[0],s.y+(s.inverted?25:-25)-t.pickup[1])<44) {
-      s.toy=true; emit(s,'toy');
+    if (!s.toy) {
+      const [x,y]=R.toyPosition(t,s);
+      if(Math.hypot(s.x-x,s.y+(s.inverted?25:-25)-y)<44) {
+        s.toy=true; emit(s,'toy');
+      }
     }
     const open=t.impacts.every((item,i)=>!['tip','skylight'].includes(item.kind)||s.hits[i]);
     const savedMarks=t.checkpoint[3];

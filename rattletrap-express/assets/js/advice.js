@@ -44,12 +44,17 @@
       if(!s.hits.some(Boolean) && s.x<1036){
         if(s.dive)return 'Bounce high for Scout!';
         if(s.rollHeld)return s.x<645?'Keep rolling toward drum 1':'Release Roll to set up a dive';
-        return s.x<772?'Wait for drum 1…':'Roll now! Dive for Scout ↓';
+        return s.x<766?'Wait for drum 1…':'Roll now! Dive for Scout ↓';
       }
       return s.hits[2]?'Reach the lever to free the cart →':'Hold Roll to climb the drums →';
     }
     if(s.index===4){
       if(s.ground===0)return 'Hold Roll to reach the striped wall →';
+      if(s.ground<0 && (s.tickets&1) && !s.wing && !s.hits[1] && s.x>=980 && s.x<1280){
+        if(s.dive)return 'Smash through the crate ↓';
+        if(s.rollHeld)return 'Release Roll to set up a dive';
+        return s.x<1150?'Wait for the crate…':'Roll now! Dive for the crate ↓';
+      }
       if(R.tracks[4].platforms[s.ground]?.kind==='honeyroof')return s.x>=1880?'Jump now for Spike ↗':'Roll to the roof edge →';
       if(s.ground===3)return s.x>=1900?'Jump now!':'Roll to green for Spike →';
       if(s.honeyUnlocked && s.ground===2 && s.x<=1422)return s.x>=1328?'Jump for the honey shortcut ↗':'Optional honey shortcut ahead →';
@@ -117,6 +122,17 @@
     }
     if(s.index===12){
       const t=R.tracks[s.index], support=t.platforms[s.ground];
+      // On a receding hook the green strip can pass under Pip before
+      // touchdown. Signal in the jump buffer window on those late landings.
+      if(s.ground<0 && s.vy>365 && t.platforms.some(p=>{
+        if(p.kind!=='hook' || p.y<s.y || p.y-s.y>56)return false;
+        const offset=s.x-R.left(p,s.time);
+        return offset>=p.strip[0] && offset<=p.w;
+      }))return 'Jump now! Leave the hook';
+      // The high route can reach the green strip before landing on the deck.
+      const deck=t.platforms[t.checkpoint[2]];
+      if(s.ground<0 && s.vy>365 && s.y<=deck.y && deck.y-s.y<=56 &&
+        s.x>=t.strips[1][0] && s.x<=deck.x+deck.w)return 'Jump now! Catch the hook';
       if(support?.kind==='hook'){
         const green=R.left(support,s.time)+support.strip[0];
         return s.x>=green?'Jump now! Leave the hook':'Hold Roll to green on the hook →';
@@ -164,7 +180,7 @@
       const t=R.tracks[s.index], sled=t.sled;
       if(s.ground===0)return s.x>=t.strips[0][0]?'Jump now! Catch the loose roof':'Hold Roll · Jump at green to the roof';
       if(s.ground===sled.on){
-        if(s.sledFork && s.sledX>=sled.jumpX)return 'Jump now! Clear the fork →';
+        if(R.sledReady(s,t))return 'Jump now! Clear the fork →';
         if(s.sledSteer<.5)return 'Hold RIGHT to steer into the green chute →';
         return s.sledFork?'Ride to the green exit →':'Keep right · Follow the green chute →';
       }
@@ -215,11 +231,20 @@
     const offer=s.wing && s.x<t.tickets[1][0] && !s.done && !paused &&
       !/Release Roll|Roll now|Wait for/.test(instruction);
     const early=t.gold && !s.tickets && !paused && s.ground===0 && s.x<t.gold[1];
+    const gold=early && s.x>=t.gold[0];
     const tip=s.index===0?'Tap Jump for the high tickets!':'Bonus · Tap Jump again!';
-    return {
-      text:early?'Roll · Jump at gold for tickets':offer?tip:instruction,
-      bonus:!!early||offer,
-      takeoff:!offer && !early && /^(Jump now|Tap Jump)/.test(instruction)
-    };
+    if(early)return {text:gold?'Jump now for tickets!':'Roll · Jump at gold for tickets',
+      action:gold?'jump':'',bonus:!!gold};
+    if(offer && s.jumpHeld)return {text:'Let go of Jump · Tap again!',action:'',bonus:true};
+    if(offer)return {text:tip,action:'jump',bonus:true};
+    // Light only the immediate input. A preview of a later jump or a
+    // held control should never tell the rider to take off again.
+    let action='';
+    if(/^(Jump now|Jump from green!|Tap Jump|Jump up onto)/.test(instruction))action='jump';
+    else if(instruction.startsWith('Release Roll'))action='release';
+    else if(instruction.startsWith('Roll now!'))action='roll';
+    else if(instruction.startsWith('Brake 1/3'))action='left';
+    else if(/^(Brake 2\/3|Hold RIGHT)/.test(instruction))action='right';
+    return {text:instruction,action,bonus:false};
   };
 })(window.RX);

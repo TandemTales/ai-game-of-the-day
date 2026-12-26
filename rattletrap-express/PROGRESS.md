@@ -340,3 +340,9 @@ The scoped environment and audio checks passed, while Tropical Freeze retains th
 ### December 25 Pacific · final polish before release
 
 The twenty-stage campaign is ready for its final pre-release checks. Improve the early-region environmental layering and Pip's contact and movement presentation, then review representative before/after browser frames and independent reference comparisons. Repeat the six-size campaign, verify that saved progress and controls still work, and record the quality debt ahead of the December 26 Pacific release gate.
+
+### Rider contact and material
+
+Pip's shell now rotates under a stationary warm key light, with distinct plate edges, muzzle and paws. Uncurling at speed has a planted front foot and short surface-attached streaks. Ground shadows follow the solver's moving and sloped supports. Roof dust stays low and is suppressed with reduced motion, while the pose and action cues remain visible.
+
+The 59 focused tests and renderer syntax and diff checks passed. The specialist drove matched controlled Edge routes through 01–03 at 390×844 emulated touch and 1440×900 keyboard for 3,000 points each, with thirteen matched frames per viewport and no console warnings, errors or overflow. The reduced-motion 390×844 touch route also scored 3,000. The independent rider reviewer passed the scoped contact and shading changes in twelve matched full/crop frames and six randomized reference comparisons. Donkey Kong Country: Tropical Freeze still led all six for form detail, illumination and expressive action posing. The new shading remains subtle at phone size.

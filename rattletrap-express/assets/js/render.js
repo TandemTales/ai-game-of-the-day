@@ -66,6 +66,11 @@
       oval(-3,26,3.5,6,'#fcae2e','#98501f',2);
       c.restore();
     }
+    function material(c,x,y,h,light,mid,shade){
+      const g=c.createLinearGradient(x,y,x+h*.32,y+h);
+      g.addColorStop(0,light);g.addColorStop(.48,mid);g.addColorStop(1,shade);
+      return g;
+    }
     function pip(s,c,a,stretch=1){
       if(s.stuck){cling(s);return;}
       if(s.braced || (s.kicking && s.vy < -620)){bank(s);return;}
@@ -84,13 +89,22 @@
         c.restore();
         c.save();
         c.rotate(s.angle);
-        oval(0,0,27,27,'#ae5237',ink,4);
+        oval(0,0,27,27,'#963e32',ink,4);
         for(let i=0;i<6;i++){
           c.rotate(Math.PI/3);
           path([-12,-21,-2,-26,12,-22,7,-10,-9,-7],i%2?'#ffb348':'#f18439',ink,2);
-          path([-9,-20,-2,-23,6,-21],'',cream,2);
+          // Thick, overlapping plates remain distinct even in a small silhouette.
+          path([-10,-11,7,-12,12,-21,7,-10,-9,-7],'#8e473c');
+          path([-9,-20,-2,-23,6,-21],'','#ffd77d',2.4);
         }
         c.restore();
+        // The shell spins under a stationary key light. Keep warm rim light
+        // opposite the shadow side instead of making the shine spin with it.
+        const shellLight=c.createRadialGradient(-9,-13,7,0,1,28);
+        shellLight.addColorStop(0,'#fff0b858');shellLight.addColorStop(.63,'#ffc85d08');
+        shellLight.addColorStop(1,'#512d4885');
+        oval(0,0,25,25,shellLight);
+        c.beginPath();c.arc(0,0,25,-2.7,-1.38);c.strokeStyle='#ffecaa';c.lineWidth=2.4;c.stroke();
         if((s.index===7 && s.hits[2]) || (s.index===6 && s.x>1870)){
           const light=s.index===7?'#ffe897':'#ffc95a';
           const sky=c.createLinearGradient(0,-29,-5,-6);
@@ -136,34 +150,45 @@
         c.rotate(s.dive ? .37 : brace ? .1 : s.ground===-1 ? s.vy*.0003 : 0);
         c.translate(6*reach,-4*reach);
         if(reach>0)path([7,6,14+reach*23,8+6*reach,14+reach*23,16+6*reach,4,16],'#df7838',ink,2);
-        oval(14+reach*23,11+6*reach,8,6,'#df7838',ink,3);
+        const paw=material(c,10,3,21,'#ffc467','#e68d43','#af5036');
+        oval(14+reach*23,11+6*reach,8,6,'#ba653e',ink,3);
         oval(-2,2,14,16,'#c0232a',ink,3);
         oval(-1,-13,7,12,'#ffbc74',ink,3);
         oval(-1,-13,3,7,'#d36b55');
-        path([-4,-5,5,-15,16,-15,22,-6,35,1,21,10,5,11,-3,5],'#ffcb87',ink,3);
+        const muzzle=material(c,5,-16,26,'#fff1b6','#ffcb87','#ec8a57');
+        path([-4,-5,5,-15,16,-15,22,-6,35,1,21,10,5,11,-3,5],muzzle,ink,3);
+        path([3,2,11,4,21,2,30,2,21,9,6,10],'#ffd597');
         if(brace)path([7,-8,16,-4,7,0],'',ink,3.5);
         else {
           oval(12,-4,5,7+reach,ink);oval(13,-7,2,2,'white');
         }
         oval(33,1,5,5,ink);path([15,4,19,brace?3:6,23,4],'',ink,2);
         if(reach>0)path([-2,8,26*reach,10,26*reach,21,-4,17],'#f29049',ink,2.5);
-        oval(2+25*reach,12+5*reach,8,6,'#ffb862',ink,2.5);
+        oval(2+25*reach,12+5*reach,8,6,paw,ink,2.5);
+        path([-2+25*reach,9+5*reach,4+25*reach,8+5*reach],'','#ffe2a0',1.6);
       }else{
         c.scale(s.face,1);
-        const stride=s.ground===-1 ? 7:Math.sin(s.time*24)*Math.min(8,Math.abs(s.vx)/30);
+        // Above normal run speed an uncurled rider is shedding roll momentum.
+        const grip=s.ground!==-1 && Math.abs(s.vx)>305;
+        const stride=s.ground===-1 ? 7:reduced.matches||grip?0:Math.sin(s.time*24)*Math.min(8,Math.abs(s.vx)/30);
         const tip=-51-Math.min(20,Math.abs(s.vx)/18);
         path([-17,7,tip,-4,-41,9,-24,15],'#f29a58',ink,3);
         path([-39,0,-42,7,-33,11,-29,3],'#b95840');
-        for(const [x,y] of [[-12+stride,20],[11-stride,20]]){
-          oval(x,y,10,6,'#eb8544',ink,3);
-        }
-        oval(-6,0,26,22,'#eb7c38',ink,4);
+        oval(-12+stride+(grip?7:0),20,10,6,'#b46642',ink,3);
+        const body=material(c,-17,-23,44,'#ffd575','#ec8740','#ad483c');
+        oval(-6,0,26,22,body,ink,4);
         for(let i=-2;i<=1;i++)path([i*9-2,-15,i*9-8,-6,i*9-7,10],'','#753342',3);
         path([-28,5,-14,2,-4,4,10,-4,17,9,6,16,-17,15],'#ffb44a',ink,2);
+        path([-25,-12,-15,-19,-5,-19],'','#ffeda4',2.1);
         path([0,3,-24,-8,-36,-1,-44,-11,-19,-13,8,-6],'#ef3b32',ink,2);
         oval(5,-4,10,19,'#bf3230',ink,2);
         oval(8,-25,8,14,'#ffbd77',ink,3);oval(8,-25,4,9,'#da6956');
-        path([6,-15,18,-23,30,-21,35,-10,47,-3,37,6,14,8,4,1],'#ffc579',ink,3.5);
+        const cheek=material(c,15,-24,33,'#fff0bb','#ffc985','#de8253');
+        path([6,-15,18,-23,30,-21,35,-10,47,-3,37,6,14,8,4,1],cheek,ink,3.5);
+        path([23,0,32,2,41,-2,36,5,24,7],'#ffd69a');
+        const foot=11-stride+(grip?13:0);
+        oval(foot,20,10,6,material(c,foot,14,12,'#ffcb79','#eb8544','#b45a3d'),ink,3);
+        path([foot-5,18,foot+3,16],'','#ffe4a4',1.7);
         oval(25,-10,5,8,ink);oval(26,-13,1.8,2,'white');
         oval(46,-4,5,5,ink);
         path([30,0,34,2,37,1],'',ink,2);
@@ -1016,10 +1041,13 @@
       if(t.wheel && Number.isFinite(s.wheelX))oreWheel(s,t,view);
       if(!s.toy)toy(t);
       const support=t.platforms[s.ground];
-      const slope=support && (support.kind==='skip'||support.kind==='ramp')
+      const slope=support && (support.points||support.kind==='skip')
         ? R.surface(support,s.x,s)-R.surface(support,s.x-1,s) : 0;
       if(support){
-        c.save();c.translate(s.x,s.y);c.rotate(Math.atan(slope));
+        // Keep the contact shadow on the same deck even as it moves or slopes.
+        const left=R.left(support,s.time,s);
+        c.save();c.beginPath();c.rect(left,-1000,support.w,2500);c.clip();
+        c.translate(s.x,s.y);c.rotate(Math.atan(slope));
         if(['skip','ramp','bucket','hook'].includes(support.kind)){
           const glow=c.createRadialGradient(0,0,0,0,0,72);
           glow.addColorStop(0,support.kind==='bucket'?'#acfaff':'#ffed94');
@@ -1027,7 +1055,8 @@
           c.save();c.scale(1,.31);oval(0,0,72,72,glow);c.restore();
           oval(-4,4,34,8,'#321a3d73');
         }
-        oval(0,2,31,5,'#371c3688');c.restore();
+        oval(0,1,30,5,'#371c363b');
+        oval(0,0,s.rolling?15:24,2.8,'#371c36a0');c.restore();
       }else if(s.index===6 && s.hits[1]){
         const ramp=t.platforms.find(p=>p.kind==='ramp');
         const edge=ramp.x+ramp.w, dx=s.x-edge;
@@ -1063,23 +1092,48 @@
       }
       if(s.rolling && !s.braced && support && !t.wax && !reduced.matches){
         const snowyRail=t.shadowRun && support.kind==='rail';
+        const carriage=support.kind==='train'||support.kind==='mail';
+        const left=R.left(support,s.time,s);
+        const speed=Math.min(1,Math.abs(s.vx)/460);
+        const travel=Math.sign(s.vx)||s.face;
         for(let i=0;i<6;i++){
           const n=(clock*2+i/6)%1;
           c.globalAlpha=.85*(1-n);
-          const dx=-s.face*(28+n*99);
+          const dx=-travel*(28+n*99)*speed;
           if(snowyRail){
-            const speed=Math.min(1,Math.abs(s.vx)/500);
             const x=s.x-Math.sign(s.vx)*(23+n*73)*speed;
             if(speed>.12 && x>=support.x && x<=support.x+support.w){
               oval(x,s.y-3-n*12,5+n*10,2+n*3,i%2?'#e5f7fa':'#bcdfe9');
             }
-          }else if(support.kind==='ramp'){
-            const y=R.surface(support,s.x+dx,s)-8-25*n;
+          }else if(carriage && s.index<4){
+            // The roof throws low dust flecks with a short streak of light.
+            const x=s.x+dx;
+            if(speed>.12 && x>=left && x<=left+support.w){
+              const y=R.surface(support,x,s)-3-8*n;
+              path([x-travel*(9+18*n),y+1,x,y-2,x+travel*6,y,x,y+2],i%2?'#ffdfa6':'#b8dfe1');
+              oval(x,y-6,3+n*2,1.5,cream);
+            }
+          }else if(support.points){
+            const x=s.x+dx;
+            if(speed<=.12 || x<left || x>left+support.w)continue;
+            const y=R.surface(support,x,s)-8-25*n;
             const r=11*(1-n)+1;
             oval(s.x+dx,y,r*1.75,r,'#ffce85');
             oval(s.x+dx+3,y-3,r*1.45,r*.72,cream);
             oval(s.x+dx-5,y-12,3,2,cream);
           }else oval(s.x+dx,s.y+dx*slope-5-n*22,6+n*11,5+n*9,cream);
+        }
+        c.globalAlpha=1;
+      }
+      if(!s.rolling && support && Math.abs(s.vx)>305 && !reduced.matches){
+        const direction=Math.sign(s.vx), left=R.left(support,s.time,s);
+        const force=Math.min(1,(Math.abs(s.vx)-305)/155);
+        for(let i=0;i<3;i++){
+          const x=s.x-direction*(9+i*12);
+          if(x<left||x>left+support.w)continue;
+          const y=R.surface(support,x,s)-2;
+          c.globalAlpha=force*(1-i*.24);
+          path([x-direction*12,y-1,x+direction*3,y-3,x+direction*7,y-1,x,y+1],cream);
         }
         c.globalAlpha=1;
       }

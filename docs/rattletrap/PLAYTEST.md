@@ -105,6 +105,51 @@ One subsequent cold run received the preview in 1.378 seconds, the full Junction
 
 The glowing progress bar now fills by scaling a fixed rail and the rescue badge is prepared for its small scale animation. A separate set of cold starts on stage 04 showed an image decode on the main thread and two long raster passes when the reunion opened. I moved the full postcard decode earlier and switched the cream paper to a linear gradient. In the isolated trials the longest gap at the end dropped from 298–351 ms with radial paper to 158–178 ms with the new paper and early decode. First use can still hitch on this host.
 
+### Tracking down a missed frame in the boiler
+
+Both a full ticket tour and a separate CPU-throttled run paused at about 1.98 seconds into 19. The gaps were 122.8 and 123.2 ms. The game callback itself took 1.4 and 3.7 ms respectively. An isolated Edge trace put the delay on the graphics thread as the first piston entered the frame.
+
+I played the stage in fresh browser sessions with a 2× CPU slowdown, varying one part of the drawing at a time. Removing only the oval reflection on the lift got rid of the stall there. Replacing just the pipe gradient or the lift’s metal gradient still produced a gap. The updated renderer paints the original ellipse with its original colors to a small canvas for each of two sizes and two states. The reflection moves with the piston. The steam still animates independently.
+
+The longest interval between 1.70 and 2.30 seconds in two unmodified trials was 176.1 and 180.6 ms. In four trials with the cached reflections it was 18.7, 18.6, 18.3 and 18.6 ms. The entire boiler stage peaked at 18.8 ms on both subsequent full runs. These figures describe one repeatable stall. The test host can stall for other reasons. One of the earlier isolated trials had an unexplained 2.39-second gap near startup.
+
+I checked the playfield at the same moment on the first piston before and after the change. FFmpeg’s structural similarity score was 0.999985 on the 320 × 568 capture and 0.999990 on the 1440 × 900 capture. I also inspected the glow and the steam visually. This checks the fidelity of a rendering change at one instant.
+
+### Real-time touch runs
+
+Both runs below used Edge at 320 × 568 with a device pixel ratio of 3 and sound on. A script read the prompts on the rendered controls, waited, then sent touch events. It could neither advance the browser clock nor see Pip’s position. Both runs cleared 20 stages with all 20 toys and 20,000 points. The high route also earned all 60 tickets.
+
+| Measurement | Project, ticket route | Offline file, ordinary route |
+| --- | ---: | ---: |
+| Programmed response delay | 117 ms | 81 ms |
+| CPU slowdown | None | 2× |
+| Intervals sampled | 6,980 | 6,829 |
+| Highest per-stage 95th percentile | 18.4 ms | 18.4 ms |
+| Gaps over 34 ms during play | 8 | 8 |
+| Longest gap during play | 87.7 ms | 89.6 ms |
+| Gaps over 34 ms once clear | 4 | 6 |
+| Longest gap once clear | 157.7 ms | 142.1 ms |
+
+The longest gaps were at the beginning of 01 and when the first reunion opened. The counts distinguish intervals beginning with the stage-clear prompt from those beginning during gameplay. This local measurement includes browser scheduling, rendering and the test harness. The row of 95th percentiles is the largest of the 20 per-stage values in each run.
+
+### Build and input checks
+
+The game passed 94 focused tests and all 849 tests in the 33-suite arcade run. I extracted the game archive into an empty folder, reran the focused tests and replayed the input log. The portable HTML built there matched the playable file byte for byte. The compact sheets matched at 404,400 bytes for the map and 341,230 for the opening.
+
+The integrated project and the offline file each finished all 20 stages using keyboard at 1366 × 768 and emulated touch with reduced motion at 390 × 844 in Edge. Both tours collected all six pins, checked pause and focus behavior, changed ride speed, raced a ghost and reloaded with the collection intact. Separate recovery and Nonstop runs checked both builds. The controlled browser tours use scheduled keyboard or touch events. The timing sweeps use the simulation directly.
+
+The regular campaign cleared at 320 × 568, 390 × 844, 844 × 390, 768 × 1024, 1440 × 900 and 3840 × 2160 in Edge. A separate display-clock tour reached the end with 20,000 after loading an older save. The catalog check opened the featured game and checked the cover, rating and leaderboard links. The scoring tests used a local mock. No public score was sent.
+
+I repeated the offline keyboard tour in Firefox 150.0.3 at 1280 × 800 with a controlled browser clock. The ending awarded Golden Pip. After reloading, the route map retained all 20 toys, 20 stamps, six pins and 20,000 points.
+
+For the offline art book I checked the before-and-after slider, image zoom, all 20 landscape views, the eight studies, 26 other game files, 14 in-game views and 60 study pairings at five window sizes. Both comparison images fit above the descriptions on the 320 × 568 screen.
+
+### Watching and listening
+
+The movie plays the recorded keys against the integrated game from the extracted source. A fixed browser clock keeps the action at game speed during capture. The opening and result cards are held long enough to read. The game’s Web Audio nodes run against that timeline using an offline audio context. The game opens with sound off and the recording switches it on.
+
+All 20 finishes matched the keyboard log. The video contains 4,696 frames at 1440 × 900 and 30 frames per second. Audio and video run for 156.53 seconds. The finished file decoded without an error and all 20 chapter names and boundaries matched the stage timeline. I inspected a frame from each stage and each reunion. I listened to excerpts from the opening, the beetle crossing and the summit. The rolling beat, rising ticket sounds and finishing chime were distinct. The encoded audio peaked at −1.7 dBFS. An optional train whistle sample could not be saved, so the game keeps its synthesized effects.
+
 ## How to reproduce
 
 From the repository root, with Node and Jest installed and Playwright available to Node, run the checks below. See [Testing](../../rattletrap-express/TESTING.md) for the expected behavior and existing campaign routes.
@@ -119,13 +164,14 @@ node tools/rattletrap-cues.cjs --boiler
 node tools/rattletrap-tickets.cjs
 node tools/rattletrap-tickets.cjs --nonstop
 node tools/rattletrap-tickets.cjs --rescue
-node tools/rattletrap-live.cjs 90
-node tools/rattletrap-live.cjs 118 --bonus
+node tools/rattletrap-live.cjs 117 --bonus
 node tools/rattletrap-smoke.cjs --catalog
 node tools/rattletrap-portable.cjs
 ```
 
-The portable builder produces an offline HTML file in `node_modules/.cache/rattletrap-express`. Pass a destination ending in `.html` to choose a different file. Set `RATTLETRAP_FILE` to the exported path to repeat the keyboard and emulated-touch test on the export.
+The portable builder produces an offline HTML file in `node_modules/.cache/rattletrap-express`. Pass a destination ending in `.html` to choose a different file. Set `RATTLETRAP_FILE` to the exported path to repeat the keyboard and emulated-touch test on the export. With that variable set, `node tools/rattletrap-live.cjs 81 2` repeats the throttled run. Run the timing checks separately.
+
+The source ZIP also contains a standalone `replay.cjs` script. Run `node replay.cjs` from its root to check the recorded keyboard route or `node replay.cjs --render` to export a chaptered movie with Playwright and FFmpeg. The latter reads the recorded input list, sends the keys to a browser and checks each finishing tick, score, ticket strip and fall count.
 
 ## Art direction
 

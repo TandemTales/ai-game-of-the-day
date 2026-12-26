@@ -336,3 +336,7 @@ During that sound-enabled run, the headless Edge instrument captured 2,069 conse
 Cloudflare dev matched the exact ten checked files. A hosted controlled 390×844 touch run opened Featured, upgraded an older journal and replayed Heights to 12,000. A separate hosted finale run completed stages 19 and 20 for 20,000, retained all five portraits after reload and displayed the partial reunion when a toy was missed. No public scores posted.
 
 The scoped environment and audio checks passed, while Tropical Freeze retains the broader visual lead. Subjective listening, human first play, actual phones and the independent overall shipping review remain open. Continue pre-release checks on the next run, with December 26 Pacific as the first release-eligible Saturday. The twenty-stage scope is complete on dev. No production promotion or completion marker today.
+
+### December 25 Pacific · final polish before release
+
+The twenty-stage campaign is ready for its final pre-release checks. Improve the early-region environmental layering and Pip's contact and movement presentation, then review representative before/after browser frames and independent reference comparisons. Repeat the six-size campaign, verify that saved progress and controls still work, and record the quality debt ahead of the December 26 Pacific release gate.

@@ -22,7 +22,7 @@ const server = http.createServer((req,res) => {
   }
   const file = path.resolve(root,'.'+url.pathname);
   if (!file.startsWith(root+path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
-  const mime = {'.js':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml'};
+  const mime = {'.js':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp'};
   res.writeHead(200,{'Content-Type':mime[path.extname(file)] || 'application/octet-stream'});
   fs.createReadStream(file).pipe(res);
 });

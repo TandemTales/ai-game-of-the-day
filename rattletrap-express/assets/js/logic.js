@@ -4,6 +4,28 @@
   const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
   const move = (v,target,n) => v + clamp(target-v,-n,n);
   const validScore = n => [600,750,850,1000].includes(n);
+  const sampleStep=6, maxSamples=20*90;
+  const validTicks=ticks=>Number.isSafeInteger(ticks) && ticks>0 && ticks<120*86400;
+  function record(saved){
+    const best=validTicks(saved?.best)?saved.best:0;
+    const split=best && validTicks(saved.split) && saved.split<best ? saved.split : 0;
+    const trail=saved?.trail;
+    // A personal ghost is a short list of poses, never inputs to the solver.
+    const valid=best && Array.isArray(trail) && trail.length<=maxSamples &&
+      trail.length===Math.ceil(best/sampleStep) && trail.every(point=>
+        Array.isArray(point) && point.length===3 &&
+        point.every(Number.isInteger) && point[0]>=0 && point[0]<4000 &&
+        point[1]>=-300 && point[1]<=600 && Math.abs(point[2])===1);
+    return {stamp:saved?.stamp===true,best,split,trail:valid?trail:[]};
+  }
+  R.seconds=ticks=>(ticks*dt).toFixed(2)+' s';
+  R.ticketCount=mask=>(mask&1)+((mask>>1)&1)+((mask>>2)&1);
+  R.ghostAt=function(run,tick){
+    if(!tick || tick>run.best || !run.trail.length)return null;
+    const f=(tick-1)/sampleStep, a=run.trail[Math.floor(f)], b=run.trail[Math.ceil(f)]||a;
+    const k=f-Math.floor(f);
+    return {x:a[0]+(b[0]-a[0])*k,y:a[1]+(b[1]-a[1])*k,face:a[2]};
+  };
   R.journal = function (data) {
     let unlocked = true;
     const cards = R.tracks.map((_,i) => {
@@ -16,10 +38,15 @@
     const i = data?.index;
     const index = Number.isInteger(i) && i>0 && i<cards.length && cards[i-1].best ? i : 0;
     // Region clears also unlock moves in journals created before those moves existed.
-    return { index, cards, checkpoint:data?.checkpoint===true,
+    const runs=cards.map((card,i)=>record(card.best?data?.runs?.[i]:null));
+    return { index, cards, runs, checkpoint:data?.checkpoint===true,
+      showGhost:data?.showGhost===true, through:data?.through===true,
+      speed:[50,75].includes(data?.speed)?data.speed:100,
       kickUnlocked:!!cards[3].best, honeyUnlocked:!!cards[7].best };
   };
   R.total = book => book.cards.reduce((n,c)=>n+c.best,0);
+  R.stamps = (book,region) => book.runs.filter((run,i)=>
+    run.stamp && (region===undefined || Math.floor(i/4)===region)).length;
   R.start = function (index=0, checkpoint=false, kickUnlocked=false, honeyUnlocked=false) {
     const track = R.tracks[index];
     const [x,y,ground] = checkpoint ? track.checkpoint : [track.start,R.surface(track.platforms[0],track.start),0];
@@ -29,7 +56,8 @@
       (savedMarks===undefined ? R.propX(track,item,0)<x : i<savedMarks));
     const brakes=track.impacts.filter(item=>item.kind==='pedal').length;
     return { index, x,y,ground,checkpoint,time:0,vx:0,vy:0,angle:0,face:1,
-      rolling:false,dive:false,jumpHeld:false,rollHeld:false,buffer:0,grace:0,
+      ticks:0, split:0, trail:[], fromSave:checkpoint, tickets:0, wing:false,
+      rolling:false,dive:false,jumpHeld:false,rollHeld:false,buffer:0,grace:0,edgeKind:null,
       kickUnlocked:kickUnlocked||index>=4,braced:false,kicking:false,
       honeyUnlocked:honeyUnlocked||index>=8,stuck:null,stickyFlight:false,draggingWax:false,
       tips:checkpoint?[1,1]:[0,0], bucketJump:false,
@@ -52,6 +80,13 @@
     c.best = Math.max(c.best,R.points(s));
     c.toy ||= s.toy;
     c.chain ||= s.chain===3;
+    const run=book.runs[s.index];
+    run.stamp ||= s.tickets===7;
+    if(!s.fromSave && !s.falls && validTicks(s.ticks) && (!run.best || s.ticks<run.best)){
+      run.best=s.ticks;
+      run.split=s.split;
+      run.trail=s.ticks<=sampleStep*maxSamples?s.trail:[];
+    }
     if(s.index===3)book.kickUnlocked=true;
     if(s.index===7)book.honeyUnlocked=true;
     book.checkpoint = false;
@@ -60,6 +95,8 @@
   function retry(s,kind) {
     const fresh=R.start(s.index,s.checkpoint,s.kickUnlocked,s.honeyUnlocked);
     fresh.falls=s.falls+1;
+    // A complete ticket strip survives a fall. Never combine partial strips.
+    if(s.tickets===7)fresh.tickets=7;
     Object.assign(s,fresh);
     emit(s,kind);
   }
@@ -68,6 +105,17 @@
     s.hits[i]=true;
     if (chainEligible && s.chain===i) s.chain++;
     emit(s,item.kind,x,y);
+  }
+  function collectTickets(s,t){
+    if(!t.tickets || s.tickets===7)return;
+    for(let i=0;i<3;i++){
+      const bit=1<<i, [x,y]=t.tickets[i];
+      if(s.tickets&bit || Math.abs(x-s.x)>46)continue;
+      if(Math.hypot(s.x-x,s.y+(s.inverted?25:-25)-y)>46)continue;
+      s.tickets|=bit;
+      if(i===0 && s.ground<0 && !s.dive && !s.inverted)s.wing=true;
+      s.events.push({kind:'ticket',x,y,chain:s.chain,count:R.ticketCount(s.tickets)});
+    }
   }
   function rebound(s,p) {
     // Reflect the approach vector about the tilted head, then add the spring kick.
@@ -91,7 +139,7 @@
     s.face=1; s.vx=s.rolling?460:420; s.vy=-880;
     s.stickyFlight=true; s.stuck=null; s.buffer=0;
   }
-  R.step = function (s,keys) {
+  function simulate(s,keys) {
     s.events.length=0;
     if (s.done) return;
     const t = R.tracks[s.index], plats=t.platforms, prevTime=s.time;
@@ -100,6 +148,7 @@
     const overPanel=()=>Math.abs(s.x-R.propX(t,t.impacts[panel],s.time))<=t.impacts[panel].w/2;
     const direction = (keys.right?1:0)-(keys.left?1:0);
     const roll = !!keys.roll;
+    if(s.ticks || roll || direction || keys.jump)s.ticks++;
     s.time+=dt;
     if(s.engineSpeed!==null)s.engineTravel+=s.engineSpeed*dt;
     const waitingDeck=plats[s.ground];
@@ -138,7 +187,8 @@
     for (const p of plats) if(p.kind==='skip' && s.hits[p.mark])
       s.tips[p.mark]=Math.min(1,s.tips[p.mark]+dt/.22);
     const inGust=wind && !oldGround && x0>=wind.left && x0<wind.right && y0<wind.bottom;
-    if (keys.jump && !s.jumpHeld) s.buffer=.13;
+    const pressed=keys.jump && !s.jumpHeld;
+    if (pressed) s.buffer=.13;
     else s.buffer=Math.max(0,s.buffer-dt);
     s.jumpHeld=!!keys.jump;
     if(s.stuck){
@@ -156,6 +206,7 @@
       return;
     }
     s.grace=oldGround ? .095 : Math.max(0,s.grace-dt);
+    if(oldGround)s.edgeKind=oldGround.kind;
     if (oldGround) {
       s.x+=ridingSled?s.sledX-previousSledX:R.left(oldGround,s.time)-R.left(oldGround,prevTime);
       s.dive=false;
@@ -165,6 +216,17 @@
     }
     s.rollHeld=roll;
     s.rolling=roll || s.dive;
+    // Tap again after catching the winged ticket. Never spend a held Jump,
+    // steal an edge jump or redirect a dive, wall launch or scripted ride.
+    if(s.buffer && s.wing && !s.grace && !s.dive && !s.kicking && !s.stickyFlight &&
+        !s.windLift && !s.inverted && !ridingSled && !inGust){
+      s.wing=false;
+      s.buffer=0;
+      const headroom=s.index===8?102:s.index===19?76:0;
+      const limit=Math.sqrt(2*gravity*Math.max(0,s.y+headroom-68));
+      s.vy=-Math.min(limit,Math.max(115-s.vy,530));
+      emit(s,'wing',s.x,s.y-12);
+    }
     const shortcut=s.kickUnlocked && oldGround && s.buffer && t.faces?.find(f=>
       f.optional && s.y===f.bottom && s.x>=f.x-f.before && s.x<=f.x+f.after);
     if(shortcut) {
@@ -203,7 +265,8 @@
         if(!s.sledFork){retry(s,'sledMiss');return;}
         s.vx=500; s.face=1; s.sledFlight=true;
       }
-      s.bucketJump=oldGround?.kind==='bucket';
+      // An edge-grace jump retains the surface that supplied that grace.
+      s.bucketJump=s.edgeKind==='bucket';
       s.vy=-720; s.ground=-1; s.grace=s.buffer=0; emit(s,'jump');
     }
     if (inGust && !s.dive) {
@@ -224,6 +287,7 @@
     const honey=honeyShortcut || (s.honeyUnlocked && t.honeyFaces?.find(f=>
       !f.optional && x0<f.x && s.x>=f.x && s.y>f.top && s.y<=f.bottom));
     if(honey){
+      s.wing=false;
       s.x=honey.x; s.vx=s.vy=s.grace=s.buffer=0; s.ground=-1;
       s.dive=false; s.stickyFlight=false; s.stuck=honey;
       emit(s,'stick',s.x,s.y-22);
@@ -232,6 +296,7 @@
     const wall=t.faces?.find(f=>!f.optional && x0<=f.x && s.x>=f.x &&
       s.y>f.top && s.y<=f.bottom);
     if(wall){
+      s.wing=false;
       s.x=wall.x; s.vx=s.vy=s.grace=0; s.ground=-1;
       s.dive=false; s.braced=true;
       if(s.buffer)kick(s,t);
@@ -286,6 +351,7 @@
       });
       if (s.ground!==-1) {
         const p=plats[s.ground];
+        s.wing=false;
         s.y=top;
         if(p.crumble && s.crumbleAt[s.ground]===null)s.crumbleAt[s.ground]=s.time+p.crumble;
         s.bucketJump=false;
@@ -395,6 +461,8 @@
       } else { s.x=x+(x0<x?-44:44); s.vx=0; }
     });
     if (s.ground!==-1) s.dive=s.gustDive=false;
+    if(s.inverted||s.dive)s.wing=false;
+    collectTickets(s,t);
     if (!s.toy && Math.hypot(s.x-t.pickup[0],s.y+(s.inverted?25:-25)-t.pickup[1])<44) {
       s.toy=true; emit(s,'toy');
     }
@@ -403,7 +471,7 @@
     const canSave=savedMarks===undefined || s.hits.slice(0,savedMarks).every(Boolean);
     if (open && canSave && !s.checkpoint && s.ground===t.checkpoint[2] && s.x>=t.checkpoint[0] &&
       t.impacts.every((item,i)=>item.kind!=='waxplug'||s.hits[i]||R.propX(t,item,0)>=t.checkpoint[0])) {
-      s.checkpoint=true; emit(s,'save');
+      s.checkpoint=true;s.split=s.ticks;emit(s,'save');
     }
     // Wait for the player to move after a restart. The wheel runs on a
     // separate guide through the gaps. Losing the race above it also counts.
@@ -445,5 +513,13 @@
         s.done=true; emit(s,'finish');
       }
     }
+  };
+  // Sample every exit path, including time spent braced or clinging. Keep
+  // recording out of the physics so a ghost cannot affect collision checks.
+  R.step=function(s,keys){
+    if(s.done)return;
+    simulate(s,keys);
+    if(!s.fromSave && !s.falls && (s.ticks-1)%sampleStep===0 && s.trail.length<maxSamples)
+      s.trail.push([Math.round(s.x),Math.round(s.y),s.face]);
   };
 })(window.RX);

@@ -133,6 +133,18 @@
   R.note=function(event){
     if(!enabled)return;
     const kind=event.kind, n=[220,330,440,660][event.chain]||220;
+    if(kind==='ticket'){
+      const ring=740+event.count*195;
+      tone(ring*1.06,ring,.22,.16,'sine');
+      tone(ring*2.02,ring*2,.095,.06,'sine');
+      texture(4500,3000,.047,.09);
+      return;
+    }
+    if(kind==='wing'){
+      texture(780,3710,.23,.17);
+      tone(354,930,.19,.17,'sine');
+      return;
+    }
     const marked=['wall','crate','drum','floor','spring','kick','tip','catch','skylight','honey','waxdrum','beetle','waxplug','hook','gustgate','windplate','sledcatch','sledfork','vent','pedal'];
     if(marked.includes(kind)){
       switch(kind){

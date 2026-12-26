@@ -18,7 +18,7 @@ const route1=s=>({roll:true,jump:s.x>2730});
 const route2=s=>({roll:s.x<2890,jump:[505,1150,1790,2440].some(x=>s.x>=x&&s.x<x+25)});
 test('hill builds speed, smashes, launches, rebounds and jumps to Teddy and the moving roof',()=>{
   const run=play(0,route1);
-  expect(run.events).toEqual(['wall','launch','land','crate','drum','land','save','jump','toy','land','finish']);
+  expect(run.events).toEqual(['wall','launch','ticket','land','crate','drum','land','save','jump','toy','land','finish']);
   expect(R.points(run.s)).toBe(1000);
   expect(run.s.ground).toBe(4);
   expect(play(0,route1)).toEqual(run);
@@ -116,7 +116,7 @@ test('the loft requires a fresh dive over straw, with a retry from a standstill'
 });
 test('dive pierces only the panel, continues to the lower rail, and saves below',()=>{
   const r=play(2,loft());
-  expect(r.events).toEqual(['crate','jump','dive','floor','land','save','crate','jump','toy','land','finish']);
+  expect(r.events).toEqual(['crate','jump','dive','floor','land','save','crate','jump','ticket','toy','land','finish']);
   expect(play(2,loft())).toEqual(r);
   const retry=play(2,loft(),true);
   expect(retry.events).not.toContain('floor');
@@ -132,7 +132,7 @@ test('the hay and rail strips have continuous rolling mastery routes',()=>{
 });
 test('drum launches lead to the lever, a stronger dive earns Scout',()=>{
   const r=play(3,drums());
-  expect(r.events).toEqual(['save','jump','dive','spring','toy','spring','spring','land','finish']);
+  expect(r.events).toEqual(['save','jump','ticket','dive','spring','toy','spring','spring','land','finish']);
   expect(play(3,drums())).toEqual(r);
   const cart=R.tracks[3].platforms[r.s.ground];
   expect(Math.abs(r.s.x-R.left(cart,r.s.time)-cart.lever)).toBeLessThan(38);
@@ -176,7 +176,7 @@ test('holding Jump will not kick automatically. The safe lesson waits for a new 
 test('bank up twice, cross the washout, deliver Spike and board from both green strips',()=>{
   for(let x=1540;x<=1640;x+=5){
     const r=play(4,washout(x,x+360));
-    expect(r.events).toEqual(['kick','land','land','save','crate','jump','kick','land','jump','toy','land','finish']);
+    expect(r.events).toEqual(['kick','land','ticket','land','save','crate','jump','kick','land','jump','toy','land','finish']);
     expect(R.points(r.s)).toBe(1000);
   }
   expect(play(4,washout())).toEqual(play(4,washout()));
@@ -786,5 +786,77 @@ test('both finale toys can be left behind without blocking the required route',(
     expect(run.s.falls).toBe(0);
     expect(run.s.toy).toBe(false);
     expect(R.points(run.s)).toBe(750);
+  }
+});
+
+// Full-input witnesses for the optional aerial routes. A delay is measured
+// from the catch, in simulation steps, independent of the display rate.
+function flyingLine(index,delay) {
+  const early={6:265,8:150,10:260,13:225}[index];
+  const routes=[route1,route2,loft(),drums(),washout(),chase(),green(1090),
+    green(495,1050,1760),honeyCourse(),green(925,1765),green(1675),green(920,1870),
+    s=>crossHooks(s),pastGust,green(495,1755),green(615,1635,2470),green(665,1735),
+    snowRoute(),boilerRoute,brakeRoute];
+  let air=0;
+  return s=>{
+    const keys=routes[index](s);
+    if(index===2 && s.x>1720)keys.jump=false; // lift the last held Jump before the aerial tap
+    if(early && s.x>=early && s.x<early+16)keys.jump=true;
+    if(index===4 && s.hits[0] && s.x>=1110 && s.x<1215)keys.roll=false;
+    if(s.wing && air++===delay)keys.jump=true;
+    return keys;
+  };
+}
+test.each(R.tracks.map((t,i)=>[i,t.name]))('tickets, toy and chain in one pass on %i %s',(i)=>{
+  for(const delay of [16,21,24]){
+    const {s,events}=play(i,flyingLine(i,delay));
+    expect(events.filter(kind=>kind==='wing')).toHaveLength(1);
+    expect(events.filter(kind=>kind==='ticket')).toHaveLength(3);
+    expect(s.tickets).toBe(7);
+    expect(s.falls).toBe(0);
+    expect(R.points(s)).toBe(1000);
+  }
+});
+test('a held jump cannot spend the ticket and an expired ticket cannot grant another jump',()=>{
+  const {s,events}=play(1,s=>({roll:true,jump:s.x>=505}),false,258);
+  expect(events).toContain('ticket');
+  expect(events).not.toContain('wing');
+  expect(s.wing).toBe(false);
+  expect(s.ground).toBe(1);
+});
+test('timer starts on input, a ghost interpolates the recorded run, partial attempts never replace it',()=>{
+  const state=R.start();
+  for(let i=0;i<100;i++)R.step(state,{});
+  expect(state.ticks).toBe(0);
+  expect(state.trail).toHaveLength(0);
+  const book=R.journal(), first=play(0,flyingLine(0,21)).s;
+  R.file(book,first);
+  const run=book.runs[0];
+  expect(run.best).toBe(first.ticks);
+  expect(run.stamp).toBe(true);
+  expect(run.split).toBeGreaterThan(0);
+  expect(R.ghostAt(run,4).x).toBe((run.trail[0][0]+run.trail[1][0])/2);
+  expect(R.ghostAt(run,run.best+1)).toBeNull();
+  const reload=R.journal(JSON.parse(JSON.stringify(book)));
+  expect(reload.runs).toEqual(book.runs);
+  R.file(reload,play(0,route1,true).s);
+  expect(reload.runs[0]).toEqual(run);
+  expect(R.total(reload)).toBe(1000);
+  expect(R.journal({cards:book.cards,runs:[{...run,trail:[[1,2,3]]}]}).runs[0].trail).toEqual([]);
+  expect(R.journal({runs:book.runs}).runs[0].best).toBe(0);
+});
+test('a fall preserves a completed strip but clears a partial strip and disqualifies the time',()=>{
+  for(const delay of [null,21]){
+    const control=delay===null?route2:flyingLine(1,delay);
+    const {s}=play(1,s=>s.checkpoint?{roll:true}:control(s),false,565);
+    expect(s.falls).toBeGreaterThan(0);
+    expect(s.tickets).toBe(delay===null?0:7);
+    expect(s.wing).toBe(false);
+    const b=R.journal({index:1,cards:[{best:600}]});
+    for(let j=0;j<800 && !s.done;j++)R.step(s,route2(s));
+    expect(s.done).toBe(true);
+    R.file(b,s);
+    expect(b.runs[1].best).toBe(0);
+    expect(b.runs[1].stamp).toBe(delay!==null);
   }
 });

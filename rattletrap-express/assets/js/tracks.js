@@ -106,6 +106,7 @@
     },
     {
       name:'Tip the skips', region:'Pickaxe Mesa', toy:'Gizmo',
+      gold:[200,335],
       start:110, end:2890, pickup:[1240,170], checkpoint:[1760,426,3],
       strips:[[395,380,135],[1050,380,105]],
       platforms:[
@@ -140,6 +141,7 @@
     },
     {
       name:'Honey wall high', region:'Honeycomb Heights', toy:'Nectar',
+      gold:[125,180],
       start:110, end:2490, pickup:[1940,-30], checkpoint:[1150,288,1],
       honeyFaces:[{x:625,top:275,bottom:425},{x:1190,top:135,bottom:288}],
       thorns:[[1250,150,482],[1840,235,482]],
@@ -161,7 +163,7 @@
       start:110, end:2500, pickup:[1930,245], checkpoint:[1175,410,1],
       wax:[[330,198,420],[650,208,420],[1500,198,410]],
       thorns:[[990,130,485],[1830,205,485]],
-      strips:[[905,420,75],[1760,410,65]],
+      strips:[[862,420,118],[1700,410,125]],
       platforms:[
         {kind:'rail',x:-80,w:1070,y:420},
         {kind:'rail',x:1120,w:710,y:410},
@@ -175,8 +177,9 @@
     },
     {
       name:'Beetle backstairs', region:'Honeycomb Heights', toy:'Thimble',
+      gold:[180,320],
       start:110, end:2770, pickup:[2237,73], checkpoint:[1540,290,3],
-      strips:[[445,430,55],[1660,290,55]],
+      strips:[[415,430,85],[1660,290,55]],
       thorns:[[660,760,525],[1795,480,525]],
       platforms:[
         {kind:'hive',x:-80,w:740,y:430},
@@ -220,6 +223,7 @@
     },
     {
       name:'Upside down draft', region:'Highwire Pass', toy:'Tug',
+      gold:[185,275],
       start:110, end:2600, pickup:[2090,210], checkpoint:[910,435,1],
       wind:{left:665,right:860,bottom:375},
       inversion:{left:1110,right:1910,y:160},
@@ -332,6 +336,31 @@
       ]
     }
   ];
+  // The first ticket on each line carries a single midair jump. Coordinates
+  // are pickup centres, not platform heights. The ordinary route stays open.
+  const lines = [
+    [[1298,192],[1475,96],[1615,98]],    // launch from the station lip
+    [[610,194],[768,89],[880,76]],       // between cars one and two
+    [[1775,332],[1934,212],[2060,209]],
+    [[593,238],[754,134],[866,158]],     // dive back onto the first drum
+    [[998,265],[1130,205],[1240,212]],   // drift off the wall-kick shelf
+    [[1974,338],[2135,205],[2265,204]],
+    [[428,216],[592,124],[720,137]],
+    [[1175,264],[1336,164],[1467,161]],
+    [[202,311],[346,185],[476,183]],
+    [[1849,295],[2036,166],[2188,163]],
+    [[385,269],[548,170],[678,167]],
+    [[1030,262],[1190,154],[1320,151]],
+    [[1582,202],[1742,102],[1874,99]],
+    [[271,201],[432,59],[562,56]],
+    [[2286,238],[2450,117],[2580,114]],
+    [[1720,280],[1880,159],[2010,156]],
+    [[754,285],[915,166],[1045,163]],
+    [[754,287],[915,168],[1045,165]],
+    [[1631,234],[1792,105],[1922,102]],
+    [[777,327],[938,228],[1068,225]]
+  ];
+  R.tracks.forEach((t,i)=>{t.tickets=lines[i];});
   R.left = (p, time, s) => p.kind==='sled' && s?.sledX!=null ? s.sledX : p.x + (p.swing ? p.swing * Math.sin(time * p.rate) : 0);
   R.rampReady = s => s.hits[0] && s.hits[1];
   R.surface = function (p, x, s, time=s?.time??0) {

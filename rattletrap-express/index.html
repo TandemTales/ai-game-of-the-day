@@ -6,18 +6,25 @@
 <meta name="theme-color" content="#123541">
 <title>Rattletrap Express · Bot Built Arcade</title>
 <link rel="icon" href="data:,">
+<link rel="preload" href="assets/art/pip.webp" as="image">
+<link rel="preload" href="assets/art/insignia.webp" as="image">
 <link rel="stylesheet" href="assets/css/game.css">
 </head>
 <body>
 <main>
-  <header><a href="../index.html">‹ Back to Arcade</a><span>20-stage campaign</span>
-    <button id="sound" aria-pressed="false">Sound off</button></header>
-  <div class="brand"><h1>Rattletrap <em>Express</em></h1></div>
+  <header>
+    <a href="../index.html" aria-label="Back to Arcade">‹ <span>Back to </span>Arcade</a>
+    <div class="brand"><h1>Rattletrap Express</h1></div>
+    <button id="sound" aria-pressed="false">Sound off</button>
+  </header>
   <section id="cab" aria-labelledby="region title">
     <div id="hud">
-      <div class="stage"><span id="num">01</span><div><small id="region"></small><strong id="title"></strong></div></div>
-      <div class="stat"><small>Chain</small><b id="chain"></b></div>
-      <div class="stat"><small>Toy</small><b id="toy"></b></div>
+      <div class="stage"><span id="num">01</span><div><span id="region"></span><strong id="title"></strong></div></div>
+      <div class="stats">
+        <div id="links" title="Chain three impacts without stopping"><b class="sr">Chain <span id="chain"></span></b><i></i><i></i><i></i></div>
+        <div id="passes" title="Catch all three tickets in one run"><canvas data-icon="ticket" width="100" height="68"></canvas><span class="sr">Tickets</span><b id="ticketCount"></b></div>
+        <div id="rescue"><canvas id="plush" width="106" height="110"></canvas><span class="sr">Toy <b id="toy"></b></span></div>
+      </div>
       <button id="retry" title="Restart stage (R)" aria-label="Restart stage">↻</button>
       <button id="pause" title="Pause (P)" aria-label="Pause">Ⅱ</button>
     </div>
@@ -25,46 +32,80 @@
     <div class="window">
       <canvas id="scene" width="960" height="540" aria-label="Pip the armadillo chases a runaway camp train across five regions."></canvas>
       <div id="callout" hidden></div>
-      <div id="overlay" hidden>
+      <div id="overlay" role="region" aria-labelledby="result" hidden>
         <div class="ticket">
           <small id="stamp"></small>
-          <canvas id="reunion" width="640" height="230" hidden></canvas>
-          <h2 id="result"></h2><p id="summary"></p>
+          <canvas id="award" width="184" height="184" hidden></canvas>
+          <h2 id="result"></h2>
+          <canvas id="reunion" width="960" height="345" hidden></canvas>
+          <div id="receipt">
+            <canvas id="prize" width="180" height="180"></canvas>
+            <div><b id="clock"></b><span id="runDetail"></span></div>
+          </div>
+          <p id="summary"></p>
+          <p id="hint" hidden></p>
           <div class="actions"><button id="again">Replay</button><button class="primary" id="go">Next stage</button></div>
         </div>
       </div>
     </div>
-    <div id="cue" role="status"></div>
     <div id="pad" aria-label="Movement">
-      <button data-key="left" aria-label="Move left">◀</button>
-      <button data-key="right" aria-label="Move right">▶</button>
-      <span>Arrows to run<br>Space to jump · Shift to roll</span>
-      <button data-key="jump">Jump</button>
-      <button class="primary" data-key="roll">Roll</button>
+      <button data-key="left" aria-label="Move left" title="Left or A">◀</button>
+      <button data-key="right" aria-label="Move right" title="Right or D">▶</button>
+      <div id="signal"><div id="cue" role="status"></div><span id="bindings">← → Run &nbsp; · &nbsp; Space Jump &nbsp; · &nbsp; Shift Roll</span></div>
+      <button data-key="jump" title="Space"><canvas data-icon="jump" width="86" height="90"></canvas>Jump</button>
+      <button data-key="roll" title="Shift"><canvas data-icon="roll" width="120" height="92"></canvas>Roll</button>
     </div>
   </section>
   <footer>
     <button id="route">Stages <span id="count"></span></button>
+    <button id="guide">How to play</button>
     <span id="stored"></span>
+    <span id="pace"><canvas data-icon="watch" width="54" height="62"></canvas><b id="elapsed">0.00 s</b></span>
     <button id="rank">Score <strong id="score">0</strong> ↗</button>
     <a href="../leaderboard.html?gameId=rattletrap-express">Leaderboard ↗</a>
   </footer>
-  <dialog id="map">
-    <small>The camp train · 20 stages</small><h2>Route map</h2>
-    <p>Catch the runaway train before the campers wake up. Each finish earns 600, a toy adds 250 and three hits without stopping add 150.</p>
-    <canvas id="passengers" width="640" height="230" hidden></canvas>
-    <canvas id="mesa" width="640" height="230" hidden></canvas>
-    <canvas id="heights" width="640" height="230" hidden></canvas>
-    <canvas id="highwire" width="640" height="230" hidden></canvas>
-    <canvas id="summit" width="640" height="230" hidden></canvas>
-    <p id="move" hidden>Wall kick unlocked! Jump from the teal strip in 03 to take the roof.</p>
-    <p id="honey-move" hidden>Sticky rebound unlocked! Jump at the amber strip in 05 for the shortcut.</p>
+  <dialog id="map" aria-labelledby="mapTitle">
+    <div class="bar"><h2 id="mapTitle">Route map</h2><button class="close">Close</button></div>
+    <p id="tally"></p>
+    <div class="switches">
+      <label><input type="checkbox" id="ghost"> Race my best</label>
+      <label><input type="checkbox" id="through"> Nonstop ride</label>
+      <label>Ride speed <select id="speed">
+        <option value="100">100%</option><option value="75">75%</option><option value="50">50%</option>
+      </select></label>
+    </div>
+    <p class="note">Nonstop skips results until the reunion. Times use the game clock.</p>
+    <nav id="jumpTo" aria-label="Jump to a region"></nav>
     <div id="routes"></div>
-    <p>Hold Roll for speed. Release to brake. Tap Roll in the air to dive. Use ← → or A/D to run, Space to jump and Shift to roll. R restarts and P pauses.</p>
-    <p><span id="available"></span> stages playable.</p>
+    <section id="album">
+      <h2>Passenger book</h2>
+      <div id="pins"></div>
+      <p id="collection"></p>
+      <button id="missing">Find a missing stamp</button>
+      <p id="move" hidden>Wall kick unlocked! Jump from the teal strip in 03 to take the roof.</p>
+      <p id="honey-move" hidden>Sticky rebound unlocked! Jump at the amber strip in 05 for the shortcut.</p>
+      <canvas id="passengers" width="960" height="345" hidden></canvas>
+      <canvas id="mesa" width="960" height="345" hidden></canvas>
+      <canvas id="heights" width="960" height="345" hidden></canvas>
+      <canvas id="highwire" width="960" height="345" hidden></canvas>
+      <canvas id="summit" width="960" height="345" hidden></canvas>
+    </section>
+  </dialog>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <div class="postmark"><canvas data-icon="emblem" width="144" height="130"></canvas></div>
+    <h2 id="helpTitle">All aboard!</h2>
+    <p>The camp train left without its driver. Help Pip catch up, bring the toys home and brake the engine before the summit.</p>
+    <dl>
+      <dt>Run &amp; roll</dt><dd>Use ← → or A and D to run. Hold Roll (Shift) for speed. Let go to brake.</dd>
+      <dt>Jump &amp; dive</dt><dd>Tap Jump (Space) on green arrows. To dive, release Roll and tap it again in the air.</dd>
+      <dt>Gold tickets</dt><dd>Gold arrows mark an optional early takeoff. The winged ticket gives one extra jump before landing. Tap Jump again for the other two. Finish with all three to stamp this stage. Four stamps in a region earn a pin.</dd>
+      <dt>Score</dt><dd>Finish for 600, rescue the toy for 250 and chain all three numbered hits without stopping for 150. Only your best single run per stage counts.</dd>
+      <dt>Ride at your pace</dt><dd>Open Stages to slow the game down or race your best run. The game clock starts when you move. Retries earn points but cannot set a time.</dd>
+    </dl>
+    <p>R restarts · P pauses · Enter continues</p>
     <button class="close">Close</button>
   </dialog>
-  <dialog id="board"><small>Rattletrap Express</small><h2>Tour score</h2>
+  <dialog id="board" aria-labelledby="boardTitle"><canvas data-icon="medal" width="140" height="140"></canvas><small>Rattletrap Express</small><h2 id="boardTitle">Tour score</h2>
     <p id="message"></p>
     <form id="submit" hidden><label>Display name <input id="name" maxlength="20" autocomplete="off" required></label>
     <button class="primary">Post score</button></form>
@@ -73,6 +114,8 @@
 </main>
 <script src="assets/js/tracks.js"></script>
 <script src="assets/js/logic.js"></script>
+<script src="assets/js/advice.js"></script>
+<script src="assets/js/illustration.js"></script>
 <script src="assets/js/art.js"></script>
 <script src="assets/js/render.js"></script>
 <script src="assets/js/audio.js"></script>

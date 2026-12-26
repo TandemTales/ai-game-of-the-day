@@ -1894,6 +1894,25 @@
       text('DIVE',sign-11,y-90,21,'#fff0a8','');
       path([sign+29,y-101,sign+29,y-78,sign+20,y-87,sign+29,y-78,sign+38,y-87],'','#fff0a8',3);
     }
+    // Only the position changes as a piston moves. Draw the elliptical
+    // reflection once per width and color as the platform comes into range.
+    const ventReflections=new Map();
+    function ventReflection(x,y,width,used){
+      const key=width+(used?'-cream':'-amber');
+      if(!ventReflections.has(key)){
+        const tile=document.createElement('canvas');
+        tile.width=width*2;tile.height=144;
+        const brush=tile.getContext('2d',{willReadFrequently:true});
+        brush.scale(2,2);brush.translate(width/2,36);
+        const light=brush.createRadialGradient(0,0,4,0,0,Math.max(74,width*.44));
+        light.addColorStop(0,used?'#fff2cc73':'#ffba6d85');
+        light.addColorStop(1,'#ffc77b00');
+        brush.beginPath();brush.ellipse(0,0,width*.48,35,0,0,Math.PI*2);
+        brush.fillStyle=light;brush.fill();
+        ventReflections.set(key,tile);
+      }
+      c.drawImage(ventReflections.get(key),x-width/2,y-36,width,72);
+    }
     function steamVent(p,t,s,x,y,time){
       const i=t.impacts.findIndex(item=>item.kind==='vent'&&item.on===t.platforms.indexOf(p));
       const used=s.hits[i], center=x+p.w*.5, base=p.y+110;
@@ -1935,9 +1954,7 @@
           oval(a,b,10+age*22,7+age*13,'#fbf5db86');
       }
       c.restore();
-      const puddle=c.createRadialGradient(center,y+24,4,center,y+24,Math.max(74,p.w*.44));
-      puddle.addColorStop(0,used?'#fff2cc73':'#ffba6d85');puddle.addColorStop(1,'#ffc77b00');
-      oval(center,y+24,p.w*.48,35,puddle);
+      ventReflection(center,y+24,p.w,used);
       const lift=c.createLinearGradient(0,y,0,y+44);
       lift.addColorStop(0,'#e5ad67');lift.addColorStop(.43,'#a26743');lift.addColorStop(1,'#67464a');
       box(x+8,y+3,p.w-16,42,lift,7,'#342a37',4);

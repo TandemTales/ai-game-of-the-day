@@ -49,7 +49,7 @@ const drive = driveFile ? fs.readFileSync(driveFile, 'utf8') : null;
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await chromium.launch({
     executablePath: process.env.PV_CHROME || undefined,
-    args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader',
+    args: ['--enable-unsafe-swiftshader',
            '--autoplay-policy=no-user-gesture-required', '--mute-audio',
            '--font-render-hinting=none'],
   });
@@ -69,6 +69,7 @@ const drive = driveFile ? fs.readFileSync(driveFile, 'utf8') : null;
         : undefined,
     });
     const page = await ctx.newPage();
+    await page.route(/https?:\/\/(www\.)?googletagmanager\.com\//, r => r.fulfill({status:200,body:''}));
     const msgs = [];
     page.on('console', m => {
       const t = m.type();
@@ -78,7 +79,7 @@ const drive = driveFile ? fs.readFileSync(driveFile, 'utf8') : null;
     const requests = [];
     page.on('request', r => {
       const u = r.url();
-      if (!u.startsWith('http://127.0.0.1:8900') && !u.startsWith('data:') && !u.startsWith('blob:')) {
+      if (/^https?:/.test(u) && new URL(u).origin !== new URL(url).origin && !/googletagmanager\.com\//.test(u)) {
         requests.push(u);
       }
     });

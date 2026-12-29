@@ -65,7 +65,7 @@
   PV.dist = function (ax, ay, bx, by) { var dx = bx - ax, dy = by - ay; return Math.sqrt(dx * dx + dy * dy); };
   PV.dist2 = function (ax, ay, bx, by) { var dx = bx - ax, dy = by - ay; return dx * dx + dy * dy; };
   PV.angleLerp = function (a, b, t) {
-    var d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    var d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
     return a + d * t;
   };
   PV.sign = function (v) { return v < 0 ? -1 : (v > 0 ? 1 : 0); };
@@ -206,13 +206,28 @@
   Input.pressed = function (name) { return !!Input._edge[name]; };
   Input.consume = function (name) { Input._edge[name] = false; };
 
+  Input.release = function () {
+    for (var k in Input._down) Input._down[k] = false;
+    for (var t in Input._virtual) Input._virtual[t] = false;
+    Input.lateUpdate();
+    Input.stick.active = false; Input.stick.id = -1;
+    Input.stick.dx = Input.stick.dy = 0;
+    Input.axis.x = Input.axis.y = 0;
+    Input.pointer.down = false;
+  };
+
   Input.init = function (rootEl, canvasEl) {
     Input._canvas = canvasEl;
 
     /* ---- keyboard ---- */
     global.addEventListener('keydown', function (e) {
-      if (!Input.enabled) return;
+      if (!Input.enabled || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
       var n = KEYMAP[e.code];
+      var phase = PV.Game && PV.Game.state.phase;
+      if (phase !== 'playing' && !(phase === 'paused' && n === 'pause')) return;
+      if (phase === 'paused' && PV.UI.canResume && !PV.UI.canResume()) return;
+      if (e.target && e.target.matches && e.target.matches('input,textarea,select,button') &&
+          (n !== 'pause' || e.target.tagName !== 'BUTTON')) return;
       if (n) {
         Input.lastKind = 'key';
         if (!e.repeat) setDown(n, true);
@@ -226,9 +241,7 @@
     });
 
     global.addEventListener('blur', function () {
-      for (var k in Input._down) Input._down[k] = false;
-      Input.stick.active = false; Input.stick.id = -1;
-      Input.stick.dx = Input.stick.dy = 0;
+      Input.release();
       PV.emit('input:blur');
     });
 
@@ -293,6 +306,7 @@
     canvasEl.addEventListener('pointermove', onMove, { passive: false });
     canvasEl.addEventListener('pointerup', onUp);
     canvasEl.addEventListener('pointercancel', onUp);
+    canvasEl.addEventListener('lostpointercapture', onUp);
     canvasEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     /* Kill iOS double-tap zoom / rubber-band inside the play area */
     canvasEl.addEventListener('touchstart', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });

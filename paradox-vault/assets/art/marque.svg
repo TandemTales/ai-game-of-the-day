@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 295" fill="none">
+  <title>Paradox Vault</title>
+  <defs>
+    <linearGradient id="gilt" x1="0" x2=".12" y2="1">
+      <stop stop-color="#d58130"/><stop offset=".18" stop-color="#fff4b3"/>
+      <stop offset=".39" stop-color="#fece67"/><stop offset=".62" stop-color="#f4c36b"/>
+      <stop offset=".88" stop-color="#9e4f23"/><stop offset="1" stop-color="#f5c66d"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fffde8"/><stop offset=".48" stop-color="#ffdb92"/>
+      <stop offset=".5" stop-color="#eaaa54"/><stop offset=".98" stop-color="#ffe39c"/>
+    </linearGradient>
+    <path id="a" d="M0 110 37 0h7l37 110H62L51 76H18L7 110ZM20 70h29L34.5 24Z"/>
+    <path id="p" d="M0 110V0h36C80 0 83 60 36 60H18v50ZM18 6v48h12c29 0 30-48 0-48Z"/>
+    <g id="letters" fill-rule="evenodd">
+      <use href="#p" x="29"/>
+      <use href="#a" x="101"/>
+      <use href="#p" x="199"/>
+      <path d="M228 57h18l32 53h-21Z"/>
+      <use href="#a" x="292"/>
+      <path d="M390 0h30q53 0 53 55t-53 55h-30Zm18 6v98h12q33 0 33-49T420 6Z"/>
+      <path d="M533-3c60 0 60 116 0 116s-60-116 0-116Zm0 6c-34 0-34 104 0 104s34-104 0-104Z"/>
+      <path d="M583 0h21l48 110h-21ZM646 0h8l-65 110h-8Z"/>
+    </g>
+    <g id="wing" stroke="#deb16a">
+      <path d="M23 100h216l43-28h18M81 94h154l44-28h19M155 88h75l44-28h21" stroke-width="1.9"/>
+      <path d="M209 74h30l28-18h-18Z" fill="url(#gilt)" stroke="none"/>
+      <path d="M64 76h70l9 5h-38ZM17 100l4-4 4 4-4 4Z" fill="#e6b255"/>
+      <path d="M28 261h154m-119 7h111m-67 7h57" stroke-width="2"/>
+      <path fill="url(#gilt)" d="m179 264 10-8 10 8-10 8Z"/>
+    </g>
+    <path id="flute" d="m-3-40-4-12 7-7 7 7-4 12Z" fill="url(#gilt)" stroke="#fee398" stroke-width=".85"/>
+  </defs>
+  <use href="#wing"/><use href="#wing" transform="translate(680) scale(-1 1)"/>
+  <g transform="translate(340 65)">
+    <circle r="38" stroke="#edb957" stroke-width="3"/>
+    <circle r="33" stroke="#cd9043" stroke-width="1.4" stroke-dasharray="2 4"/>
+    <path d="M-18-22h36m-36 44h36M-15-21c0 25 30 17 30 42m0-42c0 25-30 17-30 42" stroke="#ffeab2" stroke-width="3.2"/>
+    <path d="M-9-10h18L0-3ZM-10 17H10L0 8Z" fill="#6ffdef"/>
+    <path d="M0 3v5" stroke="#d6fff9" stroke-width="2"/>
+    <use href="#flute"/><use href="#flute" transform="rotate(18)"/>
+    <use href="#flute" transform="rotate(36)"/><use href="#flute" transform="rotate(54)"/>
+    <use href="#flute" transform="rotate(-18)"/><use href="#flute" transform="rotate(-36)"/>
+    <use href="#flute" transform="rotate(-54)"/>
+    <path d="M-32 28-43 39h-31m106-11 11 11h31" stroke="#e6b163" stroke-width="2"/>
+  </g>
+  <g transform="translate(0 116)">
+    <use href="#letters" fill="#9b4820" stroke="#140f15" stroke-width="5" transform="translate(0 5)"/>
+    <use href="#letters" fill="url(#glow)" stroke="#ffeecc" stroke-width="1.2"/>
+    <path stroke="#fff9d7" stroke-width="1.8" d="M34 107V4m170 103V4m191 104V4m195 2 45 101"/>
+  </g>
+  <path d="m222 244 14 38 15-38m25 38 14-38 14 38m-24-10h21m28-28v26c0 16 27 16 27 0v-26m31 0v36h22m16-35h32m-16 0v37"
+    stroke="#ffdf9a" stroke-width="4.5" stroke-linejoin="bevel"/>
+</svg>

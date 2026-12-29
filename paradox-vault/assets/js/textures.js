@@ -14,6 +14,7 @@
   TEX.names = [];
 
   var cache = {};
+  var factories = Object.create(null);
   var variantCache = {};
   var patternCache = {};
   var warned = {};
@@ -2771,6 +2772,16 @@
   TEX.get = function (name) {
     var c = cache[name];
     if (c) return c;
+    if (factories[name]) {
+      var start = PV.now();
+      c = factories[name]();
+      reg(name, c);
+      LAT = {}; FIELDS = {}; WCELL = {};
+      _wcC = -1; _wcX = null; _wcY = null;
+      TEX.profile[name] = PV.now() - start;
+      TEX.bakeMs += TEX.profile[name];
+      return c;
+    }
     if (!warned[name]) {
       warned[name] = true;
       if (global.console) console.warn('[PV.Textures] unknown texture "' + name + '" — using fallback checker');
@@ -2779,14 +2790,14 @@
     return fallbackCanvas;
   };
 
-  TEX.has = function (name) { return !!cache[name]; };
+  TEX.has = function (name) { return !!factories[name]; };
 
   TEX.variant = function (name, i) {
     var list = variantCache[name];
     if (!list || !list.length) return TEX.get(name);
     var n = list.length;
     var k = ((i | 0) % n + n) % n;
-    return list[k];
+    return TEX.get(list[k]);
   };
 
   TEX.pattern = function (ctx, name) {
@@ -2801,12 +2812,11 @@
     if (TEX.ready) return;
     var t0 = PV.now();
     var prof = TEX.profile = {};
+    // Register procedural sources without blocking the first frame to bake
+    // every gallery, fallback icon and prop in the game.
     function T_(name, fn) {
-      var a = PV.now();
-      var r = fn();
-      prof[name] = (prof[name] || 0) + (PV.now() - a);
-      reg(name, r);
-      return r;
+      factories[name] = fn;
+      return name;
     }
 
     /* --- tiling materials --- */
@@ -2830,12 +2840,12 @@
     list = [];
     for (i = 0; i < 4; i++) { list.push(T_('decal.crack.' + i, (function (k) { return function () { return bakeCrack(k); }; })(i))); }
     variantCache['decal.crack'] = list;
-    reg('decal.crack', list[0]);
+    factories['decal.crack'] = function () { return TEX.get('decal.crack.0'); };
 
     list = [];
     for (i = 0; i < 4; i++) { list.push(T_('decal.scuff.' + i, (function (k) { return function () { return bakeScuff(k); }; })(i))); }
     variantCache['decal.scuff'] = list;
-    reg('decal.scuff', list[0]);
+    factories['decal.scuff'] = function () { return TEX.get('decal.scuff.0'); };
 
     T_('decal.medallion', bakeMedallion);
     T_('decal.rug', bakeRug);
@@ -2858,13 +2868,8 @@
 
     T_('vignette.soft', bakeVignette);
 
-    LAT = {};              /* drop the noise lattices, they are not needed again */
-    FIELDS = {};
-    WCELL = {};
-    _wcC = -1; _wcX = null; _wcY = null;
     TEX.bakeMs = PV.now() - t0;
     TEX.ready = true;
-    if (global.console) console.log('[PV.Textures] baked ' + TEX.names.length + ' textures in ' + TEX.bakeMs.toFixed(1) + 'ms');
   };
 
   /* material list helpers for the renderer / debug harness */

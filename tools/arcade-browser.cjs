@@ -25,6 +25,97 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'paradox-vault'(p,phone) {
+    const press=s=>phone?p.tap(s):p.click(s);
+    const button=async(name,root='.pv-screen.is-on')=>{
+      const btn=p.locator(root).getByRole('button',{name,exact:true});
+      await (phone?btn.tap():btn.click());
+    };
+    const wait=s=>p.waitForFunction(state=>PV.Game.state.phase===state,s);
+    await p.waitForSelector('.pv-screen--title.is-on');
+    if (!phone) {
+      await p.waitForSelector('#pv-model.in-3d');
+      const model=p.locator('#pv-model');
+      await model.focus();
+      const old=await model.getAttribute('aria-valuenow');
+      await p.keyboard.press('ArrowRight');
+      await p.waitForFunction(v=>document.querySelector('#pv-model').getAttribute('aria-valuenow')!==v,old);
+      await press('#pv-cast-swap');
+      await p.waitForSelector('#pv-model.in-3d[aria-label*="sentry"]');
+    }
+    await button('New Heist');
+    await button('Begin');
+    await wait('playing');
+    await p.waitForFunction(()=>PV.Game.world.tick>8);
+    if (phone) {
+      const c=await p.context().newCDPSession(p);
+      const touch=(type,touchPoints)=>c.send('Input.dispatchTouchEvent',{type,touchPoints});
+      const stick={id:1,x:75,y:720};
+      const d=await p.locator('.pv-tbtn--dash').boundingBox();
+      const dash={id:2,x:d.x+d.width/2,y:d.y+d.height/2};
+      await touch('touchStart',[stick]);
+      stick.x+=52;
+      await touch('touchMove',[stick]);
+      await p.waitForFunction(()=>PV.Input.axis.x>.5);
+      await touch('touchStart',[stick,dash]);
+      await p.waitForFunction(()=>PV.Game.world.player.dashCd>0);
+      await touch('touchEnd',[]);
+      await press('.pv-tbtn--rewind');
+      await p.waitForFunction(()=>PV.Game.world.echoes.length===1);
+      await press('.pv-console__pause');
+    } else {
+      const before=await p.evaluate(()=>PV.UI.settings.muted);
+      await p.keyboard.press('m');
+      await p.waitForFunction(b=>PV.UI.settings.muted!==b,before);
+      await p.keyboard.down('d');
+      await p.waitForFunction(()=>PV.Game.world.player.x>PV.Game.world.vault.spawn.x+.15);
+      await p.keyboard.press('Escape');
+      await p.keyboard.up('d');
+    }
+    await wait('paused');
+    const tick=await p.evaluate(()=>PV.Game.world.tick);
+    await button('Settings');
+    await p.keyboard.press('p');
+    await p.waitForSelector('.pv-modalwrap.is-on');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('.pv-modalwrap.is-on',{state:'hidden'});
+    await button('How to Play');
+    await p.keyboard.press('p');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('.pv-screen--pause.is-on');
+    assert.equal(await p.evaluate(()=>PV.Game.world.tick),tick);
+    await button('Resume');
+    await p.waitForFunction(t=>PV.Game.world.tick>t+3,tick);
+    assert.equal(await p.evaluate(()=>PV.Input.axis.x),0);
+    const {drive,solutions}=require('../paradox-vault/tools/routes.cjs');
+    await p.addScriptTag({content:'window.solve = '+drive.toString()+';'});
+    const score=await p.evaluate(route=>{
+      PV.Game.restartVault();
+      PV.Game.beginPlay();
+      return window.solve(PV,route).score;
+    },solutions[0]);
+    await wait('clear');
+    const ledger=[];
+    await p.route('**/api/leaderboard/**',route=>{
+      if(route.request().method()==='POST') ledger.push(route.request().postDataJSON());
+      return route.fulfill({json:{ok:true,rank:4}});
+    });
+    await button('Submit Score');
+    await p.waitForSelector('.pv-modalwrap.is-on .pv-input');
+    await p.keyboard.press('Escape');
+    await button('Submit Score');
+    await p.fill('.pv-modalwrap.is-on .pv-input','Rook 73');
+    await button('Submit','.pv-modalwrap.is-on');
+    await p.waitForSelector('.pv-screen--clear .pv-submit[data-state=ok]');
+    assert.deepEqual(ledger,[{gameId:'paradox-vault',name:'Rook 73',score}]);
+    await button('Title Screen');
+    await button('New Heist');
+    await button('Cancel','.pv-modalwrap.is-on');
+    await p.reload({waitUntil:'domcontentloaded'});
+    await button('Continue');
+    await wait('brief');
+    assert.deepEqual(await p.evaluate(()=>[PV.Game.state.vaultIndex,PV.Game.state.runScore]),[1,score]);
+  },
   async 'bayou-brawlers'(p,phone) {
     const press=s=>phone?p.tap(s):p.click(s);
     const play=()=>p.waitForFunction(()=>state.running && !state.loading);

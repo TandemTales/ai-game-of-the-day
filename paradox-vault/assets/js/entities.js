@@ -142,6 +142,7 @@
     this.vx = this.vy = 0;
     this.alive = true; this.active = true;
     this.carrying = null;
+    this.interacting = false;
     this.dashT = this.dashCd = 0;
     this.desync = 0; this.stepAccum = 0; this.gait = 0;
     this.fxTrail.length = 0;
@@ -164,6 +165,7 @@
     if (this.dashT > 0) {
       this.dashT -= FD;
     } else if (inp.dash && this.dashCd <= 0 && mag > 0.2 && !this.carrying) {
+      this.facing = Math.atan2(ay, ax);
       this.dashT = TUNE.dashTime;
       this.dashCd = TUNE.dashCooldown;
       this.vx = ax * TUNE.dashSpeed;
@@ -187,8 +189,17 @@
       }
     }
 
-    /* vents */
-    for (var i = 0; i < world.vents.length; i++) {
+    // Holding the console provides a handhold against the adjacent vent.
+    // The tape records the same action, so echoes can brace as well.
+    var braced = false;
+    if (inp.action && mag < 0.001 && this.dashT <= 0) {
+      for (var k = 0; k < world.terminals.length; k++) {
+        var consoleUnit = world.terminals[k];
+        if (inRange(this, consoleUnit)) { braced = true; break; }
+      }
+    }
+    if (braced) this.vx = this.vy = 0;
+    for (var i = 0; !braced && i < world.vents.length; i++) {
       var v = world.vents[i];
       if (!v.on) continue;
       var dvx = this.x - v.x, dvy = this.y - v.y;
@@ -213,6 +224,20 @@
       if (md < minD && md > 1e-6) {
         var over = (minD - md);
         var nx = mdx / md, ny = mdy / md;
+        if (mi.rail) {
+          // Follow the rail even when the player approaches a few pixels
+          // off-centre. At the end stops the mirror is a solid obstacle.
+          if (Math.abs(nx) > 0.52) {
+            var edge = Math.sqrt(Math.max(0,minD*minD-mdy*mdy));
+            mi.x = PV.clamp(this.x + Math.sign(nx)*edge, mi.rail[0], mi.rail[1]);
+          }
+          mdx = mi.x - this.x;
+          md = PV.len(mdx,mdy);
+          var excess = Math.max(0,minD-md)/Math.max(md,1e-6);
+          this.x -= mdx*excess;
+          this.y -= mdy*excess;
+          continue;
+        }
         /* push the mirror, and slide the actor */
         mi.x += nx * over * 0.85;
         mi.y += ny * over * 0.85;
@@ -259,11 +284,17 @@
 
   Echo.prototype.advance = function (world) {
     if (this.tick >= this.rec.length) {
-      this.active = false;
+      // A deliberate rewind on a device records a stationary hold. A failed
+      // loop or an ordinary tape still ends at the last recorded sample.
+      this.active = !!this.rec.hold;
+      this.interacting = this.active && this.rec.hold.action;
+      this.dashT = 0;
       this.vx = this.vy = 0;
       return;
     }
     this.rec.read(this.tick, _inp);
+    // Replay the encumbrance without taking the live objective out of play.
+    this.carrying = this.rec.cargo[this.tick] || null;
     this.step(world, _inp);
     this.interacting = _inp.action;
 
@@ -288,14 +319,17 @@
   function Recording(maxTicks) {
     this.cap = maxTicks;
     this.length = 0;
+    this.cargo = new Array(maxTicks);
+    this.hold = null;
     this.ix = new Int8Array(maxTicks);
     this.iy = new Int8Array(maxTicks);
     this.ib = new Uint8Array(maxTicks);
     this.px = new Int32Array(maxTicks);   // world tiles * 256
     this.py = new Int32Array(maxTicks);
   }
-  Recording.prototype.write = function (t, x, y, action, dash, wx, wy) {
+  Recording.prototype.write = function (t, x, y, action, dash, wx, wy, cargo) {
     if (t >= this.cap) return;
+    this.cargo[t] = cargo || null;
     this.ix[t] = Math.round(PV.clamp(x, -1, 1) * 127);
     this.iy[t] = Math.round(PV.clamp(y, -1, 1) * 127);
     this.ib[t] = (action ? 1 : 0) | (dash ? 2 : 0);
@@ -352,6 +386,11 @@
     if (this.on) world.signals[this.sig] = true;
   };
 
+  function inRange(actor, terminal) {
+    return PV.dist2(actor.x,actor.y,terminal.x,terminal.y) < 1.35 * 1.35;
+  }
+  PV.atTerminal = inRange;
+
   function Terminal(o) {
     this.t = 'terminal'; this.x = o.x; this.y = o.y; this.sig = o.sig;
     this.hold = o.hold || 3.0; this.face = o.face || 'down';
@@ -362,7 +401,7 @@
     for (var i = 0; i < A.length; i++) {
       var a = A[i];
       if (!a.alive || !a.active || !a.interacting) continue;
-      if (PV.dist2(a.x, a.y, this.x, this.y) < 1.35 * 1.35) { working = true; break; }
+      if (inRange(a, this)) { working = true; break; }
     }
     this.busy = working;
     var wasOn = this.on;
@@ -420,6 +459,7 @@
     this.blink = o.blink || null;        // [onSec, offSec, phaseSec]
     this.beamKind = o.beamKind || 'lethal';
     this.on = true; this.time = 0;
+    this.preview = [];
     this.path = [];                      // [{x1,y1,x2,y2}] in tile units
     var D = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[o.dir] || [1, 0];
     this.dx = D[0]; this.dy = D[1];
@@ -438,7 +478,9 @@
       PV.emit(on ? 'device:activate' : 'device:deactivate', { kind: 'laser', x: this.x + 0.5, y: this.y + 0.5 });
     }
     this.path.length = 0;
-    if (!on) return;
+    this.preview.length = 0;
+    if (!on && !this.blink) return;
+    var trace = on ? this.path : this.preview;
 
     /* march the beam in small steps, reflecting off mirrors */
     var cx = this.x + 0.5 + this.dx * 0.5;
@@ -446,11 +488,12 @@
     var dx = this.dx, dy = this.dy;
     var segX = cx, segY = cy;
     var STEP = 0.12;
-    var travelled = 0, maxTravel = this.len + 24;
+    var travelled = 0, maxTravel = this.len;
     var bounces = 0;
 
     while (travelled < maxTravel && bounces < 6) {
-      cx += dx * STEP; cy += dy * STEP; travelled += STEP;
+      var stride = Math.min(maxTravel - travelled, STEP);
+      cx += dx * stride; cy += dy * stride; travelled += stride;
 
       var tx = Math.floor(cx), ty = Math.floor(cy);
       if (tx < 0 || ty < 0 || tx >= world.vault.w || ty >= world.vault.h) break;
@@ -465,7 +508,7 @@
       for (var m = 0; m < world.mirrors.length; m++) {
         var mi = world.mirrors[m];
         if (PV.dist2(cx, cy, mi.x, mi.y) < mi.radius * mi.radius) {
-          this.path.push({ x1: segX, y1: segY, x2: mi.x, y2: mi.y });
+          trace.push({ x1: segX, y1: segY, x2: mi.x, y2: mi.y });
           /* '/' maps (dx,dy) -> (-dy,-dx);  '\' maps -> (dy,dx) */
           var ndx, ndy;
           if (mi.ori === '/') { ndx = -dy; ndy = -dx; } else { ndx = dy; ndy = dx; }
@@ -473,7 +516,7 @@
           cx = mi.x + dx * (mi.radius + 0.06);
           cy = mi.y + dy * (mi.radius + 0.06);
           segX = cx; segY = cy;
-          mi.fxHit = 1;
+          if (on) mi.fxHit = 1;
           bounces++;
           reflected = true;
           break;
@@ -481,13 +524,14 @@
       }
       if (reflected) continue;
 
+      if (!on) continue;
       /* receiver hit? */
       for (var r = 0; r < world.receivers.length; r++) {
         var rc = world.receivers[r];
         if (PV.dist2(cx, cy, rc.x, rc.y) < 0.42 * 0.42) { rc.lit = true; }
       }
     }
-    this.path.push({ x1: segX, y1: segY, x2: cx, y2: cy });
+    trace.push({ x1: segX, y1: segY, x2: cx, y2: cy });
   };
   Laser.prototype.hits = function (ax, ay, ar) {
     if (!this.on) return false;
@@ -510,6 +554,7 @@
     this.t = 'mirror'; this.x = o.x; this.y = o.y;
     this.radius = TUNE.mirrorRadius;
     this.ori = o.ori || '/';
+    this.rail = o.rail || null;
     this.vx = 0; this.vy = 0;
     this.homeX = o.x; this.homeY = o.y;
     this.fxHit = 0; this.fxPush = 0;
@@ -561,6 +606,7 @@
   Sentry.prototype.reset = function () {
     this.x = this.spawnX; this.y = this.spawnY;
     this.leg = 0; this.suspicion = 0; this.sawAt = null; this.pauseT = 0;
+    this.dirAngle = 0; this._pinged = false;
   };
   Sentry.prototype.update = function (world) {
     /* patrol */
@@ -590,6 +636,9 @@
       var a = A[i];
       if (!a.alive || !a.active) continue;
       var vis = this.canSee(world, a);
+      // A motionless projection on a terminal should not repeatedly
+      // trigger a full lockdown on its own as the guard crosses its path.
+      if (a.isEcho && a.rec.hold && world.tick >= a.rec.length) vis *= .46;
       if (vis > seen) { seen = vis; seenAt = a; }
     }
     if (seen > 0) {
@@ -611,11 +660,11 @@
     var reach = this.cone.range * (a.carrying ? 1.25 : 1) * (a.isEcho ? 0.88 : 1);
     if (d > reach || d < 1e-4) return 0;
     var ang = Math.atan2(dy, dx);
-    var diff = Math.abs(((ang - this.dirAngle + Math.PI * 3) % PV.TAU) - Math.PI);
+    var diff = Math.abs(Math.atan2(Math.sin(ang-this.dirAngle), Math.cos(ang-this.dirAngle)));
     var half = this.cone.angle;
     if (diff > half) {
       /* close-range "hearing" bubble */
-      if (d < 1.5) return 0.6;
+      if (d < 1.5 && PV.len(a.vx,a.vy) > .15 && lineOfSight(world,this.x,this.y,a.x,a.y)) return 0.6;
       return 0;
     }
     if (!lineOfSight(world, this.x, this.y, a.x, a.y)) return 0;
@@ -624,16 +673,28 @@
     return PV.clamp(0.35 + 0.65 * edge * falloff, 0, 1);
   };
 
-  function lineOfSight(world, x1, y1, x2, y2) {
-    var dx = x2 - x1, dy = y2 - y1;
-    var d = PV.len(dx, dy);
-    var steps = Math.ceil(d / 0.28);
-    for (var i = 1; i < steps; i++) {
-      var t = i / steps;
-      var px = x1 + dx * t, py = y1 + dy * t;
-      if (opaqueAt(world, Math.floor(px), Math.floor(py))) return false;
+  // Trace the same tile boundaries for sentry detection and the visible
+  // cone. A fixed sampling interval can peek through a corner on short rays.
+  function clearDistance(world,x,y,ux,uy,limit) {
+    var i=Math.floor(x), j=Math.floor(y);
+    var sx=ux>0?1:-1, sy=uy>0?1:-1;
+    var dx=ux===0?Infinity:Math.abs(1/ux);
+    var dy=uy===0?Infinity:Math.abs(1/uy);
+    var nextX=ux===0?Infinity:((ux>0?i+1:i)-x)/ux;
+    var nextY=uy===0?Infinity:((uy>0?j+1:j)-y)/uy;
+    while (nextX<limit || nextY<limit) {
+      var t;
+      if (nextX<nextY) { t=nextX; i+=sx; nextX+=dx; }
+      else { t=nextY; j+=sy; nextY+=dy; }
+      if (opaqueAt(world,i,j)) return t;
     }
-    return true;
+    return limit;
+  }
+  PV.clearDistance = clearDistance;
+  function lineOfSight(world, x1, y1, x2, y2) {
+    var dx=x2-x1,dy=y2-y1;
+    var distance=PV.len(dx,dy);
+    return !distance || clearDistance(world,x1,y1,dx/distance,dy/distance,distance)>=distance;
   }
   PV.lineOfSight = lineOfSight;
 

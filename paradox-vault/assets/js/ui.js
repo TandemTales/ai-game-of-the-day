@@ -96,7 +96,7 @@
     w.setAttribute('aria-label', 'Arcade navigation');
     var a = h('a', 'pv-link', '← Back to Arcade');
     a.href = '../index.html';
-    var b = h('a', 'pv-link', '🏆 Leaderboard');
+    var b = h('a', 'pv-link', 'Leaderboard');
     b.href = '../leaderboard.html?gameId=paradox-vault';
     a.addEventListener('click', function () { sfx('uiBack'); });
     b.addEventListener('click', function () { sfx('uiClick'); });
@@ -156,7 +156,11 @@
       try { if (A.setMusicVolume) A.setMusicVolume(S.music); } catch (e) {}
       try { if (A.setSfxVolume) A.setSfxVolume(S.sfx); } catch (e) {}
     }
-    if (PV.quality) PV.quality.tier = S.quality;
+    if (PV.quality) {
+      PV.quality.limit = S.quality;
+      PV.quality.reduced = S.reduce;
+      if (emitQuality || !inited || !root?.dataset.motion) PV.quality.tier = S.quality;
+    }
     if (root) root.setAttribute('data-motion', S.reduce ? 'reduce' : 'full');
     if (emitQuality) { try { PV.emit && PV.emit('ui:quality', { tier: S.quality }); } catch (e) {} }
   }
@@ -218,25 +222,26 @@
   /* ---------------- TITLE ---------------- */
   function buildTitle() {
     var s = makeScreen('title');
-    var body = h('div', 'pv-screen__body pv-stagger');
+    var body = h('div', 'pv-screen__body pv-stagger pv-poster');
 
-    var logo = h('div', 'pv-logo');
-    var main = h('h1', 'pv-logo__main', 'Paradox');
-    var subRow = h('div', 'pv-logo__sub');
-    add(subRow, h('i', 'pv-rule'), h('span', 'pv-logo__vault', 'Vault'), h('i', 'pv-rule'));
-    add(logo, h('div', 'pv-logo__arc'), main, subRow);
-
+    var logo = h('h1', 'pv-wordmark');
+    var art = h('img');
+    art.src = 'assets/art/marque.svg'; art.alt = 'Paradox Vault';
+    logo.appendChild(art);
     var tag = h('p', 'pv-tagline', 'Rob the vault. Then help yourself do it.');
 
     var menu = h('div', 'pv-menu');
     var bNew = button('New Heist', 'pv-btn--primary', function () {
-      nav('newHeist');
+      if (PV.Game.hasSave()) confirmThen('Start over?', 'A new heist replaces your saved run.', function(){nav('newHeist');});
+      else nav('newHeist');
     });
     var bCont = button('Continue', null, function () { nav('continue'); });
     bCont.style.display = 'none';
     var bHelp = button('How to Play', null, function () { UI.showScreen('help'); sfx('uiClick'); });
     var bSet = button('Settings', 'pv-btn--ghost', function () { openSettings(); });
-    add(menu, bNew, bCont, bHelp, bSet);
+    var aux = h('div','pv-aux');
+    add(aux,bHelp,bSet);
+    add(menu,bCont,bNew,aux);
 
     var best = h('div', 'pv-best');
     var bl = h('span', null, 'Best Haul');
@@ -245,17 +250,18 @@
 
     add(body, logo, tag, menu, best, linkRow());
 
-    /* wide-screen backdrop: deco rays, concentric brass arcs and a horizon
-       rule so a 4K window is not an empty black field behind the card. */
-    var deco = h('div', 'pv-deco');
-    add(deco,
-      h('i', 'pv-deco__rays'),
-      h('i', 'pv-deco__rings'),
-      h('i', 'pv-deco__horizon'),
-      h('i', 'pv-deco__fanL'),
-      h('i', 'pv-deco__fanR'));
-
-    add(s, deco, body, h('div', 'pv-ver', 'v' + (PV.VERSION || '1.0.0')));
+    var showroom = h('div', 'pv-cast');
+    var model = h('div');
+    model.id = 'pv-model';
+    model.setAttribute('role','slider');
+    model.setAttribute('aria-label','Rotate the thief');
+    model.setAttribute('aria-valuemin','0');
+    model.setAttribute('aria-valuemax','360');
+    model.setAttribute('aria-valuenow','0');
+    var picker = h('button','pv-exhibit','Inspect sentry');
+    picker.id = 'pv-cast-swap'; picker.type='button'; picker.hidden=true;
+    add(showroom,model,picker);
+    add(s,showroom,body);
 
     el.titleFirst = bNew;
     el.btnContinue = bCont;
@@ -298,9 +304,11 @@
     var row = h('div', 'pv-sheet__menu');
     add(row, begin, back);
 
-    var stamp = h('div', 'pv-stamp', 'Classified');
-
-    add(f.body, hdr, divider(), obj, grid, hint, divider(), row, stamp);
+    var exhibit = h('div','pv-collection');
+    exhibit.setAttribute('aria-label','Treasures to recover');
+    el.briefArt = exhibit;
+    el.briefScreen = s;
+    add(f.body, hdr, exhibit, obj, grid, hint, row);
     add(body, f.el, linkRow());
     add(s, body);
 
@@ -479,9 +487,14 @@
 
   function buildTouch() {
     var t = h('div', 'pv-touch');
+    var guide=h('div','pv-grip');
+    guide.setAttribute('aria-hidden','true');
+    add(guide,h('i'),h('span',null,'Drag to move'));
+    var dash = touchButton('pv-tbtn--dash', '»', 'Dash', 'dash');
     var act = touchButton('pv-tbtn--action', '◉', 'Act', 'action');
     var rew = touchButton('pv-tbtn--rewind', '↺', 'Rewind', 'rewind');
-    add(t, rew, act);
+    add(t,guide,rew,act,dash);
+    el.btnDash=dash; el.guide=guide;
     el.touchWrap = t; el.btnAction = act; el.btnRewind = rew;
     return t;
   }
@@ -506,8 +519,8 @@
     var restart = button('Restart Vault', 'pv-btn--ghost', function () {
       confirmThen('Restart this vault?', 'Your loop progress and echoes will be lost.', function () { nav('restart'); });
     });
-    var quit = button('Abandon Heist', 'pv-btn--danger', function () {
-      confirmThen('Abandon the heist?', 'You will return to the title screen. This run ends here.', function () { nav('quit'); });
+    var quit = button('Title Screen', 'pv-btn--danger', function () {
+      confirmThen('Return to title?', 'This vault will reset. You can continue from the last completed vault.', function () { nav('quit'); });
     });
     add(menu, resume, row, restart, quit);
 
@@ -560,7 +573,11 @@
     }) : null;
     add(menu, primary, row, retire);
 
-    add(f.body, head, divider(), lines, bestRow, submit, next, menu, linkRow());
+    var ledger=h('div','pv-ledger');
+    var choices=h('div','pv-choices');
+    add(ledger,head,divider(),lines,bestRow);
+    add(choices,submit,next,menu,linkRow());
+    add(f.body,ledger,choices);
     add(body, f.el);
     add(s, body);
 
@@ -614,6 +631,8 @@
       divider());
 
     var scroll = h('div', 'pv-scroll');
+    scroll.setAttribute('tabindex','0');
+    scroll.setAttribute('aria-label','Field manual');
     var cols = h('div', 'pv-help__cols');
 
     /* controls */
@@ -622,7 +641,7 @@
     var keys = h('div', 'pv-keys');
     var rows = [
       ['W A S D  /  ←↑↓→', 'Move'],
-      ['SPACE  /  E', 'Interact · grab · hold'],
+      ['SPACE  /  E', 'Hold at a terminal'],
       ['R', 'Rewind the loop now'],
       ['SHIFT', 'Dash'],
       ['ESC  /  P', 'Pause'],
@@ -638,7 +657,8 @@
     var touchKeys = h('div', 'pv-keys');
     var trows = [
       ['DRAG', 'Left of the screen — floating stick'],
-      ['◉', 'Right thumb — interact'],
+      ['Act', 'Hold at a terminal'],
+      ['Dash', 'Burst of speed while moving'],
       ['↺', 'Right thumb — rewind'],
       ['‖', 'Top-right — pause']
     ];
@@ -659,15 +679,15 @@
       loopCell('Loop 1',
         [{ x: 22, y: 78, c: GOLD }],
         [{ pts: '22,78 40,60 55,52', c: GOLD }],
-        'You run 22 seconds. Every step is recorded.'),
+        'Stand on a pressure plate. Every step is recorded.'),
       loopCell('Loop 2',
         [{ x: 55, y: 52, c: HOLO, o: .85 }, { x: 24, y: 44, c: GOLD }],
         [{ pts: '22,78 40,60 55,52', c: HOLO, o: .4 }, { pts: '22,78 24,60 24,44', c: GOLD }],
-        'Rewind. A cyan echo replays loop 1 — holding the plate for you.'),
+        'Rewind on the plate. An echo holds it as you reach the next one.'),
       loopCell('Loop 3',
         [{ x: 55, y: 52, c: HOLO, o: .7 }, { x: 24, y: 44, c: HOLO, o: .7 }, { x: 80, y: 24, c: GOLD }],
         [{ pts: '22,78 40,60 55,52', c: HOLO, o: .3 }, { pts: '22,78 24,60 24,44', c: HOLO, o: .3 }, { pts: '22,78 50,70 80,24', c: GOLD }],
-        'Two echoes hold two doors. You walk straight to the relic.'));
+        'Rewind again. Two echoes keep the gate open for you.'));
     add(diagram, loops);
 
     var legend = h('div', 'pv-legend');
@@ -683,16 +703,12 @@
     add(mech, diagram);
 
     var p1 = h('p', 'pv-help__p');
-    p1.innerHTML = 'Each loop lasts <b>22 seconds</b>. When the ring empties — or you press ' +
-      '<span class="hi">R</span> — time rewinds, the vault resets, and a ' +
-      '<span class="hi">cyan echo</span> of your last run appears and repeats it <b>exactly</b>. ' +
-      'Echoes press plates, hold terminals and trip lasers, so a puzzle that needs three ' +
-      'people at once needs three of <b>you</b>.';
+    p1.innerHTML = 'Walk over a <span class="gd">relic</span> to pick it up. Bring it to the gold exit. Banked pieces stay safe across loops. You can dash only with empty hands.';
     var p2 = h('p', 'pv-help__p');
-    p2.innerHTML = 'You have a limited <span class="hi">echo budget</span>. Dying to a laser or ' +
-      'tripping the <span style="color:#ff5a3c">alarm</span> forces a rewind and burns one. ' +
-      'Carry every <span class="gd">relic</span> to the exit before you run out.';
-    add(mech, p1, p2);
+    p2.innerHTML = 'Press <b>R</b> or Rewind while standing on a plate or using a terminal. A cyan echo repeats your steps and holds the device until the next reset. Sentries can see echoes too.';
+    var p3 = h('p','pv-help__p');
+    p3.textContent = 'Red lasers, a full alert bar or an empty clock cost one rewind. Cross when the beam turns into a green dashed line. Violet light is safe.';
+    add(mech,p1,p2,p3);
 
     add(cols, ctrl, mech);
     add(scroll, cols);
@@ -926,12 +942,16 @@
 
     /* --- bottom: the touch cluster, only while it is actually on screen --- */
     var bottom = 0;
-    var btns = [el.btnAction, el.btnRewind], lo = Infinity;
+    var btns = [el.btnAction, el.btnRewind, el.btnDash], lo = Infinity;
     for (var i = 0; i < btns.length; i++) {
       var b = boxOf(btns[i]);
       if (b && b.top < lo) lo = b.top;
     }
     if (lo < Infinity) bottom = vh - lo;
+    if (touchVisible && vw>=vh*1.55 && vw>=520) {
+      // Put touch keys beside wide boards, without cropping the floor.
+      bottom=0;
+    }
 
     /* Be conservative: never let the HUD claim so much that the room is
        squeezed, and never report a negative or absurd number. */
@@ -939,12 +959,14 @@
     top = Math.round(PV.clamp ? PV.clamp(top, 0, cap) : Math.max(0, Math.min(top, cap)));
     bottom = Math.round(PV.clamp ? PV.clamp(bottom, 0, cap) : Math.max(0, Math.min(bottom, cap)));
 
-    if (top !== ins.t || bottom !== ins.b) {
+    var side = (touchVisible && vw>=vh*1.55 && vw>=520) ? Math.round(Math.min(113,vw*.144)) : 0;
+    if (top !== ins.t || bottom !== ins.b || ins.side!==side) {
+      ins.side=side;
       ins.t = top; ins.b = bottom;
       root.style.setProperty('--pv-ins-t', top + 'px');
       root.style.setProperty('--pv-ins-b', bottom + 'px');
       if (PV.Render && PV.Render.setInsets) {
-        try { PV.Render.setInsets(top, 0, bottom, 0); } catch (e) {}
+        try { PV.Render.setInsets(top, side, bottom, side); } catch (e) {}
       }
     }
     railY = Math.round(railY);
@@ -1041,7 +1063,8 @@
     D.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' && e.code !== 'Escape') return;
       if (el.settings.classList.contains('is-on')) { closeSettings(); e.stopPropagation(); return; }
-      if (el.modal.classList.contains('is-on')) { UI.closeModal(); e.stopPropagation(); }
+      if (el.modal.classList.contains('is-on')) { UI.closeModal(); e.stopPropagation(); return; }
+      if (cur==='help') { UI.showScreen(prevScreen==='pause'?'pause':'title'); e.stopPropagation(); }
     }, true);
 
     /* first touch on any real pointer switches the touch controls on */
@@ -1057,7 +1080,12 @@
     if (!inited) UI.init();
     if (!screens[name] || cur === name) return;
     if (cur && cur !== 'help') prevScreen = cur;
+    if (name !== 'hud') for (var btn of [el.btnAction,el.btnRewind,el.btnDash]) btn.classList.remove('is-down');
     cur = name;
+    if(name==='title') {
+      UI.setBest(PV.store.get('best',0));
+      autoContinue();
+    }
     root.setAttribute('data-screen', name);
     for (var k in screens) {
       var on = (k === name);
@@ -1065,7 +1093,7 @@
       screens[k].setAttribute('aria-hidden', on ? 'false' : 'true');
     }
     if (name !== 'hud' && name !== 'boot') {
-      var f = screens[name].querySelector('.pv-btn:not([disabled])');
+      var f = screens[name].querySelector('.pv-btn:not([disabled]):not([style*="display: none"])');
       if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} }
     } else if (D.activeElement && D.activeElement.blur && D.activeElement !== D.body) {
       try { D.activeElement.blur(); } catch (e) {}
@@ -1076,6 +1104,9 @@
   };
 
   UI.screen = function () { return cur; };
+  UI.canResume = function () {
+    return cur === 'pause' && !el.settings.classList.contains('is-on') && !el.modal.classList.contains('is-on');
+  };
 
   UI.setBootProgress = function (p, label) {
     if (!inited) UI.init();
@@ -1093,17 +1124,18 @@
   UI.setContinueAvailable = function (v) {
     if (!inited) return;
     el.btnContinue.style.display = v ? '' : 'none';
+    el.btnContinue.classList.toggle('pv-btn--primary',!!v);
+    el.titleFirst.classList.toggle('pv-btn--primary',!v);
   };
   function autoContinue() {
-    var has = false;
-    if (PV.store) {
-      var s = PV.store.get('save', null);
-      if (!s) s = PV.store.get('run', null);
-      has = !!s;
-    }
-    UI.setContinueAvailable(has);
+    UI.setContinueAvailable(PV.Game && PV.Game.hasSave());
   }
 
+  UI.toggleMute = function () {
+    S.muted = !S.muted;
+    applySettings(false); saveSettings(); el.settingsSync();
+    UI.toast(S.muted?'Sound off':'Sound on',950);
+  };
   UI.setTouchVisible = function (v) {
     if (touchVisible === !!v && root && root.getAttribute('data-touch')) return;
     touchVisible = !!v;
@@ -1119,7 +1151,7 @@
     scoreShown: -1, scoreTarget: 0, scoreDisp: 0,
     combo: -1, comboOn: null,
     alertQ: -1, alertOn: null, alertHigh: null,
-    vault: '', objective: '', canRewind: null, carrying: ' ',
+    vault: '', objective: '', canRewind: null, carrying: '\x00',
     liveAt: 0, liveVal: -1
   };
 
@@ -1275,7 +1307,7 @@
     var vn = st.vaultName || '';
     if (vn !== L.vault) {
       L.vault = vn;
-      el.vault.textContent = st.vaultWing ? (vn + ' · ' + st.vaultWing) : vn;
+      el.vault.textContent = (st.practice?'Practice · ':'') + vn;
       el.vault.title = vn;
       relayout();
     }
@@ -1296,6 +1328,13 @@
       el.btnRewind.disabled = !cr;
     }
 
+    if (touchVisible) {
+      var ready = st.dash === 0;
+      if (el.btnDash.disabled === ready) el.btnDash.disabled=!ready;
+      el.guide.classList.toggle('is-moving',PV.Input.stick.active);
+      el.btnAction.classList.toggle('available',!!st.useAct);
+      el.btnAction.classList.toggle('unused',!PV.Game.world.terminals.length);
+    }
     /* ---- carrying ---- */
     var car = st.carrying || '';
     if (car !== L.carrying) {
@@ -1327,12 +1366,24 @@
     var loopSec = Math.round(v.loopSeconds || 22);
     var mult = Number(v.multiplier) || 1;
 
+    var w=PV.Game.world;
+    var practice=PV.Game.practice;
+    el.briefScreen.style.setProperty('--mural', PV.Museum.backdrop(v.index||0));
+    el.briefArt.replaceChildren();
+    if(w) for (var r of w.relics) {
+      var icon=h('i','pv-gem');
+      var tile=PV.Museum.icon(r);
+      icon.style.backgroundPosition=(tile%3*50)+'% '+(tile<3?0:100)+'%';
+      icon.title=r.heavy?'Chronomason’s Heart':r.kind;
+      el.briefArt.appendChild(icon);
+    }
     el.briefTitle.textContent = name;
-    el.briefWing.textContent = v.wing || '';
+    el.briefWing.textContent = (practice?'Practice · ':'')+(v.wing || '');
     el.briefWing.style.display = v.wing ? '' : 'none';
     el.briefFloor.textContent = (floor < 10 ? '0' : '') + floor;
     el.briefObj.textContent = obj;
-    el.briefHintT.textContent = v.hint || '';
+    el.briefHintT.textContent = v.index===0 ?
+      (touchVisible?'Drag on the left to move.':'Move with WASD or the arrow keys.') + ' ' + (v.hint||'') : v.hint || '';
     el.briefHint.style.display = v.hint ? '' : 'none';
     setStat(el.briefRelic, String(relics));
     setStat(el.briefEcho, String(echoes));
@@ -1362,7 +1413,9 @@
 
     if (res.title) R.verdict.textContent = res.title;
     else R.verdict.textContent = win ? 'Clean Getaway' : 'Busted';
-    if (res.eyebrow) R.eyebrow.textContent = res.eyebrow;
+    R.eyebrow.textContent = res.eyebrow || (win?'Vault Secured':res.retired?'Heist Complete':'Run Terminated');
+    R.screen.classList.toggle('pv-res--win',!!(win || res.retired));
+    R.screen.classList.toggle('pv-res--lose',!(win || res.retired));
     var loops = res.loops | 0;
     R.sub.textContent = res.subtitle || res.reason ||
       (win ? ((res.vaultName ? res.vaultName + ' cleared' : 'Vault cleared') +
@@ -1424,7 +1477,12 @@
       R.nextV.textContent = nn;
     }
 
-    UI.setSubmitState(res.submit || res.submitState || 'idle', res.submitText);
+    var playable = !PV.Game.practice && location.protocol!=='file:' && (res.runScore||res.total)>0;
+    R.subBtn.style.display=playable?'':'none';
+    R.subBtn.parentNode.classList.toggle('solo',!playable);
+    R.screen.style.setProperty('--mural',PV.Museum.backdrop(PV.Game.state.vaultIndex));
+    UI.setSubmitState(res.submit || res.submitState || 'idle', playable?res.submitText:
+      (PV.Game.practice?'Practice · no score submission':location.protocol==='file:'?'Offline session':''));
 
     if (cur === 'clear' || cur === 'gameover') revealResults(R);
   };
@@ -1544,6 +1602,9 @@
   UI.closeModal = function () {
     if (!inited) return;
     el.modal.classList.remove('is-on');
+    if (el.dismissPrompt) {
+      var cancel=el.dismissPrompt; el.dismissPrompt=null; cancel();
+    }
     focusIn(screens[cur]);
   };
 
@@ -1555,6 +1616,7 @@
       function finish(val) {
         if (done) return;
         done = true;
+        el.dismissPrompt=null;
         UI.closeModal();
         resolve(val);
       }
@@ -1566,6 +1628,7 @@
           { label: opts.okLabel || 'Submit', cls: 'pv-btn--primary', onClick: function () { finish(input.value.trim() || null); } }
         ]
       });
+      el.dismissPrompt=function(){done=true;resolve(null);};
       var input = h('input', 'pv-input');
       input.type = 'text';
       input.placeholder = opts.placeholder || 'AGENT';

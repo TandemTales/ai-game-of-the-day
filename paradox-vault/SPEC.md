@@ -1,8 +1,9 @@
 # PARADOX VAULT — Module Contract (read this before editing any file)
 
-A top-down time-loop heist game for the Bot Built Arcade. Plain ES5+/ES2017 **classic
-scripts** (NO ES modules — the game must run from `file://` as well as over HTTP).
-Everything hangs off one global: `window.PV`.
+A time-loop heist in an orthographic museum. Classic scripts expose the
+game on `window.PV`. They run on both `file://` and HTTP(S). Over HTTP(S)
+the optional clockwork module adds a rotatable title exhibit and live
+skeletal animation. The game can always use local Blender renders instead.
 
 ```
 paradox-vault/
@@ -15,7 +16,9 @@ paradox-vault/
   assets/js/audio.js    Web Audio procedural music + SFX                      [OWNER: agent-audio]
   assets/js/levels.js   room templates + vault generator                      [OWNER: lead]
   assets/js/entities.js actors & devices                                      [OWNER: lead]
-  assets/js/render.js   world renderer, lighting, post FX                     [OWNER: agent-render]
+  assets/js/museum.js   museum relief, lighting, materials and artwork
+  assets/js/clockwork.js optional 3D viewer and animated actor layer
+  assets/js/render.js   camera, world and animation compositor
   assets/js/ui.js       HUD/menus/modals/tutorial glue                        [OWNER: agent-ui]
   assets/js/game.js     state machine, rules, scoring, leaderboard            [OWNER: lead]
 ```
@@ -24,17 +27,17 @@ paradox-vault/
 report it in your final message instead.
 
 Script load order in `index.html`:
-`core → textures → particles → audio → levels → entities → render → ui → game`
+`core → textures → particles → audio → levels → entities → museum → render → ui → game`
 
 ---
 
 ## 0. Conventions
 
-* No external network requests. No CDN fonts, no image files fetched at runtime
-  (all art is generated procedurally into canvases at boot). The only network calls
-  in the whole game are the two leaderboard `fetch`es in `game.js`.
-* Everything must work offline / from `file://`.
-* Target 60fps on a mid-range phone. Bake expensive art **once** at boot.
+* Keep all gameplay art, models, fonts and libraries in this repository.
+  The arcade analytics tag and leaderboard are optional for gameplay.
+* Use the local portraits and film strips when running from disk. Score
+  submission requires the hosted API and an ordinary run.
+* Cache each room's materials and architecture. Target 60 fps on a mid-range phone.
 * Units: the world is measured in **tiles**. `PV.TILE = 64` world px per tile.
   Rendering scales the world canvas; never hardcode CSS pixels in world code.
 * Colors live in `PV.PALETTE` (core.js). Use them; don't invent one-off hex codes
@@ -48,7 +51,7 @@ Script load order in `index.html`:
 * The simulation is fixed-step at 120Hz inside `game.js`; render is once per RAF.
   This matters: **echo replay must be deterministic**, so all gameplay movement
   happens in `fixedUpdate(FIXED_DT)` with `FIXED_DT = 1/120`.
-* A **loop** is `LOOP_TICKS = 2640` fixed ticks (= 22.0 s).
+* A **loop** lasts `world.loopTicks` ticks, set by the current vault.
 
 ## 2. `PV` core surface (core.js) — already implemented, just use it
 
@@ -112,8 +115,10 @@ call `PV.Input.virtual('action', true/false)` / `PV.Input.virtual('rewind', ...)
 
 ## 4. `PV.Textures` — OWNER: agent-textures
 
-Bakes every material used by the renderer into offscreen canvases at boot. **No
-external images.** Everything is drawn with Canvas2D primitives + per-pixel noise.
+Procedural textures are baked on first use. The museum uses local WebP
+materials and renders. See [the studio guide](../docs/art/README.md#paradox-vault)
+for the editable rigs and the art pipeline. The following list records
+the original procedural texture library.
 
 ```js
 PV.Textures.init()            // synchronous; must complete in < ~400ms on a phone
@@ -319,27 +324,31 @@ flattened view-model (§7), built once per frame in `game.js`; read that rather
 than reaching into `world` from UI code.
 
 ### Rules
-1. Each loop lasts 22 s (2640 ticks). Player inputs are recorded per tick.
-2. On rewind (manual `R` or timer expiry) the world resets to its initial state and a
-   new Echo is spawned that replays the just-finished recording. All prior echoes
-   replay too, from tick 0.
-3. Echoes are solid to devices (they press plates, hold terminals, trip lasers) but
-   **pass through the player** — touching one costs nothing, but standing where an
-   echo *started* pushes you out.
-4. Devices: `plate` (held while stood on), `lever` (toggle on interact), `terminal`
-   (needs `T` continuous seconds of standing adjacent), `door` (opens on its linked
-   signal), `laser` (kills on contact → forced rewind, costs an echo),
-   `mirror` (pushable, reflects lasers), `vent` (pushes actors), `pressureDoor`.
-5. Sentries patrol a route with a vision cone. Seeing the player or an echo raises
-   `alert`; at 1.0 the alarm forces a rewind and costs an echo.
-6. Relics: pick up by walking over, must be carried to the `exit`. Carrying slows you
-   5% and makes your light brighter (higher sentry detection radius).
-7. The vault is cleared when all required relics are banked at the exit.
-8. Running out of echoes with relics still out = run over.
+1. Each floor sets its loop duration and echo budget. The recorder stores
+   quantized inputs and carried weight every tick.
+2. Rewind with R or the touch control. Expiration, hard laser contact or a
+   full alert also cost a rewind. On reset, every tape plays from tick 0.
+   The final loop is playable with zero rewinds left.
+3. Rewind on a pressure plate or while operating a terminal to leave an echo
+   there for the rest of future loops. Other projections disappear when
+   their tapes end. Echoes walk through players and cannot take real loot.
+4. Hold Space, E or Act at a terminal. A stationary operator braces against
+   vents. Mirrors move on their tracks. Violet light powers receivers.
+   Cross alarm lasers while the beam is dashed.
+5. Patrols see movement within their cones and hear nearby footsteps when
+   the line of sight is clear. Player and echo detection both raise alert.
+6. Collect a relic by walking over it. Carry one at a time at 86% speed
+   (78% for the Heart). The patrol sees farther while you carry loot.
+   Shift or Dash works only with empty hands.
+7. Deliver every relic to the gold exit. Deposits persist across loops.
+   The game saves a checkpoint at the entrance to the next vault.
+8. A failure without a rewind ends the run. A restart from Pause reverts
+   the current vault's progress and score. After ten vaults the last seven
+   repeat with bounded time, echo, laser and patrol adjustments.
 
 ### Scoring (game.js)
-`vaultScore = 250*relics + 400*(echoesLeft) + floor(6*secondsLeftOnFinalLoop) + noAlarmBonus(300) + perfectBonus(500 if 0 desyncs)`, times a difficulty multiplier that grows 1.0, 1.15, 1.3 … per vault. Total run score is submitted to
-`/api/leaderboard/*` with `gameId = 'paradox-vault'` exactly as the other games do.
+`vaultScore = 250*sum(relicValues) + 400*(echoesLeft) + floor(6*secondsLeftOnFinalLoop) + noAlarmBonus(300) + perfectBonus(500 if 0 desyncs)`, times a difficulty multiplier that grows 1.0, 1.15, 1.3 … per vault. Choose **Submit Score** to check eligibility for the top 20. Confirm the name to submit to
+`/api/leaderboard/submit` with `gameId = 'paradox-vault'`. Practice URLs never update the leaderboard, checkpoint or best.
 
 ---
 

@@ -79,7 +79,7 @@
       name: 'The Grand Foyer',
       wing: 'Ground Floor',
       objective: 'Lift the Sunburst Crown and reach the extraction pad.',
-      hint: 'Move with the stick or WASD. Walk over the relic to lift it, then stand on the gold pad.',
+      hint: 'Walk over the crown, then carry it to EXIT. You can carry one treasure at a time.',
       echoes: 3,
       loopSeconds: 22,
       map: [
@@ -119,8 +119,8 @@
       id: 'plate',
       name: 'Weighing Room',
       wing: 'Ground Floor',
-      objective: 'The gate needs weight on the plate. You will have to be in two places.',
-      hint: 'Stand on the plate until the loop ends. Your echo will hold it for you next time.',
+      objective: 'Stand on A, then rewind to leave an echo holding the gate.',
+      hint: 'Your echo repeats the route you took. When it reaches A, the gate opens. Take the orb back to EXIT.',
       echoes: 3,
       loopSeconds: 20,
       map: [
@@ -159,8 +159,8 @@
       id: 'twin',
       name: 'Twin Locks',
       wing: 'Ground Floor',
-      objective: 'Both locks must be held at once. Two echoes, one you.',
-      hint: 'Rewind early with R (or the ⟲ button) — you do not have to burn the whole loop.',
+      objective: 'Rewind once on A and once on B to open both locks.',
+      hint: 'Use a different plate each loop. When both echoes are in place, reach the mask from below.',
       echoes: 4,
       loopSeconds: 20,
       map: [
@@ -199,7 +199,7 @@
       name: 'The Long Gallery',
       wing: 'East Wing',
       objective: 'Time the beams. One touch and the loop collapses.',
-      hint: 'Beams pulse. Watch the rhythm before you commit — a wasted loop is cheaper than a burnt one.',
+      hint: 'The ring on each emitter counts down. Cross on the dashed line while the light is green, then bring the dagger back.',
       echoes: 4,
       loopSeconds: 22,
       map: [
@@ -236,8 +236,8 @@
       id: 'uplink',
       name: 'Records Uplink',
       wing: 'East Wing',
-      objective: 'Two terminals, three seconds each, held at the same moment.',
-      hint: 'Hold ACTION next to a terminal. Terminals stay unlocked only while somebody is working them.',
+      objective: 'Charge A and B at the same time to open the archive.',
+      hint: 'Hold Act beside A. When it lights, rewind beside it. Repeat at B. Both echoes must keep working.',
       echoes: 4,
       loopSeconds: 22,
       map: [
@@ -277,8 +277,8 @@
       id: 'watch',
       name: 'Night Watch',
       wing: 'East Wing',
-      objective: 'A sentry walks the hall. Do not be seen — and neither should your echoes.',
-      hint: 'Sentries see echoes too. Sometimes an echo walking the wrong way is exactly the distraction you need.',
+      objective: 'Slip past the sentry and bank both treasures.',
+      hint: 'The sentry can see your echoes and hear nearby footsteps. Avoid plate A. It closes the gate.',
       echoes: 4,
       loopSeconds: 24,
       map: [
@@ -286,7 +286,7 @@
         '#~~~~~~~~~~~~~~~~~~#',
         '#~....############~#',
         '#~....#..........#~#',
-        '#~................#~#',
+        '#~................~#',
         '#~....#....A.....#~#',
         '#~....############~#',
         '#~................~#',
@@ -295,7 +295,7 @@
         '####################'
       ],
       objects: [
-        { t: 'sentry', x: 3.5, y: 7.5, speed: 2.4, route: [[3.5, 7.5], [16.5, 7.5], [16.5, 1.5], [3.5, 1.5]], cone: { range: 6.5, angle: 0.62 } },
+        { t: 'sentry', x: 3.5, y: 7.5, speed: 2.4, route: [[3.5, 7.5], [18.5, 7.5], [18.5, 1.5], [3.5, 1.5]], cone: { range: 6.5, angle: 0.62 } },
         { t: 'plate', x: 11.5, y: 5.5, sig: 'a' },
         { t: 'door', x: 6, y: 4, axis: 'v', sig: '!a', locked: true },
         { t: 'relic', x: 3.5, y: 4.5, kind: 'orb', value: 1 },
@@ -317,7 +317,7 @@
       name: 'Hall of Refraction',
       wing: 'North Wing',
       objective: 'Bend the beam into the resonator to drop the cage.',
-      hint: 'Walk into a mirror to push it. Beams reflect off mirrors — aim one at the blue receiver.',
+      hint: 'The violet beam is safe. Stand left of the mirror and push it to the right until the receiver above lights up.',
       echoes: 5,
       loopSeconds: 24,
       map: [
@@ -338,7 +338,7 @@
            is blocked by the pillar at (7,2)-(7,3); push it two tiles right and
            the corridor at column 9 is clear all the way to the receiver. */
         { t: 'laser', x: 0, y: 5, dir: 'right', len: 18, beamKind: 'soft' },
-        { t: 'mirror', x: 7.5, y: 5.5, ori: '/' },
+        { t: 'mirror', x: 7.5, y: 5.5, ori: '/', rail: [7.5, 9.5] },
         { t: 'receiver', x: 9.5, y: 1.5, sig: 'a', face: 'down' },
         { t: 'door', x: 14, y: 5, axis: 'v', span: 1, sig: 'a' },
         { t: 'relic', x: 16.5, y: 6.0, kind: 'chalice', value: 2 },
@@ -360,8 +360,8 @@
       id: 'gallery',
       name: 'Portrait Gallery',
       wing: 'North Wing',
-      objective: 'Three pieces. One extraction. Plan the whole route before you spend an echo.',
-      hint: 'Score rewards echoes you did NOT spend. A clean two-loop heist beats a messy five.',
+      objective: 'Post an echo on each plate and recover all three pieces.',
+      hint: 'The crown door faces north. Banked treasure stays safe between loops. Take each piece to EXIT separately.',
       echoes: 5,
       loopSeconds: 24,
       map: [
@@ -405,8 +405,8 @@
       id: 'storage',
       name: 'Deep Storage',
       wing: 'Sub-Level',
-      objective: 'Two sentries, a live grid, and a lock that will not stay shut.',
-      hint: 'A held plate can also hold a laser OFF. Read what each signal is wired to.',
+      objective: 'Hold A to cut the vertical laser. Hold B to finish the lock.',
+      hint: 'Cross the horizontal laser while it sleeps. Your first echo has to reach A before you can go east to B.',
       echoes: 5,
       loopSeconds: 24,
       map: [
@@ -426,7 +426,7 @@
         { t: 'plate', x: 2.5, y: 3.5, sig: 'a' },
         { t: 'plate', x: 18.5, y: 3.5, sig: 'b' },
         { t: 'door', x: 11, y: 5, axis: 'v', sig: 'a&b' },
-        { t: 'laser', x: 10, y: 1, dir: 'down', len: 4, sig: '!a' },
+        { t: 'laser', x: 14, y: 0, dir: 'down', len: 9, sig: '!a' },
         { t: 'laser', x: 1, y: 6, dir: 'right', len: 19, blink: [1.5, 2.0, 0.9] },
         { t: 'relic', x: 11.5, y: 3.5, kind: 'chalice', value: 3 },
         { t: 'relic', x: 5.5, y: 8.5, kind: 'mask', value: 1 },
@@ -450,8 +450,8 @@
       id: 'paradox',
       name: 'The Paradox Vault',
       wing: 'The Core',
-      objective: 'The Chronomason\'s Heart. Everything you have learned, in one loop chain.',
-      hint: 'The Heart is heavy — you move slower carrying it, and you shine brighter.',
+      objective: 'Open the Heart chamber with A, B and terminal C.',
+      hint: 'Rewind on each plate and at the terminal. Get the two smaller pieces out too. The Heart slows you down.',
       echoes: 6,
       loopSeconds: 26,
       map: [
@@ -586,14 +586,20 @@
     var src = VAULTS[baseIndex];
     var copy = JSON.parse(JSON.stringify(src));
     copy.name = src.name + ' · Lockdown ' + (cycle + 1);
-    copy.echoes = Math.max(2, src.echoes - cycle);
-    copy.loopSeconds = Math.max(14, src.loopSeconds - cycle * 2);
-    copy.objective = 'Lockdown protocol. Fewer echoes, shorter loops.';
-    /* speed patrols up and tighten blink windows */
+    var held = src.objects.filter(function (o) { return o.t === 'plate' || o.t === 'terminal'; }).length;
+    copy.echoes = Math.max(2, held, src.echoes - cycle);
+    // Leave time for a return trip through all four beams and for the
+    // three separate extractions in the Gallery and Core.
+    var minimum = { beams:19, gallery:22, paradox:24 };
+    copy.loopSeconds = Math.max(minimum[src.id] || 16, src.loopSeconds - cycle);
+    copy.objective = src.objective;
+    /* Speed patrols up and tighten blink windows, but keep sight and
+       speed bounded even deep into Lockdown. */
+    var pressure = Math.min(4, cycle + 1);
     for (var i = 0; i < copy.objects.length; i++) {
       var o = copy.objects[i];
-      if (o.t === 'sentry') { o.speed *= (1 + 0.12 * (cycle + 1)); o.cone.range *= (1 + 0.06 * cycle); }
-      if (o.t === 'laser' && o.blink) { o.blink[1] = Math.max(0.55, o.blink[1] * (1 - 0.12 * (cycle + 1))); }
+      if (o.t === 'sentry') { o.speed *= (1 + 0.09 * pressure); o.cone.range *= (1 + 0.03 * pressure); }
+      if (o.t === 'laser' && o.blink) { o.blink[1] = Math.max(0.85, o.blink[1] * (1 - 0.05 * pressure)); }
     }
     return copy;
   }
@@ -604,7 +610,7 @@
     get: function (i) {
       if (i < VAULTS.length) return parseVault(VAULTS[i], i);
       var over = i - VAULTS.length;
-      var cycle = Math.floor(over / VAULTS.length);
+      var cycle = Math.floor(over / (VAULTS.length - 3));
       /* Lockdown cycles walk the harder half of the campaign */
       var base = 3 + (over % (VAULTS.length - 3));
       return parseVault(remix(base, cycle), i);

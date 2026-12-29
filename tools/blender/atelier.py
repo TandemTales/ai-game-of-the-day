@@ -243,7 +243,7 @@ class Model:
             return 1-.76*occluded/len(samples)
         return evaluate
 
-    def export(self, folder, bake_ao=0, frame_step=4):
+    def export(self, folder, bake_ao=0, frame_step=4, finishes=None):
         # One skin and one draw per surface regardless of armor panel count.
         ao = self.occlusion(bake_ao) if bake_ao else None
         neutral = self.material('Flight alloys', 'ffffff', .22, .37)
@@ -276,7 +276,8 @@ class Model:
                 data.color_attributes.remove(data.color_attributes['Dye'])
                 data.color_attributes.active_color = attr
             if not mat.get('transparent'):
-                data.materials[0] = light if mat['emit'] else neutral
+                finish = (finishes or {}).get(mat.name, neutral)
+                data.materials[0] = light if mat['emit'] else finish
             else:
                 # Browser glass uses a single thin transparent surface.
                 canopy = self.material('Canopy','68d9ee',.05,.1)

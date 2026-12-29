@@ -169,6 +169,9 @@
      ------------------------------------------------------------------ */
   function resetLoopState(w) {
     var i;
+    pendingDash = false;
+    accumulator = 0;
+    pendingRewind = false;
     w.tick = 0;
     w.ticksLeft = w.loopTicks;
     w.player.reset();
@@ -179,7 +182,14 @@
     for (i = 0; i < w.mirrors.length; i++) {
       w.mirrors[i].x = w.mirrors[i].homeX; w.mirrors[i].y = w.mirrors[i].homeY;
     }
-    for (i = 0; i < w.lasers.length; i++) w.lasers[i].time = 0;
+    for (i = 0; i < w.lasers.length; i++) {
+      w.lasers[i].time = 0; w.lasers[i].path.length = 0;
+    }
+    for (i = 0; i < w.plates.length; i++) w.plates[i].on = false;
+    for (i = 0; i < w.receivers.length; i++) {
+      var sensor = w.receivers[i];
+      sensor.on = sensor.lit = false; sensor.charge = 0;
+    }
     for (i = 0; i < w.terminals.length; i++) { w.terminals[i].progress = 0; w.terminals[i].on = false; }
     for (i = 0; i < w.levers.length; i++) w.levers[i].on = false;
     for (i = 0; i < w.doors.length; i++) { w.doors[i].open = false; w.doors[i].anim = 0; }
@@ -191,6 +201,8 @@
   function startVault(index) {
     var vault = PV.Levels.get(index);
     world = G.world = buildWorld(vault);
+    rewindT = 0;
+    PV.Museum.prepare(world);
     G.state.vaultIndex = index;
     G.state.vault = vault;
     G.state.loopIndex = 0;
@@ -219,6 +231,7 @@
   }
 
   function beginPlay() {
+    if (!world || G.state.phase !== 'brief') return;
     setPhase('playing');
     PV.UI.showScreen('hud');
     PV.Audio.playMusic('heist');
@@ -242,17 +255,25 @@
     }
   }
 
+  G.holdAt = function (w) {
+    var p = w.player;
+    var near = function (d, r) { return PV.dist2(p.x,p.y,d.x,d.y) < r*r; };
+    var t = w.terminals.find(function (d) { return PV.atTerminal(p,d) && (p.interacting || d.progress > 0); });
+    if (t) return { action:true, sig:t.sig };
+    var plate = w.plates.find(function (d) { return near(d,d.r); });
+    return plate ? { action:false, sig:plate.sig } : null;
+  };
+
   /* Spend an echo and rewind. reason: 'timer' | 'manual' | 'laser' | 'alarm' */
   function doRewind(reason) {
-    if (world.phase !== 'playing') return;
-
-    var recorded = rec.length > 6;
-    var spend = (reason !== 'manual') || recorded;
-
-    if (spend && G.state.echoesLeft <= 0) {
+    if (!world || world.phase !== 'playing') return;
+    var manual = reason === 'manual';
+    if (manual && (rec.length <= 6 || G.state.echoesLeft <= 0)) return;
+    if (G.state.echoesLeft <= 0) {
       endRun(false, 'You ran out of echoes.');
       return;
     }
+    if (manual) rec.hold = G.holdAt(world);
 
     /* bank any relic the player is carrying? No — carried relics return. */
     if (world.player.carrying) {
@@ -260,11 +281,9 @@
       world.player.carrying = null;
     }
 
-    if (recorded) {
-      var echo = new E.Echo(rec, world.vault.spawn.x, world.vault.spawn.y, world.echoes.length);
-      world.echoes.push(echo);
-      G.state.echoesLeft = Math.max(0, G.state.echoesLeft - 1);
-    }
+    var echo = new E.Echo(rec, world.vault.spawn.x, world.vault.spawn.y, world.echoes.length);
+    world.echoes.push(echo);
+    G.state.echoesLeft--;
 
     G.state.loopIndex++;
     rec = new E.Recording(world.loopTicks + 8);
@@ -273,6 +292,9 @@
     world.rewindFx = 1;
     rewindT = 0.85;
     PV.Render.shake(0.55);
+    var note = reason === 'laser' ? 'Laser contact' : reason === 'alarm' ? 'Alarm triggered' :
+      reason === 'timer' ? 'Time expired' : echo.rec.hold ? 'Echo assigned to ' + echo.rec.hold.sig.toUpperCase() : 'Route recorded';
+    PV.UI.toast(note + '  ·  ' + G.state.echoesLeft + ' rewinds left', 1450);
     PV.emit('loop:rewind', { loopIndex: G.state.loopIndex, echoesLeft: G.state.echoesLeft, reason: reason });
     if (PV.Particles) {
       PV.Particles.emit('chrono', world.vault.spawn.x * T, world.vault.spawn.y * T, { count: 70 });
@@ -286,6 +308,7 @@
   /* ------------------------------------------------------------------
      Fixed-step simulation
      ------------------------------------------------------------------ */
+  var pendingDash = false;
   var inpBuf = { x: 0, y: 0, action: false, dash: false };
 
   function fixedUpdate(w) {
@@ -295,9 +318,10 @@
     inpBuf.x = PV.Input.axis.x;
     inpBuf.y = PV.Input.axis.y;
     inpBuf.action = PV.Input.down('action');
-    inpBuf.dash = PV.Input.down('dash');
+    inpBuf.dash = pendingDash || PV.Input.down('dash');
+    pendingDash = false;
 
-    rec.write(w.tick, inpBuf.x, inpBuf.y, inpBuf.action, inpBuf.dash, w.player.x, w.player.y);
+    rec.write(w.tick, inpBuf.x, inpBuf.y, inpBuf.action, inpBuf.dash, w.player.x, w.player.y, w.player.carrying);
     /* Play back exactly what was recorded. The tape quantises the stick to
        int8, so if we stepped with the raw float the echo would replay a
        fractionally different input and slowly drift off the path you walked. */
@@ -341,19 +365,12 @@
         if (!r.held.alive || !r.held.active) { r.held.carrying = null; r.held = null; r.reset(); }
         continue;
       }
-      /* pick up */
-      for (var a = 0; a < w.allActors.length; a++) {
-        var act = w.allActors[a];
-        if (!act.alive || !act.active || act.carrying) continue;
-        if (PV.dist2(act.x, act.y, r.x, r.y) < 0.42 * 0.42) {
-          act.carrying = r; r.held = act;
-          if (!act.isEcho) {
-            PV.emit('relic:grab', { x: r.x, y: r.y, value: r.value });
-            PV.UI.flash('grab');
-            if (PV.Particles) PV.Particles.emit('sparkGold', r.x * T, r.y * T, { count: 26 });
-          }
-          break;
-        }
+      var act = w.player;
+      if (act.alive && act.active && !act.carrying && PV.dist2(act.x, act.y, r.x, r.y) < 0.42 * 0.42) {
+        act.carrying = r; r.held = act;
+        PV.emit('relic:grab', { x: r.x, y: r.y, value: r.value });
+        PV.UI.flash('grab');
+        if (PV.Particles) PV.Particles.emit('sparkGold', r.x * T, r.y * T, { count: 26 });
       }
     }
 
@@ -444,6 +461,7 @@
 
     PV.UI.setResults({
       kind: 'clear',
+      title: noAlarm ? 'Clean Getaway' : 'Vault Cleared',
       vaultName: w.vault.name,
       vaultIndex: w.vault.index,
       lines: [
@@ -467,86 +485,117 @@
     PV.Audio.playMusic('menu');
     PV.emit('run:over', { score: G.state.runScore });
     var best = PV.store.get('best', 0);
-    var isBest = G.state.runScore > best;
+    var isBest = !G.practice && G.state.runScore > best;
     if (isBest) PV.store.set('best', G.state.runScore);
-    clearSave();
+    if (!G.practice) clearSave();
     PV.UI.setResults({
       kind: 'gameover',
+      title: won ? 'Haul Secured' : 'Busted',
+      retired: won,
       reason: reason,
       total: G.state.runScore,
-      best: Math.max(best, G.state.runScore),
+      best: isBest ? G.state.runScore : best,
       isBest: isBest,
       vaultsCleared: runStats.vaultsCleared,
       deepest: G.state.vaultIndex + 1,
-      loops: runStats.totalLoops + G.state.loopIndex
+      loops: runStats.totalLoops + G.state.loopIndex + 1
     });
     PV.UI.showScreen('gameover');
-    submitScore(G.state.runScore).catch(function () {});
   }
 
   G.nextVault = function () {
+    if (G.state.phase !== 'clear') return;
     runStats.totalLoops += G.state.loopIndex + 1;
     startVault(G.state.vaultIndex + 1);
   };
   G.retireRun = function () {
+    if (!world || G.state.phase === 'gameover') return;
     endRun(true, 'You walked away with the score. Wise.');
   };
 
   /* ------------------------------------------------------------------
      Leaderboard
      ------------------------------------------------------------------ */
+  var submitted = -1, submitting = false;
   async function submitScore(score) {
-    if (!score || score <= 0) return;
-    if (global.location && global.location.protocol === 'file:') return;
+    if (G.practice || submitting || score <= 0 || global.location.protocol === 'file:') return;
+    if (score === submitted) { PV.UI.setSubmitState('ok'); return; }
+    var checkpoint = world, phase = G.state.phase;
+    var current = function () { return checkpoint === world && phase === G.state.phase; };
+    submitting = true;
+    PV.UI.setSubmitState('sending');
     try {
-      var res = await fetch('/api/leaderboard/rank?gameId=' + encodeURIComponent(GAME_ID) + '&score=' + encodeURIComponent(score), {
-        headers: { 'Accept': 'application/json' }
-      });
-      if (!res.ok) return;
+      var res = await fetch('/api/leaderboard/rank?gameId=' + GAME_ID + '&score=' + score,
+        {headers: {'Accept':'application/json'}});
+      if (!res.ok) throw Error('Rank service unavailable');
       var data = await res.json();
       var rank = Number(data && data.rank);
-      if (!isFinite(rank) || rank <= 0 || rank > 20) return;
-
+      if (!current()) return;
+      if (!Number.isInteger(rank) || rank <= 0) throw Error('Missing rank');
+      if (rank > 20) {
+        PV.UI.setSubmitState('idle','Rank ' + rank + ' · The leaderboard keeps the top 20.');
+        return;
+      }
       var name = await PV.UI.prompt({
-        title: 'Top 20 Score',
-        body: 'You placed <b>#' + rank + '</b> with <b>' + PV.fmtNum(score) + '</b>. Sign the ledger.',
-        placeholder: 'Your name',
-        maxLength: 20
+        title:'Top 20 Score',
+        body:'Rank ' + rank + ' with ' + PV.fmtNum(score) + ' points. Sign the ledger.',
+        placeholder:'Your name', maxLength:20
       });
-      if (name == null) return;
-      name = String(name).trim().replace(/[^\w \-'.!]/g, '').slice(0, 20);
-      if (!name) return;
-      await fetch('/api/leaderboard/submit', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gameId: GAME_ID, name: name, score: score })
+      if (!current()) return;
+      if (!name) { PV.UI.setSubmitState('idle');return; }
+      name = String(name).trim().replace(/[^\w \-'.!]/g, '').slice(0,20);
+      if (!name) { PV.UI.setSubmitState('err','Enter a name with letters or numbers.');return; }
+      var posted = await fetch('/api/leaderboard/submit', {
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({gameId:GAME_ID,name:name,score:score})
       });
-      PV.UI.toast('🏆 Submitted — rank #' + rank, 2800);
-    } catch (e) { /* offline: ignore */ }
+      if (!posted.ok) throw Error('Submission failed');
+      var receipt = await posted.json();
+      if (receipt.ok !== true) throw Error('Submission not accepted');
+      if (checkpoint === world) submitted = score;
+      if (current()) {
+        PV.UI.setSubmitState('ok','Score submitted · Rank ' + (Number(receipt.rank) || rank));
+      }
+    } catch (e) {
+      if(current()) PV.UI.setSubmitState('err');
+    } finally {
+      submitting = false;
+    }
   }
 
   /* ------------------------------------------------------------------
      Save / continue (between vaults only — a run is not saved mid-loop)
      ------------------------------------------------------------------ */
   function saveProgress() {
+    if (G.practice) return;
     PV.store.set('save', {
       v: 1,
       vaultIndex: G.state.vaultIndex + 1,
       runScore: G.state.runScore,
-      stats: runStats,
+      stats: Object.assign({}, runStats, {totalLoops: runStats.totalLoops + G.state.loopIndex + 1}),
       at: Date.now()
     });
   }
   function clearSave() { PV.store.del('save'); }
-  G.hasSave = function () {
+  function checkpoint() {
     var s = PV.store.get('save', null);
-    return !!(s && s.v === 1 && s.vaultIndex > 0);
-  };
+    if (!s || s.v !== 1 || !Number.isSafeInteger(s.vaultIndex) || s.vaultIndex < 1 ||
+        !Number.isSafeInteger(s.runScore) || s.runScore < 0) return null;
+    return s;
+  }
+  G.hasSave = function () { return !!checkpoint(); };
   G.continueRun = function () {
-    var s = PV.store.get('save', null);
+    var s = checkpoint();
     if (!s) { G.newRun(); return; }
-    runStats = s.stats || freshStats();
-    G.state.runScore = s.runScore || 0;
-    startVault(s.vaultIndex || 0);
+    G.practice = false;
+    submitted = -1;
+    runStats = freshStats();
+    for (var key in runStats) {
+      var saved = s.stats && s.stats[key];
+      if (Number.isSafeInteger(saved) && saved >= 0) runStats[key] = saved;
+    }
+    G.state.runScore = s.runScore;
+    startVault(s.vaultIndex);
   };
 
   function freshStats() {
@@ -554,6 +603,8 @@
   }
 
   G.newRun = function () {
+    G.practice = false;
+    submitted = -1;
     clearSave();
     runStats = freshStats();
     G.state.runScore = 0;
@@ -569,6 +620,8 @@
   };
 
   function setPhase(p) {
+    pendingDash = false;
+    PV.Input.release();
     G.state.phase = p;
     if (world) world.phase = p;
   }
@@ -579,12 +632,13 @@
     PV.UI.showScreen('pause');
   };
   G.resume = function () {
-    if (G.state.phase !== 'paused') return;
+    if (G.state.phase !== 'paused' || (PV.UI.canResume && !PV.UI.canResume())) return;
     setPhase('playing');
     PV.UI.showScreen('hud');
   };
   G.quitToTitle = function () {
     setPhase('title');
+    world = G.world = null;
     PV.Audio.playMusic('menu');
     PV.UI.showScreen('title');
   };
@@ -604,14 +658,16 @@
       else if (phase === 'paused') G.resume();
     }
 
-    if (phase === 'playing' && world) {
+    if (G.state.phase === 'playing' && world) {
+      if (PV.Input.pressed('dash')) pendingDash = true;
+      if (PV.Input.pressed('mute')) { PV.Input.consume('mute'); PV.UI.toggleMute(); }
       if (PV.Input.pressed('rewind')) {
         PV.Input.consume('rewind');
         doRewind('manual');
       }
       accumulator += dt;
       var steps = 0;
-      while (accumulator >= FD && steps < 12) {
+      while (G.state.phase === 'playing' && accumulator >= FD && steps < 12) {
         accumulator -= FD;
         steps++;
         fixedUpdate(world);
@@ -629,6 +685,7 @@
       if (steps >= 12) accumulator = 0;
     }
 
+    if (G.state.phase === 'paused') return;
     if (world) {
       rewindT = Math.max(0, rewindT - dt);
       world.rewindFx = PV.damp(world.rewindFx, rewindT > 0 ? Math.min(1, rewindT / 0.5) : 0, 12, dt);
@@ -650,7 +707,7 @@
         PV.quality.grain = PV.quality.tier >= 1;
         PV.quality.maxParticles = [500, 1200, 2500][PV.quality.tier];
         PV.Render.resize();
-      } else if (ms < 13.5 && PV.quality.tier < 2 && !PV.isMobile) {
+      } else if (ms < 15.5 && PV.quality.tier < (PV.quality.limit ?? 2) && !PV.isMobile) {
         PV.quality.tier++;
         PV.quality.bloom = true;
         PV.quality.grain = true;
@@ -682,10 +739,28 @@
     hudVM.vaultName = w.vault.name;
     hudVM.vaultWing = w.vault.wing;
     hudVM.vaultIndex = w.vault.index;
-    hudVM.objective = w.vault.objective;
+    var player = w.player;
+    var hold = G.holdAt(w);
+    var near = w.terminals.find(function(t){return PV.atTerminal(player,t);});
+    var ready = w.doors.length && w.doors.every(function(d){return d.open && !d.sig.startsWith('!');});
+    var touch = PV.Input.lastKind === 'touch';
+    var act = touch ? 'Act' : 'E or Space';
+    var back = touch ? 'Rewind' : 'R';
+    var caption = w.vault.objective;
+    if (player.carrying) caption = 'Take the ' + (player.carrying.heavy ? 'Heart' : player.carrying.kind) + ' to EXIT.';
+    else if (near && !near.on) caption = 'Hold ' + act + ' to charge ' + near.sig.toUpperCase() + ' · ' + Math.round(near.progress/near.hold*100) + '%';
+    else if (hold && w.vault.id !== 'watch' && G.state.echoesLeft)
+      caption = 'Press ' + back + ' here to leave an echo on ' + hold.sig.toUpperCase() + '.';
+    else if (ready) caption = 'Gate open. Take each treasure to EXIT.';
+    else if (w.vault.index === 0) caption = (touch ? 'Drag on the left.' : 'Move with WASD or arrows.') + ' Walk over the crown.';
+    else if (w.vault.id === 'watch' && hold) caption = 'Step off A to open the gate.';
+    hudVM.objective = caption;
+    hudVM.dash = player.carrying ? -1 : Math.max(0,player.dashCd);
+    hudVM.useAct = !!near;
+    hudVM.practice = G.practice;
     hudVM.hint = w.vault.hint;
     hudVM.canRewind = G.state.echoesLeft > 0;
-    hudVM.carrying = w.player.carrying ? w.player.carrying.kind : null;
+    hudVM.carrying = player.carrying ? (player.carrying.heavy ? 'heart' : player.carrying.kind) : null;
     hudVM.desyncs = w.desyncs;
     var banked = 0, total = w.relics.length;
     for (var i = 0; i < total; i++) if (w.relics[i].banked) banked++;
@@ -695,44 +770,8 @@
     hudVM.combo = PV.Levels.multiplier(w.vault.index);
   }
 
-  var idleCanvas = null;
   function drawIdle() {
-    var c = PV.Render.view;
-    var ctx = document.getElementById('pv-canvas').getContext('2d');
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    var W = ctx.canvas.width, H = ctx.canvas.height;
-    var t = PV.now() * 0.0004;
-    var g = ctx.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.42, Math.max(W, H) * 0.8);
-    g.addColorStop(0, '#171c28');
-    g.addColorStop(0.5, '#0a0d14');
-    g.addColorStop(1, '#04060a');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-    /* slow rotating deco rings behind the menu */
-    ctx.save();
-    ctx.translate(W / 2, H * 0.42);
-    ctx.globalCompositeOperation = 'lighter';
-    for (var i = 0; i < 5; i++) {
-      var r = Math.min(W, H) * (0.16 + i * 0.09);
-      ctx.strokeStyle = 'rgba(201,162,39,' + (0.10 - i * 0.014).toFixed(3) + ')';
-      ctx.lineWidth = 2 + i;
-      ctx.beginPath();
-      var seg = 12 + i * 4;
-      for (var k = 0; k < seg; k++) {
-        var a0 = (k / seg) * PV.TAU + t * (i % 2 ? 1 : -1) * (1 + i * 0.3);
-        var a1 = a0 + PV.TAU / seg * 0.55;
-        ctx.moveTo(Math.cos(a0) * r, Math.sin(a0) * r);
-        ctx.arc(0, 0, r, a0, a1);
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-    if (PV.Particles) {
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      PV.Particles.draw(ctx, 'air');
-      ctx.restore();
-    }
+    PV.Render.idle();
   }
 
   /* ------------------------------------------------------------------
@@ -788,12 +827,15 @@
       if (m) {
         runStats = freshStats();
         G.state.runScore = 0;
-        startVault(Math.max(0, parseInt(m[1], 10) - 1));
+        G.practice = true;
+        startVault(PV.clamp(parseInt(m[1],10) - 1,0,999));
         if (/[?&]auto=1/.test(q)) beginPlay();
       }
     }
 
     /* UI wiring — action names come from ui.js nav() calls */
+    PV.on('input:blur', G.pause);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) G.pause(); });
     PV.on('ui:newHeist', function () { G.newRun(); });
     PV.on('ui:newRun', function () { G.newRun(); });
     PV.on('ui:continue', function () { G.continueRun(); });

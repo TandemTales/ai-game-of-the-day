@@ -1,28 +1,15 @@
 # Testing Paradox Vault (read before you touch anything)
 
-Four independent layers, and you are expected to use all of them:
+Use these checks together.
 
-1. **`__tests__/paradox-vault.test.js`** — headless simulation. Fast, no browser,
-   asserts on mechanics. This is what catches "the game silently became
-   unwinnable".
-2. **`__tests__/paradox-vault.design.test.js`** — design invariants: that every
-   door can actually be opened, that each vault clears inside its own echo
-   budget, and that the time-loop mechanic is load-bearing rather than
-   decorative. See §1b.
-3. **`paradox-vault/tools/screenshot.js`** — real headless Chromium. This is the
-   only way to make a claim about how the game *looks* or whether the console
-   is clean.
-4. **`paradox-vault/tools/smoke.js`** — real browser, whole campaign. Covers the
-   code paths the other three structurally cannot see. See §3.
+1. `__tests__/paradox-vault.test.js` covers individual mechanics.
+2. `__tests__/paradox-vault.design.test.js` checks room geometry and the minimum echo budget.
+3. `__tests__/paradox-vault.campaign.test.js` loads the production state machine, drives all ten rooms and tests seven Lockdown cycles, pause, short dash taps, practice isolation and checkpoints.
+4. `paradox-vault/tools/screenshot.js` captures six real Chromium viewports.
+5. `paradox-vault/tools/smoke.js` plays the whole campaign in a browser with normal controls at an accelerated fixed clock.
+6. `node tools/arcade-browser.cjs paradox-vault` tests the title exhibit, desktop and phone controls, overlays, saving, cancelling and submitting a score. It uses a local API stub and requires Playwright.
 
-**Know what each layer cannot see.** The jest harness loads only `core.js`,
-`levels.js` and `entities.js`; `render/ui/particles/audio/game` need a real
-canvas and DOM, so a crash in any of them keeps `npm test` green. The screenshot
-sweep boots one vault and photographs it, so it never runs a vault transition, a
-rewind, or a run ending. A `ReferenceError` in `R.invalidate()` — called on every
-vault change — once sat in the tree with both of those green; it would have
-shipped a game that crashed the moment a player finished vault 1. That is what
-`smoke.js` is for.
+The simulation tests use a browser shim. Only the two browser scripts and screenshot sweep exercise actual DOM, canvas, module loading and layout.
 
 ---
 
@@ -167,11 +154,11 @@ PV.Render.viewport()  // the rect the vault is framed into, after HUD insets
 
 ### Reading the fps number honestly
 
-On a machine with no GPU (CI, most sandboxes) Chromium falls back to software
-rasterisation and the reported fps is far below real hardware — measured ~11fps
-at 1440x900 where a plain-canvas control workload in the *same* browser managed
-58fps. Use the number to compare before/after, never to claim the game does or
-does not hit 60fps. A real GPU check is still outstanding; see `PROGRESS.md`.
+Keep resolution, browser flags, CPU load and device scale fixed when comparing
+frame rates. The default renderer detects software WebGL and switches to local
+animation strips in the vault. Compare with `?mesh=1` (force 3D actors when
+available) or `?mesh=0` (skip 3D altogether). A `file://` game uses the strips
+and static title portrait. Hardware frame rates require a separate GPU check.
 
 ## 3. Integration smoke test — run this before any release
 
@@ -182,16 +169,14 @@ PV_CHROME=/opt/pw-browsers/chromium-1194/chrome-linux/chrome \
 node paradox-vault/tools/smoke.js
 ```
 
-Boots the game, checks it reaches `playing`, rewinds and asserts the accounting
-(exactly one echo spawned, exactly one spent, `loopIndex` +1), walks all ten
-vaults via `PV.Game.nextVault()`, rewinds again inside a late vault where
-sentries and lasers exist, then ends the run and checks it reaches `gameover`.
+The smoke test confirms that a rewind spends one echo and spawns exactly one.
+It drives the ten analog routes in [routes.cjs](tools/routes.cjs), checks for
+alarms, desyncs and missing relics, clicks the transition buttons and ends the
+run. It blocks the arcade analytics script and fails if practice contacts the
+leaderboard. No account or score server is needed.
 
-**Exits non-zero** on any throw or unexpected console output, so it can gate a
-release. The one tolerated console error is the arcade's `googletagmanager` tag
-being blocked by the sandbox proxy — present on every game page, not a defect.
-
-`--vaults N` shortens the walk; `--url` points it elsewhere.
+Use `--shots DIR` to capture the boards, `--vaults N` to shorten the test
+or `--url` to change the location. Include `?vault=1&auto=1` with a custom URL.
 
 ## Non-negotiables
 
@@ -201,6 +186,5 @@ being blocked by the sandbox proxy — present on every game page, not a defect.
 * No horizontal scrollbar at any width:
   `document.documentElement.scrollWidth <= window.innerWidth`
 * 60fps with 6 echoes + full VFX.
-* Works offline / from `file://` — no network fetches except the two
-  leaderboard calls in `game.js`.
+* Check that offline gameplay works from `file://`. The leaderboard requires HTTP(S).
 * Never edit a file you do not own. See the owner table in `SPEC.md`.

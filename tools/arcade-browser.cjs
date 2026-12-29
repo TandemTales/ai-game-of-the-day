@@ -25,6 +25,55 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'signalbreak'(p,phone) {
+    await p.waitForFunction(()=>!!window.SB?.City);
+    const press=selector=>phone?p.tap(selector):p.click(selector);
+    await press('[data-unit="nia"]');
+    assert(await p.isVisible('#inspection'));
+    await press('[data-pose="move"]');
+    await press('#guide button[aria-label="Close"]');
+    await press('#start');
+    assert(await p.isVisible('#city'));
+    await p.waitForFunction(()=>document.querySelector('#city').width===document.querySelector('#map').width);
+    const point=async(x,y)=>p.evaluate(([x,y])=>{
+      const c=document.querySelector('#map'),r=c.getBoundingClientRect(),s=SB.Game.getState(),v=SB.Game.getView(),d=Math.min(2,devicePixelRatio);
+      const projection=SB.Render.projection(c.width,c.height,s,{...v,panX:v.panX*d,panY:v.panY*d});
+      const pt=projection.point(x,y,SB.Logic.height(s,x,y));
+      return [r.x+pt.x*r.width/c.width,r.y+pt.y*r.height/c.height];
+    },[x,y]);
+    const tapCell=async(x,y)=>phone?p.touchscreen.tap(...await point(x,y)):p.mouse.click(...await point(x,y));
+    await tapCell(5,5);
+    const read=()=>p.evaluate(()=>SB.Game.getPreview());
+    const route=await read();
+    assert(route.legal&&route.cost===1&&route.path.length===5);
+    await press('#pause');
+    assert.equal(await p.evaluate(()=>SB.Game.getMode()),'paused');
+    await press('#start');
+    assert.deepEqual(await read(),route);
+    await press('#confirm');
+    assert.equal(await p.evaluate(()=>SB.Game.getState().squad[0].x),5);
+    await press('[data-action="hack"]');
+    const hack=await read();
+    assert(hack.legal&&hack.x===6&&hack.y===6);
+    await press('#confirm');
+    assert(await p.evaluate(()=>SB.Game.getState().network));
+    await press('#end-turn');
+    assert.equal(await p.evaluate(()=>SB.Game.getState().turn),2);
+    await press('#center');
+    assert.equal(await p.evaluate(()=>SB.Game.getView().zoom),1);
+    // Only the injuries are a fixture. Select, preview and confirm are real.
+    await p.evaluate(()=>{SB.Game.getState().squad[2].hp-=4;});
+    await press('[data-unit="sol"]');
+    if(phone)await press('[data-action="heal"]');else await p.keyboard.press('a');
+    const aid=await read();
+    assert(aid.legal&&aid.targetId==='rook');
+    if(phone)await press('#confirm');else await p.keyboard.press('Enter');
+    assert.equal(await p.evaluate(()=>SB.Game.getState().squad[2].hp),9);
+    await press('#manual');
+    assert(await p.isVisible('#instructions'));
+    await p.keyboard.press('Escape');
+    assert.equal(await p.evaluate(()=>SB.Game.getMode()),'playing');
+  },
   async 'midnight-menagerie'(p,phone) {
     const press=selector=>phone?p.tap(selector):p.click(selector);
     const resume=async()=>{await p.reload({waitUntil:'domcontentloaded'});await press('#continueBtn');};

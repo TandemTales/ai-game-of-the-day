@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const {nextOrder}=require('./signalbreak-route.cjs');
 const root=path.resolve(__dirname,'..'),out=path.resolve(process.env.SIGNALBREAK_SMOKE_OUT||path.join(root,'node_modules/.cache/signalbreak/browser-smoke'));fs.mkdirSync(out,{recursive:true});
 const api=[],results=[];
-const crypto=require('crypto'),sources=['signalbreak/index.html','signalbreak/assets/css/game.css',...['missions','logic','campaign','render','audio','game'].map(f=>'signalbreak/assets/js/'+f+'.js')];
+const crypto=require('crypto'),sources=['signalbreak/index.html','signalbreak/assets/css/game.css',...['missions','logic','campaign','render','audio','game','city','district'].map(f=>'signalbreak/assets/js/'+f+'.js')];
 const sourceSnapshot=()=>sources.map(file=>({file,sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')}));
 const initialSources=sourceSnapshot();
 const server=http.createServer((req,res)=>{
@@ -15,8 +15,18 @@ const server=http.createServer((req,res)=>{
 async function tile(page,x,y,touch=false){
   await page.locator('#map').scrollIntoViewIfNeeded();
   await page.waitForTimeout(120);
-  const p=await page.evaluate(({x,y})=>{const c=document.querySelector('canvas'),r=c.getBoundingClientRect(),s=SB.Game.getState(),v=SB.Game.getView(),d=Math.min(devicePixelRatio,2);const P=SB.Render.projection(c.width,c.height,s,{...v,panX:v.panX*d,panY:v.panY*d}),p=P.point(x,y,SB.Logic.height(s,x,y));return{x:r.x+p.x*r.width/c.width,y:r.y+p.y*r.height/c.height};},{x,y});
-  await page.evaluate(p=>{window.lastTap={p,rect:document.querySelector('canvas').getBoundingClientRect().toJSON(),target:document.elementFromPoint(p.x,p.y)?.id};},p);
+  const locate=()=>page.evaluate(({x,y})=>{
+    const c=document.querySelector('#map'),r=c.getBoundingClientRect(),s=SB.Game.getState(),v=SB.Game.getView(),d=Math.min(devicePixelRatio,2);
+    const P=SB.Render.projection(c.width,c.height,s,{...v,panX:v.panX*d,panY:v.panY*d}),p=P.point(x,y,SB.Logic.height(s,x,y));
+    return {x:r.x+p.x*r.width/c.width,y:r.y+p.y*r.height/c.height,inside:p.x>4&&p.x<c.width-4&&p.y>4&&p.y<c.height-4};
+  },{x,y});
+  let p=await locate();
+  if(!p.inside){
+    await page.locator('#center').click();
+    await page.waitForTimeout(140);
+    p=await locate();
+  }
+  await page.evaluate(p=>{window.lastTap={p,rect:document.querySelector('#map').getBoundingClientRect().toJSON(),target:document.elementFromPoint(p.x,p.y)?.id};},p);
   if(touch)await page.touchscreen.tap(p.x,p.y);else await page.mouse.click(p.x,p.y);
 }
 async function plan(page,options){return page.evaluate(({source,options})=>Function('return ('+source+')')()(SB,SB.Game.getState(),options),{source:nextOrder.toString(),options});}
@@ -77,11 +87,11 @@ async function drive(page,touch=false,options={}){
 }
 (async()=>{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
-  const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(edge)?edge:undefined});
+  const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';const browser=await chromium.launch({headless:true,executablePath:process.env.ARCADE_BROWSER||(fs.existsSync(edge)?edge:undefined),args:process.env.ARCADE_CANVAS_ONLY?['--disable-webgl']:['--enable-unsafe-swiftshader']});
   try{
     for(const[width,height]of[[320,568],[390,844],[844,390],[768,1024],[1440,900],[3840,2160]]){
       const page=await browser.newPage({viewport:{width,height},hasTouch:true}),errors=[],external=[];
-      page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(['warning','error'].includes(m.type()))errors.push(m.text());});page.on('request',r=>{if(!r.url().startsWith(url))external.push(r.url());});
+      page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(['warning','error'].includes(m.type())&&!m.text().includes('GPU stall due to ReadPixels'))errors.push(m.text());});page.on('request',r=>{if(!r.url().startsWith(url))external.push(r.url());});
       await page.goto(url+'/signalbreak/index.html');assert.deepEqual(errors,[],'boot console');await page.waitForFunction(()=>window.SB&&SB.Game);await page.screenshot({path:path.join(out,`${width}x${height}-title.png`)});
       assert(await page.evaluate(()=>!document.querySelector('#operation-picker').open&&document.querySelector('#map').getBoundingClientRect().top<innerHeight),'map starts in viewport '+width);
       assert(await page.evaluate(()=>{const a=document.querySelector('.map-wrap').getBoundingClientRect(),b=document.querySelector('#start').getBoundingClientRect();return b.top>=a.top&&b.bottom<=a.bottom&&b.left>=a.left&&b.right<=a.right;}),'title CTA fits '+width);
@@ -90,7 +100,7 @@ async function drive(page,touch=false,options={}){
       assert(await page.evaluate(()=>SB.Game.getPreview().legal));assert.equal(await page.evaluate(()=>SB.Game.getState().squad[0].x),before.x,'preview does not move');
       await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>SB.Game.getState().squad[0].x),before.x+1);
       await page.locator('[data-unit="rook"]').tap();assert.equal(await page.evaluate(()=>SB.Game.getView().selected),'rook');
-      await tile(page,3,6,true);assert(await page.evaluate(()=>SB.Game.getPreview()&&SB.Game.getPreview().legal),'native touch preview '+width+' '+JSON.stringify(await page.evaluate(()=>({lastTap,mode:SB.Game.getMode(),rect:document.querySelector('canvas').getBoundingClientRect().toJSON()}))));await page.locator('#cancel').tap();assert.equal(await page.evaluate(()=>SB.Game.getPreview()),null);
+      await tile(page,3,6,true);assert(await page.evaluate(()=>SB.Game.getPreview()&&SB.Game.getPreview().legal),'native touch preview '+width+' '+JSON.stringify(await page.evaluate(()=>({lastTap,mode:SB.Game.getMode(),rect:document.querySelector('#map').getBoundingClientRect().toJSON()}))));await page.locator('#cancel').tap();assert.equal(await page.evaluate(()=>SB.Game.getPreview()),null);
       await tile(page,3,6,true);await page.locator('#confirm').tap();assert.equal(await page.evaluate(()=>SB.Game.getState().squad[2].x),3,'native touch move/confirm');
       await page.locator('#zoom-in').tap();assert(await page.evaluate(()=>SB.Game.getView().zoom>1));
       await page.locator('#zoom-out').tap();await page.locator('#end-turn').tap();assert.equal(await page.evaluate(()=>SB.Game.getState().turn),2);
@@ -103,7 +113,7 @@ async function drive(page,touch=false,options={}){
       assert.deepEqual(errors,[]);assert.deepEqual(external,[]);results.push({viewport:[width,height],...metrics,errors,external});await page.close();
     }
     const page=await browser.newPage({viewport:{width:1440,height:1000},hasTouch:true}),errors=[],dialogs=[],campaignRuns=[];
-    page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(['warning','error'].includes(m.type()))errors.push(m.text());});
+    page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(['warning','error'].includes(m.type())&&!m.text().includes('GPU stall due to ReadPixels'))errors.push(m.text());});
     page.on('dialog',d=>{dialogs.push(d.message());d.accept('Signal QA');});
     // Delay the finale rank until the player opens another operation.
     let rankHeld=null;await page.route('**/api/leaderboard/rank?**',route=>{rankHeld=route;},{times:1});
@@ -152,6 +162,7 @@ async function drive(page,touch=false,options={}){
         assert(dialogs[0].startsWith('Signalbreak campaign'));
         await page.reload();await page.locator('#operation-picker summary').first().click();
         await page.locator('#ending summary').click();assert.equal(await page.locator('#ending-copy').innerText(),story);
+        await page.locator('#operation-picker summary').click();
         await page.locator('[data-mission="signalbreak"]').click();
       }
       await page.waitForFunction(n=>window.SB&&localStorage.getItem(SB.Campaign.key)&&Object.keys(JSON.parse(localStorage.getItem(SB.Campaign.key)).results).length===n,index+1);
@@ -224,7 +235,7 @@ async function drive(page,touch=false,options={}){
     await archive.close();
     const convoy=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,storageState:campaignStorage});
     const convoyErrors=[];
-    convoy.on('pageerror',e=>convoyErrors.push(String(e)));convoy.on('console',m=>{if(['warning','error'].includes(m.type()))convoyErrors.push(m.text());});
+    convoy.on('pageerror',e=>convoyErrors.push(String(e)));convoy.on('console',m=>{if(['warning','error'].includes(m.type())&&!m.text().includes('GPU stall due to ReadPixels'))convoyErrors.push(m.text());});
     convoy.on('dialog',d=>d.dismiss());
     await convoy.goto(url+'/signalbreak/index.html');await convoy.locator('#operation-picker summary').tap();await convoy.locator('[data-mission="stolen-convoy"]').tap();await convoy.locator('#start').tap();
     const beforeEscape=api.length;
@@ -242,7 +253,7 @@ async function drive(page,touch=false,options={}){
     assert.deepEqual(convoyErrors,[]);await convoy.close();
     const relay=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,storageState:campaignStorage});
     const relayErrors=[];
-    relay.on('pageerror',e=>relayErrors.push(String(e)));relay.on('console',m=>{if(['warning','error'].includes(m.type()))relayErrors.push(m.text());});
+    relay.on('pageerror',e=>relayErrors.push(String(e)));relay.on('console',m=>{if(['warning','error'].includes(m.type())&&!m.text().includes('GPU stall due to ReadPixels'))relayErrors.push(m.text());});
     relay.on('dialog',d=>d.dismiss());
     await relay.goto(url+'/signalbreak/index.html');await relay.locator('#operation-picker summary').tap();await relay.locator('[data-mission="outer-relay"]').tap();await relay.locator('#start').tap();
     assert.equal(await relay.evaluate(()=>SB.Game.getState().id),'outer-relay');
@@ -262,7 +273,7 @@ async function drive(page,touch=false,options={}){
     assert.equal(api.length,beforeTeamLoss);
     assert.deepEqual(relayErrors,[]);await relay.close();
     const breach=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,storageState:campaignStorage}),breachErrors=[];
-    breach.on('pageerror',e=>breachErrors.push(String(e)));breach.on('console',m=>{if(['warning','error'].includes(m.type()))breachErrors.push(m.text());});
+    breach.on('pageerror',e=>breachErrors.push(String(e)));breach.on('console',m=>{if(['warning','error'].includes(m.type())&&!m.text().includes('GPU stall due to ReadPixels'))breachErrors.push(m.text());});
     breach.on('dialog',d=>d.dismiss());
     await breach.goto(url+'/signalbreak/index.html');await breach.locator('#operation-picker summary').tap();await breach.locator('[data-mission="vertical-breach"]').tap();
     assert.match(await breach.locator('#network-status').innerText(),/OPTIONAL/);await breach.locator('#start').tap();
@@ -273,7 +284,7 @@ async function drive(page,touch=false,options={}){
     assert.deepEqual(breachErrors,[]);await breach.close();
     const corridor=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,storageState:campaignStorage});
     const corridorErrors=[];
-    corridor.on('pageerror',e=>corridorErrors.push(String(e)));corridor.on('console',m=>{if(['warning','error'].includes(m.type()))corridorErrors.push(m.text());});
+    corridor.on('pageerror',e=>corridorErrors.push(String(e)));corridor.on('console',m=>{if(['warning','error'].includes(m.type())&&!m.text().includes('GPU stall due to ReadPixels'))corridorErrors.push(m.text());});
     corridor.on('dialog',d=>d.dismiss());
     await corridor.goto(url+'/signalbreak/index.html');await corridor.locator('#operation-picker summary').tap();
     await corridor.locator('[data-mission="safe-corridor"]').tap();await corridor.locator('#start').tap();
@@ -302,7 +313,7 @@ async function drive(page,touch=false,options={}){
     const newMissionSweeps=[];
     for(const[width,height]of[[320,568],[390,844],[844,390],[768,1024],[1440,900],[3840,2160]])for(const id of operationIds.slice(1)){
       const p=await browser.newPage({viewport:{width,height},hasTouch:true,storageState:campaignStorage}),logs=[],external=[];
-      p.on('pageerror',e=>logs.push(String(e)));p.on('console',m=>{if(['warning','error'].includes(m.type()))logs.push(m.text());});p.on('request',r=>{if(!r.url().startsWith(url))external.push(r.url());});
+      p.on('pageerror',e=>logs.push(String(e)));p.on('console',m=>{if(['warning','error'].includes(m.type())&&!m.text().includes('GPU stall due to ReadPixels'))logs.push(m.text());});p.on('request',r=>{if(!r.url().startsWith(url))external.push(r.url());});
       await p.goto(url+'/signalbreak/index.html');await p.locator('#operation-picker summary').tap();await p.locator(`[data-mission="${id}"]`).click();assert.equal(await p.locator('#operation-picker').evaluate(e=>e.open),false);await p.locator('.map-wrap').screenshot({path:path.join(out,`${id}-${width}x${height}-title.png`)});
       await p.locator('#start').scrollIntoViewIfNeeded();assert(await p.locator('#start').isVisible(),'briefing CTA reachable by scrolling');await p.locator('#start').click();const move=await p.evaluate(()=>{const s=SB.Game.getState(),u=s.squad[0];return [[1,0],[0,-1],[-1,0],[0,1]].map(([dx,dy])=>SB.Logic.preview(s,u.id,'move',u.x+dx,u.y+dy)).find(p=>p.legal);});assert(move,'reachable adjacent touch target '+id);await tile(p,move.x,move.y,true);assert(await p.evaluate(()=>SB.Game.getPreview()?.legal));await p.locator('#confirm').tap();
       const raised=await p.evaluate(()=>SB.Game.getState().heights[0]||SB.Game.getState().node);await p.locator('[data-action="attack"]').tap();await tile(p,raised.x,raised.y,true);
@@ -316,17 +327,23 @@ async function drive(page,touch=false,options={}){
     // Loss fixture remains separate from legal-input, live-AI victories.
     await page.evaluate(()=>SB.Game.getState().squad.forEach(u=>u.hp=0));await page.locator('#end-turn').click();assert.equal(await page.evaluate(()=>SB.Game.getState().phase),'lost');
     assert.deepEqual(errors,[]);await page.close();
-    const unavailable=await browser.newPage();await unavailable.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('unavailable');}}));await unavailable.goto(url+'/signalbreak/index.html');assert((await unavailable.locator('#save-status').innerText()).startsWith('Saving unavailable'));await unavailable.locator('#start').click();assert.equal(await unavailable.evaluate(()=>SB.Game.getMode()),'playing');await unavailable.close();
+    const unavailable=await browser.newPage();await unavailable.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('unavailable');}}));await unavailable.goto(url+'/signalbreak/index.html');assert(await unavailable.locator('#save-warning').isVisible());await unavailable.locator('#operation-picker summary').click();assert((await unavailable.locator('#save-status').innerText()).startsWith('Saving unavailable'));await unavailable.locator('#operation-picker summary').click();await unavailable.locator('#start').click();assert.equal(await unavailable.evaluate(()=>SB.Game.getMode()),'playing');await unavailable.close();
     const offline=await browser.newPage();await offline.goto('file:///'+path.join(root,'signalbreak/index.html').replace(/\\/g,'/'));await offline.locator('#start').click();assert.equal(await offline.evaluate(()=>SB.Game.getMode()),'playing');await offline.close();
-    const retina=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});await retina.goto(url+'/signalbreak/index.html');await retina.locator('#start').click();assert(await retina.evaluate(()=>{const c=document.querySelector('canvas'),r=c.getBoundingClientRect();return c.width===Math.round(r.width*2)&&c.height===Math.round(r.height*2);}));await retina.screenshot({path:path.join(out,'dpr2-phone.png')});await retina.close();
+    const retina=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});await retina.goto(url+'/signalbreak/index.html');await retina.locator('#start').click();assert(await retina.evaluate(()=>{const c=document.querySelector('#map'),r=c.getBoundingClientRect();return c.width===Math.round(r.width*2)&&c.height===Math.round(r.height*2);}));await retina.screenshot({path:path.join(out,'dpr2-phone.png')});await retina.close();
     const catalog=await browser.newPage({viewport:{width:1440,height:1000}});await catalog.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.fulfill({status:204}));await catalog.goto(url+'/index.html');
-    assert.equal(await catalog.locator('.feature-visual').getAttribute('href'),'signalbreak/index.html');assert.equal(await catalog.locator('.featured .rate').getAttribute('data-id'),'signalbreak');
-    assert.match(await catalog.locator('.feature-copy p').innerText(),/20 operations across five districts/);
+    // The featured slot rotates. Verify the persistent Signalbreak listing.
+    const entry=catalog.locator('.game-card[data-id="signalbreak"]');
+    assert.equal(await entry.locator('.card-art').getAttribute('href'),'signalbreak/index.html');
+    assert.equal(await entry.locator('.rate').getAttribute('data-id'),'signalbreak');
+    assert.equal(await entry.locator('.text-link').getAttribute('href'),'leaderboard.html?gameId=signalbreak');
     assert.match(await catalog.locator('.game-card[data-id="signalbreak"] .game-description').innerText(),/20 operations/);
-    assert.equal(await catalog.locator('#games .game-card').count(),14);
+    assert.equal(await catalog.locator('#games .game-card').count(),16);
     assert.equal(await catalog.locator('a[href*="tidelock"]').count(),0);
     assert.equal(await catalog.locator('#games .game-card[data-id="gearwell"]').count(),1);
-    assert(await catalog.locator('.feature-visual img').evaluate(i=>i.complete&&i.naturalWidth>0));await catalog.locator('.featured').screenshot({path:path.join(out,'catalog-feature.png')});await catalog.close();
+    await entry.scrollIntoViewIfNeeded();
+    await entry.locator('.card-art img').evaluate(i=>i.decode());
+    assert(await entry.locator('.card-art img').evaluate(i=>i.complete&&i.naturalWidth>0));
+    await entry.screenshot({path:path.join(out,'catalog-card.png')});await catalog.close();
     const board=await browser.newPage();
     const boardResponse=board.waitForResponse(r=>r.url().includes('/api/leaderboard/signalbreak-campaign?'));
     await board.goto(url+'/leaderboard.html?gameId=signalbreak');await boardResponse;

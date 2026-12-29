@@ -1,22 +1,159 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Command four signal engineers. Rewire an occupied city's power network in a turn-based squad tactics campaign."><link rel="icon" href="data:,"><title>Signalbreak — Bot Built Arcade</title><link rel="stylesheet" href="assets/css/game.css"><script defer src="assets/js/missions.js"></script><script defer src="assets/js/logic.js"></script><script defer src="assets/js/campaign.js"></script><script defer src="assets/js/render.js"></script><script defer src="assets/js/audio.js"></script><script defer src="assets/js/game.js"></script></head>
-<body><main class="shell">
-<header><a href="../index.html">← Back to Arcade</a><span class="wordmark">SIGNAL<span>BREAK</span></span><button id="sound" type="button" aria-pressed="false">Sound on</button></header>
-<div class="operation"><div><span class="eyebrow" id="mission-label">SWITCHYARD / OPERATION 01</span><h1 id="mission-title">Live Wire</h1></div><div class="telemetry"><span>TURN <b id="turn">01</b></span><span>OP SCORE <b id="score">0</b></span></div></div>
-<section class="campaign" aria-label="Campaign progress"><details id="operation-picker"><summary>Operation selection</summary><div id="operations" class="operation-menu"></div></details><details id="ending" hidden><summary>Read the last broadcast</summary><p id="ending-copy"></p></details><p id="save-status" role="status"></p></section>
-<details class="preparation"><summary id="prep-summary">SQUAD PREPARATION</summary><p>Choose equipment before deployment. First clears train surviving engineers and rescue awards medical supplies. Injuries reduce maximum HP; treat them here or recover through healthy first clears. Replays improve scores without farming training or supplies.</p><div id="loadouts"></div></details>
-<div class="workspace"><section class="map-wrap" aria-label="Tactical map">
-<div id="field-mastery" hidden><strong id="field-medal"></strong><span id="field-progress"></span></div>
-<div class="board-surface"><canvas id="map" tabindex="0" aria-label="Isometric tactical map. Select an engineer with 1 to 4, click a tile or use arrow keys to preview a move, then Enter or Confirm order."></canvas>
-<div class="map-tools"><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="center" type="button">Center</button></div></div>
-<div class="legend"><span>● ENGINEERS</span><span>● HOSTILES</span><span>◇ CIRCUIT</span></div>
-<div class="overlay" id="panel"><div class="briefing"><span class="eyebrow" id="kicker">FIRST PLAYABLE / FULL CAMPAIGN IN DEVELOPMENT</span><h2 id="title">Take back<br>the network.</h2><p id="copy">Four engineers. One occupied city. Take the substation to open its door and turn its turret against the patrols.</p><p id="tip">Opening operation: hack the amber node, rescue the worker, then extract every surviving engineer. Select a unit, preview an order, confirm.</p><div id="district-report" hidden></div><button class="primary" id="start" type="button">DEPLOY SQUAD ↗</button><button id="next-operation" type="button" hidden>NEXT OPERATION</button><span class="keys">1–4 SELECT · ARROWS PREVIEW MOVE · ENTER CONFIRM · E END TURN</span></div></div>
-</section>
-<aside class="command"><div class="command-head"><span class="eyebrow">FIELD TEAM</span><span id="phase">YOUR TURN</span></div><div class="squad" id="squad" aria-label="Select engineer"></div>
-<div class="objectives"><span class="eyebrow">OPERATION OBJECTIVES</span><div id="objective-list"></div></div>
-<div class="network"><span>SHARED CIRCUITS</span><strong id="network-status">HOSTILE / DOOR LOCKED</strong><small id="network-links">Linked: security door · turret · lights</small></div>
-<p class="scope" id="mastery-goal"></p><p class="scope" id="scope-status">Full campaign in development.</p></aside></div>
-<section class="orders" aria-label="Engineer orders"><div class="actions" id="actions"><button type="button" data-action="move" aria-pressed="true">Move <small>M</small></button><button type="button" data-action="attack" aria-pressed="false">Fire <small>F</small></button><button type="button" data-action="hack" aria-pressed="false">Hack <small>H</small></button><button type="button" data-action="rescue" aria-pressed="false">Rescue <small>R</small></button><button type="button" data-action="heal" aria-pressed="false">Aid <small>A</small></button><button type="button" data-action="watch" aria-pressed="false">Watch <small>O</small></button><button type="button" data-action="extract" aria-pressed="false">Extract <small>X</small></button></div>
-<div class="confirmation"><p id="preview" role="status">Select an engineer. Cyan tiles cost 1 AP; amber tiles cost 2.</p><button id="cancel" type="button">Cancel</button><button class="primary" id="confirm" type="button" disabled>CONFIRM ORDER</button><button class="end-turn" id="end-turn" type="button">END TURN <span>↗</span></button></div></section>
-<footer><p id="radio" role="status">MARA / Take the substation to switch the door and turret.</p><button id="pause" type="button">Briefing / pause</button><a href="../leaderboard.html?gameId=signalbreak">View Leaderboard ↗</a></footer>
-</main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Command four signal engineers. Rewire an occupied city's power network in a turn-based squad tactics campaign.">
+  <link rel="icon" href="data:,">
+  <title>Signalbreak — Bot Built Arcade</title>
+  <link rel="stylesheet" href="assets/css/game.css">
+  <script type="importmap">
+    {"imports":{"three":"../zephyr-circuit/assets/js/vendor/three.module.min.js"}}
+  </script>
+  <script defer src="assets/js/missions.js"></script>
+  <script defer src="assets/js/logic.js"></script>
+  <script defer src="assets/js/campaign.js"></script>
+  <script defer src="assets/js/render.js"></script>
+  <script defer src="assets/js/audio.js"></script>
+  <script defer src="assets/js/game.js"></script>
+  <script>
+    if (location.protocol !== 'file:') {
+      const module=document.createElement('script');
+      module.type='module';
+      module.src='assets/js/city.js';
+      module.async=false;
+      document.head.append(module);
+    }
+  </script>
+</head>
+<body data-mode="title" data-district="yard">
+<main class="shell">
+  <header>
+    <a href="../index.html">← <span>Back to </span>Arcade</a>
+    <span class="wordmark">SIGNAL<i aria-hidden="true"></i><span>BREAK</span></span>
+    <button id="sound" type="button" aria-pressed="false">Sound on</button>
+  </header>
+  <div class="operation">
+    <div class="mission"><span class="eyebrow" id="mission-label"></span><h1 id="mission-title">Live Wire</h1></div>
+    <div class="telemetry"><span>Turn <b id="turn">01</b></span><span>Score <b id="score">0</b></span></div>
+    <div class="map-tools">
+      <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+      <button id="center" type="button">Center</button>
+    </div>
+  </div>
+  <div class="dispatch">
+    <section class="campaign" aria-label="Campaign progress">
+      <details id="operation-picker">
+        <summary>Operations <span id="progress"></span></summary>
+        <div class="selection">
+          <div id="operations" class="operation-menu"></div>
+          <p id="save-status" role="status"></p>
+        </div>
+      </details>
+      <details id="ending" hidden><summary>Last broadcast</summary><p id="ending-copy"></p></details>
+    </section>
+    <details class="preparation">
+      <summary id="prep-summary">Squad preparation</summary>
+      <div class="roster">
+        <p>Choose each engineer’s equipment before deployment. First clears train survivors. Rescues earn medical supplies. Treat injuries here to restore maximum HP, or recover through a healthy first clear. Select a portrait to inspect a specialist.</p>
+        <div id="loadouts"></div>
+      </div>
+    </details>
+    <p class="scope" id="scope-status"></p>
+  </div>
+  <div class="workspace">
+    <section class="map-wrap" aria-label="Tactical map">
+      <div id="field-mastery" hidden><strong id="field-medal"></strong><span id="field-progress"></span></div>
+      <div class="board-surface">
+        <canvas id="map" tabindex="0" aria-label="Isometric tactical map. Select an engineer with 1 to 4, click a tile or use arrow keys to preview a move, then Enter or Confirm order."></canvas>
+        <canvas id="city" aria-hidden="true" hidden></canvas>
+        <canvas id="motion" aria-hidden="true" hidden></canvas>
+      </div>
+      <div class="legend"><span>1 AP</span><span>2 AP</span><button id="patrol-key" class="patrol-key" type="button">Patrol ⓘ</button><small>Drag to pan · Scroll or pinch to zoom</small></div>
+      <div class="overlay" id="panel">
+        <div class="briefing">
+          <span class="eyebrow" id="kicker">Operation briefing</span>
+          <h2 id="title">Live Wire</h2>
+          <p id="save-warning" role="status" hidden>Saving unavailable. Progress lasts only in this tab.</p>
+          <p id="copy"></p>
+          <p id="tip"></p>
+          <div id="district-report" hidden></div>
+          <div class="entry">
+            <button class="primary" id="start" type="button">Deploy squad ↗</button>
+            <button id="next-operation" type="button" hidden>Next operation</button>
+          </div>
+          <span class="keys">1–4 Select · Arrows Preview · Enter Confirm · E End Turn</span>
+        </div>
+      </div>
+    </section>
+    <aside class="command">
+      <div class="command-head"><span class="eyebrow">Field team</span><span id="phase"></span></div>
+      <div class="squad" id="squad" aria-label="Select engineer"></div>
+      <div class="report" id="report">
+        <div class="objectives"><span class="eyebrow">Operation objectives</span><div id="objective-list"></div></div>
+        <div class="network"><span class="eyebrow">Shared circuits</span><strong id="network-status"></strong><small id="network-links"></small></div>
+        <p class="scope" id="mastery-goal"></p>
+      </div>
+    </aside>
+  </div>
+  <section class="orders" aria-label="Engineer orders">
+    <div class="actions" id="actions">
+      <button type="button" data-action="move" aria-pressed="true">Move <small>M</small></button>
+      <button type="button" data-action="attack" aria-pressed="false">Fire <small>F</small></button>
+      <button type="button" data-action="hack" aria-pressed="false">Hack <small>H</small></button>
+      <button type="button" data-action="rescue" aria-pressed="false">Rescue <small>R</small></button>
+      <button type="button" data-action="heal" aria-pressed="false">Aid <small>A</small></button>
+      <button type="button" data-action="watch" aria-pressed="false">Watch <small>O</small></button>
+      <button type="button" data-action="extract" aria-pressed="false">Extract <small>X</small></button>
+    </div>
+    <div class="confirmation">
+      <p id="preview" role="status"></p>
+      <button id="cancel" type="button">Cancel</button>
+      <button class="primary" id="confirm" type="button" disabled>Confirm order</button>
+      <button class="end-turn" id="end-turn" type="button">End turn <span>↗</span></button>
+    </div>
+  </section>
+  <footer>
+    <button id="pause" type="button">Briefing / pause</button>
+    <button id="intel" type="button" aria-controls="report" aria-expanded="false">Objectives</button>
+    <p id="radio" role="status"></p>
+    <button id="manual" type="button">How to play</button>
+    <a href="../leaderboard.html?gameId=signalbreak">Leaderboard ↗</a>
+  </footer>
+</main>
+<dialog id="guide" aria-labelledby="guide-name">
+  <form method="dialog"><button aria-label="Close" value="close">×</button></form>
+  <div class="showcase">
+    <canvas id="inspection" width="420" height="540" tabindex="0" aria-label="Drag to rotate or use the left and right arrows"></canvas>
+    <img id="portrait" alt="">
+    <small>Drag to rotate</small>
+  </div>
+  <div class="file">
+    <span class="eyebrow" id="guide-role"></span>
+    <h2 id="guide-name"></h2>
+    <p id="guide-skill"></p>
+    <div class="poses">
+      <button type="button" data-pose="idle">Stand</button>
+      <button type="button" data-pose="move">Stride</button>
+      <button type="button" data-pose="work">Work</button>
+      <button type="button" data-pose="attack">Fire</button>
+      <button type="button" data-pose="watch">Cover</button>
+      <button type="button" data-pose="hit">Hit</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="instructions" aria-labelledby="how">
+  <form method="dialog"><button aria-label="Close" value="close">×</button></form>
+  <span class="eyebrow">Field manual</span><h2 id="how">Squad orders</h2>
+  <ol>
+    <li>Choose an engineer by portrait or number (1–4). Each gets <b>2 action points</b> per turn. Cyan moves cost 1 point. Amber moves cost 2.</li>
+    <li>Tap a tile or use the arrows to preview a route. Choose <b>Confirm order</b> or press Enter to commit. Cancel or Escape clears a preview.</li>
+    <li>Use <b>Hack</b> near a console. Nia can reach farther. Check the circuits to see which doors and turrets will switch sides.</li>
+    <li>Choose <b>Fire</b> to aim at a patrol. Repeat Fire to cycle targets. Low cover reduces damage. <b>Watch</b> reserves a reaction shot. Sol can use <b>Aid</b> twice per operation.</li>
+    <li><b>End turn</b> (E) gives the patrols their move and restores the squad’s points. Drag the map to pan, use + and − to zoom, or choose Center to see the whole operation.</li>
+    <li>Reach the rescue target and choose <b>Rescue</b>. Meet every objective, then use <b>Extract</b> for each survivor on an active exit tile.</li>
+  </ol>
+  <p>Press P to pause or resume. Progress saves between operations on this browser.</p>
+</dialog>
+</body></html>

@@ -109,6 +109,8 @@
   function draw(canvas, s, view, time) {
     var c=canvas.getContext('2d'), d=global.devicePixelRatio||1, w=canvas.width,h=canvas.height;
     var P=projection(w,h,s,{zoom:view.zoom,selected:view.selected,panX:(view.panX||0)*Math.min(d,2),panY:(view.panY||0)*Math.min(d,2)}),a=P.a,b=P.b,L=SB.Logic;
+    var city=SB.City&&canvas.id==='map'?SB.City.begin(canvas,s,view,P):null;
+    if(city)c=city.chartCtx;
     var archive=L.archiveStatus(s),keyPair=L.keyPairStatus(s),archiveDistrict=s.district==='Glass Archive';
     var finale=s.id==='signalbreak',broadcast=s.broadcast&&L.broadcastStatus(s);
     var convoy=s.convoy&&L.convoyStatus(s);
@@ -119,7 +121,7 @@
     var railCells=convoy?new Set(s.convoy.route.map(function(cell){return cell.x+','+cell.y;})):null;
     var transmitter=broadcast&&s.circuits.find(function(n){return n.id===s.broadcast.circuitId;});
     var signalInk=broadcast&&broadcast.active?'#e0ceff':'#b1a4ce';
-    c.clearRect(0,0,w,h);var bg=c.createRadialGradient(w*.5,h*.4,0,w*.5,h*.5,w*.7);bg.addColorStop(0,archiveDistrict?'#29273e':'#15333d');bg.addColorStop(1,archiveDistrict?'#0b101e':'#07131d');c.fillStyle=bg;c.fillRect(0,0,w,h);
+    c.clearRect(0,0,w,h);if(!city){var bg=c.createRadialGradient(w*.5,h*.4,0,w*.5,h*.5,w*.7);bg.addColorStop(0,archiveDistrict?'#29273e':'#15333d');bg.addColorStop(1,archiveDistrict?'#0b101e':'#07131d');c.fillStyle=bg;c.fillRect(0,0,w,h);}
     function diamond(x,y,z,fill,stroke) {var p=P.point(x,y,z);c.beginPath();c.moveTo(p.x,p.y-b);c.lineTo(p.x+a,p.y);c.lineTo(p.x,p.y+b);c.lineTo(p.x-a,p.y);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=Math.max(0.5,a*.025);c.stroke();}return p;}
     function block(x,y,z,top,left,right,base) {
       base=base===undefined?L.height(s,x,y):base;
@@ -638,7 +640,8 @@
       if(breach&&t==='s')floor='#0b1420';
       if(breach&&platformHere(x,y))floor=liftPower?'#6f613e':'#484438';
       if(t==='e')floor=boarding?(boardingHere(x,y)?'#797044':'#293c49'):'#255c5b';
-      p=z?block(x,y,z,floor,palette?palette.side:'#172c36',palette?palette.face:'#203640',0):diamond(x,y,0,floor,'#162c37');
+      if(city){city.tile(x,y,z,t,floor,shaftHere(x,y),platformHere(x,y));p=P.point(x,y,z);}
+      else p=z?block(x,y,z,floor,palette?palette.side:'#172c36',palette?palette.face:'#203640',0):diamond(x,y,0,floor,'#162c37');
       if(marketRoof&&z&&t==='.'&&y%3===0){
         chartLine(P.point(x-.5,y-.42,z),P.point(x+.5,y-.42,z),'#a8b6a64f',Math.max(.65,a*.058));
       }
@@ -678,7 +681,7 @@
         // Water stays flat and transparent to sight. Rims mark movement bounds,
         // while two small travelling glints distinguish it from solid cover.
         c.strokeStyle='#79c7d180';c.lineWidth=Math.max(.7,a*.035);
-        var drift=Math.sin((time||0)*.0016+x*.8+y*.6)*a*.12;
+        var drift=Math.sin((time||0)*1.6+x*.8+y*.6)*a*.12;
         for(var ripple=0;ripple<2;ripple++){
           var ry=p.y+(ripple?b*.35:-b*.25),rx=p.x+drift+(ripple?a*.18:-a*.15);
           c.beginPath();c.moveTo(rx-a*.3,ry);c.quadraticCurveTo(rx,ry-b*.1,rx+a*.3,ry);c.stroke();
@@ -721,7 +724,20 @@
         // Rooftop conduit follows actual floor surfaces; never a route obstacle.
         c.strokeStyle=x%2?'#a9a07b66':'#79a6af55';c.lineWidth=Math.max(.8,a*.045);c.beginPath();c.moveTo(p.x-a*.8,p.y);c.lineTo(p.x+a*.8,p.y);c.stroke();
       }
-      if(reachable[x+','+y])diamond(x,y,z,reachable[x+','+y]===1?'#397b8550':'#bda26030','#4a96994a');
+      var cost=reachable[x+','+y];
+      if(cost){
+        var ink=cost===1?'#63e5ed':'#f2bb6c';
+        diamond(x,y,z,cost===1?'#32c4ce38':'#f2b44729',ink+'74');
+        c.fillStyle=ink+'e6';
+        for(var pip=0;pip<cost;pip++){
+          var shift=(pip-(cost-1)/2)*a*.18;
+          c.beginPath();c.arc(p.x+shift,p.y+b*.59,Math.max(.92,a*.049),0,Math.PI*2);c.fill();
+        }
+        c.lineWidth=Math.max(1,a*.043);c.strokeStyle=ink;
+        [[1,0],[0,1],[-1,0],[0,-1]].forEach(function(edge){
+          if(reachable[(x+edge[0])+','+(y+edge[1])]!==cost)waterEdge(x,y,z,edge[0],edge[1]);
+        });
+      }
       if(t==='e'){c.strokeStyle=boarding?(boardingHere(x,y)?'#ffe09b':'#72828b'):'#80d2bb';c.lineWidth=a*.07;c.beginPath();c.moveTo(p.x-a*.4,p.y);c.lineTo(p.x,p.y+b*.45);c.lineTo(p.x+a*.4,p.y-b*.1);c.stroke();}
       if(!archiveDistrict&&!breach&&t!== '#' && t!=='w' && y===6){c.strokeStyle=x<8?'#c2975655':'#6caab955';c.lineWidth=a*.04;c.beginPath();c.moveTo(p.x-a*.7,p.y+b*.3);c.lineTo(p.x+a*.7,p.y-b*.3);c.stroke();}
       if(!archiveDistrict&&!breach&&t!== '#' && t!=='w' && (x*17+y*9)%7===0){c.strokeStyle='#7b969b30';c.lineWidth=a*.025;c.beginPath();c.moveTo(p.x-a*.6,p.y);c.lineTo(p.x-a*.1,p.y+b*.3);c.lineTo(p.x+a*.1,p.y+b*.17);c.stroke();}
@@ -825,6 +841,7 @@
     for(var depth=0;depth<s.width+s.height;depth++)for(var y=0;y<s.height;y++) {
       var x=depth-y;if(x<0||x>=s.width)continue;
       var t=L.tile(s,x,y),z=L.height(s,x,y),p=P.point(x,y,z),palette=breachFloors&&breachFloors[z];
+      if(!city){
       if(t==='#'&&evacuation)corridorWall(x,y);
       else if(t==='#'&&finale&&Math.abs(x-s.rescue.x)<=2&&Math.abs(y-s.rescue.y)<=2){
         // Copper shielding and ceramic insulators identify the switchkeeper's booth.
@@ -851,10 +868,11 @@
         if(medical){c.strokeStyle='#e2efe4';c.lineWidth=Math.max(1,a*.08);c.beginPath();c.moveTo(top.x-a*.42,top.y);c.lineTo(top.x+a*.42,top.y);c.moveTo(top.x,top.y-b*.45);c.lineTo(top.x,top.y+b*.45);c.stroke();}
         else{c.fillStyle='#c7b27e';c.fillRect(p.x-a*.4,p.y-a*.3,a*.3,a*.05);}
       }
+      }
       if(s.defense&&t==='#'&&(x===7||x===16)&&y===4){
         var sign=P.point(x,y,z+.75);c.fillStyle='#b9dacc';c.fillRect(sign.x-a*.28,sign.y-a*.55,a*.56,a*.62);c.fillStyle='#2d6c61';c.fillRect(sign.x-a*.07,sign.y-a*.48,a*.14,a*.46);c.fillRect(sign.x-a*.22,sign.y-a*.33,a*.44,a*.14);
       }
-      if(t==='d') {
+      if(t==='d'&&!city) {
         if(!L.doorOpen(s,x,y)){block(x,y,1.3,'#ba9a66','#63553f','#847047');c.strokeStyle='#ffe0a0';c.lineWidth=a*.07;c.beginPath();c.moveTo(p.x-a*.45,p.y-a*.25);c.lineTo(p.x+a*.25,p.y-a*.65);c.stroke();}
         else {diamond(x,y,z,'#3e766d','#80d9bd');}
       }
@@ -862,8 +880,9 @@
         var circuit=L.circuitAt(s,x,y),consoleIndex=lift?lift.stops.findIndex(function(stop){return stop.console.x===x&&stop.console.y===y;}):-1;
         var consoleHere=consoleIndex!==-1,consoleLocked=breach&&consoleIndex===2&&!liftInfo.topUnlocked;
         var on=consoleHere?liftPower&&!consoleLocked:circuit?circuit.controlled:s.network;
-        var q=block(x,y,.5,consoleLocked?'#a65e59':on?'#8bdfc4':'#e9c485','#4c5a59','#647775');
-        c.fillStyle=consoleLocked?'#ffb09d':on?'#91ffe2':'#ffe1a1';c.beginPath();c.arc(q.x,q.y-a*.2,a*.17,0,Math.PI*2);c.fill();
+        if(city)city.consoleAt(x,y,z,on,consoleLocked);
+        var q=city?P.point(x,y,z+1.26):block(x,y,.5,consoleLocked?'#a65e59':on?'#8bdfc4':'#e9c485','#4c5a59','#647775');
+        c.fillStyle=consoleLocked?'#ffb09d':on?'#91ffe2':'#ffe1a1';if(!city){c.beginPath();c.arc(q.x,q.y-a*.2,a*.17,0,Math.PI*2);c.fill();}
         if(consoleHere&&!breach){
           if(bridge){
             // Winch drum belongs to the actual fixed console. A low silhouette
@@ -906,11 +925,11 @@
         c.strokeStyle=on?'#b3eee1':'#f4d49b';c.lineWidth=Math.max(1,a*.1);c.beginPath();c.ellipse(p.x+a*.22,tipY+a*.6,a*.45,a*.23,-.55,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(p.x+a*.22,tipY+a*.6);c.lineTo(p.x+a*.6,tipY+a*.23);c.stroke();
         c.fillStyle=on?'#8fe6ca':'#ffbf84';c.beginPath();c.arc(p.x,tipY,a*.085,0,Math.PI*2);c.fill();
       }
-      if(x===s.turret.x&&y===s.turret.y){
+      if(!city&&x===s.turret.x&&y===s.turret.y){
         block(x,y,.5,'#8c9c9b','#3c535c','#4d6d71');c.strokeStyle=L.turretAllied(s)?'#84f4ce':'#ef8c78';c.lineWidth=a*.18;c.lineCap='round';c.beginPath();c.moveTo(p.x,p.y-a*.6);c.lineTo(p.x+a*.55,p.y-a*.85);c.stroke();
         c.fillStyle=L.turretAllied(s)?'#72e1c2':'#e88b73';c.beginPath();c.arc(p.x,p.y-a*.55,a*.25,0,Math.PI*2);c.fill();
       }
-      if(t==='r'&&!s.rescued){c.strokeStyle='#f8cf86';c.lineWidth=a*.06;c.beginPath();c.arc(p.x,p.y-a*.35,a*.3,0,Math.PI*2);c.stroke();c.fillStyle='#f8cf86';c.fillRect(p.x-a*.13,p.y-a*.4,a*.26,a*.6);}
+      if(!city&&t==='r'&&!s.rescued){c.strokeStyle='#f8cf86';c.lineWidth=a*.06;c.beginPath();c.arc(p.x,p.y-a*.35,a*.3,0,Math.PI*2);c.stroke();c.fillStyle='#f8cf86';c.fillRect(p.x-a*.13,p.y-a*.4,a*.26,a*.6);}
       if(s.lighting)(s.lighting.zones||[]).forEach(function(zone){
         if(zone.x!==x||zone.y!==y)return;
         var on=(s.circuits||[]).some(function(feed){return feed.id===zone.circuitId&&feed.controlled;});
@@ -933,11 +952,12 @@
       var actor=L.occupant(s,x,y);
       if(actor){
         var friendly=s.squad.indexOf(actor)!==-1,selected=view.selected===actor.id;
-        if(selected){var ring=t==='c'?1:.72;c.strokeStyle='#c1fff0';c.lineWidth=a*.09;c.beginPath();c.ellipse(p.x,p.y,a*ring,b*ring,0,0,Math.PI*2);c.stroke();}
+        if(selected&&!city){var ring=t==='c'?1:.72;c.strokeStyle='#c1fff0';c.lineWidth=a*.09;c.beginPath();c.ellipse(p.x,p.y,a*ring,b*ring,0,0,Math.PI*2);c.stroke();}
         if(broadcast&&!friendly&&broadcast.patrols.some(function(patrol){return patrol.id===actor.id;})){
           c.strokeStyle=signalInk;c.lineWidth=Math.max(1,a*.08);
           c.beginPath();c.ellipse(p.x,p.y,a*.7,b*.68,0,0,Math.PI*2);c.stroke();
         }
+        if(city){city.person(actor,friendly,t==='c',s.lighting&&!L.lit(s,x,y));continue;}
         c.fillStyle='#06111ac4';c.beginPath();c.ellipse(p.x+a*.05,p.y+a*.05,a*.51,b*.4,0,0,Math.PI*2);c.fill();
         drawOperator(c,actor,friendly,p,a,t==='c',s.lighting&&!L.lit(s,x,y));
         if(t==='c'&&s.district==='Switchyard')switchyardCover(c,p,a);
@@ -947,6 +967,7 @@
         if(friendly){c.fillStyle=actor.watch?'#f2d99a':'#b5e6df';for(var i=0;i<actor.ap;i++){c.beginPath();c.arc(p.x-a*.13+i*a*.26,barY-a*.19,a*.07,0,Math.PI*2);c.fill();}}
       }
     }
+    if(city){city.present();c=canvas.getContext('2d');c.clearRect(0,0,w,h);}
     if(marketRoof||cargoLift)drawMarketSigns();
     // Keep each mastery target's chevrons visible above its current tile,
     // including when one rear patrol moves behind ordinary yard personnel.
@@ -1128,7 +1149,7 @@
       c.fillStyle='#dce9d9';c.fillText(label,w-labelWidth-14*scale,26*scale);
     }
     // HUD belongs to DOM. This map legend remains readable independently of zoom.
-    c.fillStyle='#93b3bf';c.font=Math.max(10,w/100)+'px system-ui';c.fillText(s.district.toUpperCase()+' / '+String(s.sequence||1).padStart(2,'0'),16*Math.min(d,2),h-18*Math.min(d,2));
+    if(!city){c.fillStyle='#93b3bf';c.font=Math.max(10,w/100)+'px system-ui';c.fillText(s.district.toUpperCase()+' / '+String(s.sequence||1).padStart(2,'0'),16*Math.min(d,2),h-18*Math.min(d,2));}
     return P;
   }
   SB.Render={draw:draw,projection:projection};

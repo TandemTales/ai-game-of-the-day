@@ -274,7 +274,10 @@ class Model:
                 attr.data.foreach_set('color',list(mat.diffuse_color)*len(data.vertices))
             if data.color_attributes.get('Dye'):
                 data.color_attributes.remove(data.color_attributes['Dye'])
-                data.color_attributes.active_color = attr
+            # Removing a layer can invalidate RNA references, especially on
+            # the active object of a join. Pick the baked layer by name.
+            attr = data.color_attributes['Color']
+            data.color_attributes.active_color = attr
             if not mat.get('transparent'):
                 finish = (finishes or {}).get(mat.name, neutral)
                 data.materials[0] = light if mat['emit'] else finish
@@ -290,6 +293,9 @@ class Model:
         bpy.context.view_layer.objects.active = self.parts[0]
         bpy.ops.object.join()
         bpy.context.object.name = 'Hull'
+        layers = bpy.context.object.data.color_attributes
+        layers.active_color = layers['Color']
+        layers.render_color_index = layers.active_color_index
         self.armature.select_set(True)
         target = ROOT / folder / (self.name+'.glb')
         target.parent.mkdir(parents=True, exist_ok=True)

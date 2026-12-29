@@ -21,6 +21,22 @@ const {quantize, weld, dedup, prune, simplify} = require('@gltf-transform/functi
     await doc.transform(quantize({quantizePosition:14}), prune());
     if (!doc.getRoot().listAnimations().length || !doc.getRoot().listSkins().length)
       throw Error('Missing rig or animation in '+file);
+    // An invalid active colour layer can produce an apparently valid skin
+    // with white albedo on every vertex. Catch this before publishing.
+    if (doc.getRoot().listMaterials().some(m=>m.getName()==='Luminous glass')) {
+      const tints=new Set(),value=[];
+      for (const mesh of doc.getRoot().listMeshes()) {
+        for (const prim of mesh.listPrimitives()) {
+          const colors=prim.getAttribute('COLOR_0');
+          if (!colors) continue;
+          for (let i=0;i<colors.getCount() && tints.size<2;i++) {
+            colors.getElement(i,value);
+            tints.add(value.slice(0,3).join(','));
+          }
+        }
+      }
+      if(tints.size<2) throw Error('Missing colour variation in '+file);
+    }
     await io.write(file, doc);
     console.log(file, size, 'to', statSync(file).size);
   }

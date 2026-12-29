@@ -467,6 +467,7 @@
       // Mid-distance props and atmosphere move at different depths.
       const snow=i>=16&&i!==18, pollen=i>=8&&i<=11;
       const clock=reduced.matches?0:time;
+      R.weather?.(c,i,clock,view,w,pan,width,height,reduced.matches);
       if(!i && view<254){
         c.save();c.translate(-29-view*1.12,-37);
         c.rotate(Math.sin(clock*.92)*.012);
@@ -1888,6 +1889,7 @@
         for(let j=0;j<4;j++)sprite('hatch',x-half+j*panel.w*.25,y-4,panel.w*.25+2,66);
       }
       const sign=x+half*.55;
+      if(behindCue(sign,y-90))return;
       if(!sprite('post',sign,y-101,20,100,.5))box(sign-3,y-106,6,104,'#604149',2,'#302b36',2);
       if(!sprite('nameplate',sign,y-90,141,49,.5,.5))
         box(sign-60,y-108,120,39,'#663136',4,'#f5bb65',3);
@@ -2015,7 +2017,14 @@
       if(!sprite(danger?'dangerSign':'trailSign',x,y,w,h,.5,.62))
         box(x-w/2,y-h*.34,w,h*.68,danger?'#965054':'#235e66',5,'#e7ebd3',2);
     }
+    // A cue beside the rider takes precedence over the same instruction
+    // printed on a static post. Both sit in world coordinates.
+    let cue;
+    function behindCue(x,y){
+      return cue && Math.abs(cue.x-x)<84+cue.k*55 && Math.abs(cue.y-y)<30+cue.k*22;
+    }
     function turnBeacon(x,y,dir,label){
+      if(behindCue(x,y-92))return;
       if(!sprite('post',x,y-95,16,95,.5))box(x-3,y-94,6,94,'#415b6d',3,'#334757',2);
       trailSign(x,y-92,154,58);
       text(label,x-dir*15,y-92,20,'#f6ffdf','');
@@ -2093,38 +2102,73 @@
       if(!on)medallion(center,y-37,i);
       else text('✓',center,y-23,23,'#cefff1','#32645f');
     }
+    // The sightline of the last jump is the canopy, above the chimney.
+    // Tie its brackets to the cab roof instead of drawing through the engine.
+    function landingCanopy(x,y,w){
+      const rim=c.createLinearGradient(x,y,x,y+16);
+      rim.addColorStop(0,'#fffacf');rim.addColorStop(.24,'#ffe299');
+      rim.addColorStop(.43,'#be7a33');rim.addColorStop(.62,'#4b2540');rim.addColorStop(1,'#142139');
+      for(const d of [32,147]){
+        const a=x+d;
+        path([a-21,y+13,a+21,y+13,a+11,y+20,a+6,y+35,a+10,y+39,a-10,y+39,
+          a-6,y+35,a-11,y+20],'#6c392b','#432026',2);
+        path([a-16,y+15,a-3,y+23,a-2,y+36],'','#ffd388',2.8);
+        box(a-8,y+31,16,5,'#e1a350',2,'#5e322a',1);
+      }
+      box(x-1,y+1,w+2,15,rim,4,'#2e222e',2.4);
+      for(let a=x+14;a<x+w-8;a+=29){
+        oval(a,y+10,2.4,2.4,'#ffe298','#3b2122',1);
+      }
+      box(x+1,y-1,w-2,6,'#e3f9ff',3,'#7589a5',1);
+      box(x+8,y,w-16,2,'#fffbef',1);
+      for(let a=x+9;a<x+w-11;a+=77){
+        const h=3+4*Math.sin(a*3.21);
+        path([a,y+3,a+13,y+4,a+9,y+9+h,a+6,y+13+h,a+3,y+4],'#e2fafc');
+      }
+    }
     function summitStation(t,s,p,x,time){
       // Behind the goal roof, snow and warm terminal windows show the journey's end.
-      const {y,w}=p, mid=x+w*.5, deck=y+171;
+      const painted=R.gallery.ready('railcars')&&R.gallery.ready('depot');
+      const {y,w}=p, mid=x+w*.5, deck=y+(painted?218:171);
       const left=x-82,right=x+w+142;
-      if(R.gallery.ready('railcars')&&R.gallery.ready('depot')){
+      if(painted){
         const speed=s.engineSpeed,turn=s.engineTravel*8;
-        sprite('chalet',mid+28,deck,463,445,.5,1);
+        c.save();c.globalAlpha=.86;
+        sprite('chalet',mid+28,deck,486,493,.5,1);
+        c.restore();
         if(!sprite('nameplate',mid,y-124,253,57,.5,.5))
           box(mid-113,y-143,226,38,'#113545',9,'#ffcd77',2);
         text('SUMMIT STATION',mid,y-123,21,'#ffedbd','');
         summitDeck(left,deck,right-left,null);
         sprite('snow',left,deck-4,right-left,85);
-        sprite('engine',x,deck+3,w,176,0,1);
-        // The pitman joins the two driven wheels, rotating with simulated
-        // travel. The running lights and exhaust shut off at the last brake.
-        const crankY=y+143+12*Math.sin(turn),dx=Math.cos(turn)*12;
-        const crank=[x+w*.336+dx,x+w*.52+dx];
-        path([crank[0],crankY,crank[1],crankY,x+w*.7,y+143],'','#572a17',10);
-        path([crank[0],crankY,crank[1],crankY,x+w*.7,y+143],'','#ffce60',5);
-        for(const a of crank)oval(a,crankY,7,7,'#ffe3a3','#8d401e',3);
+        oval(mid,deck,235,10,'#141031ae');
+        c.save();c.translate(x+w*.86,deck-12);c.scale(2.2,.34);
+        glow(0,0,57,'#ffbd5394');c.restore();
+        if(!R.troupe?.engine(c,turn,x,deck+2,w)){
+          sprite('engine',x,deck+2,w,200,0,1);
+          // The pitman joins the two driven wheels, rotating with simulated
+          // travel. The running lights and exhaust shut off at the last brake.
+          const axle=deck-33,crankY=axle+12*Math.sin(turn),dx=Math.cos(turn)*12;
+          const crank=[x+w*.336+dx,x+w*.52+dx];
+          path([crank[0],crankY,crank[1],crankY,x+w*.7,axle],'','#572a17',10);
+          path([crank[0],crankY,crank[1],crankY,x+w*.7,axle],'','#ffce60',5);
+          for(const a of crank)oval(a,crankY,7,7,'#ffe3a3','#8d401e',3);
+        }
         if(speed>0&&!reduced.matches){
           for(let i=0;i<6;i++){
             const age=mod(s.engineTravel*.83+i/6,1);
             c.save();c.globalAlpha=(1-age)*speed*.65;
-            const a=x+w*.78-age*137,b=y-age*77;
+            const a=x+w*.78+age*95,b=y+14-age*162;
             if(!sprite('steam',a,b,48+age*71,0,.5,.75))oval(a,b,13+age*21,10+age*16,'#fff4d2');
             c.restore();
           }
         }
-        glow(x+w*.88,y+46,54,'#ffd57887');
-        box(x,y,w,12,'#fff2cc',5,'#4e3532',3);
-        box(x+3,y+1,w-6,4,'#ffffff',3);
+        const lightX=x+w*.918,lightY=y+69;
+        const beam=c.createLinearGradient(lightX,lightY,lightX+146,lightY);
+        beam.addColorStop(0,'#ffe99087');beam.addColorStop(1,'#ffdc7800');
+        path([lightX,lightY-8,lightX+147,lightY-66,lightX+147,lightY+60,lightX,lightY+10],beam);
+        glow(lightX,lightY,56,'#ffd578ab');
+        landingCanopy(x,y,w);
         for(let i=0;i<3;i++){
           const a=x+40+i*24,b=y-28,light=s.hits[i]?'#7dfbb8':'#ff9d41';
           if(!i)box(a-16,b-17,80,34,'#142b3e',5,'#cf9654',3);
@@ -2282,7 +2326,7 @@
         path([139,-38,271,-55,281,-8,139,-32],lamp);
         if(R.gallery.ready('railcars')){
           sprite('amberCar',-207,3,212,73,0,1);
-          sprite('engine',0,3,171,81,0,1);
+          if(!R.troupe?.engine(c,time*6.5,0,3,171))sprite('engine',0,3,171,81,0,1);
           glow(148,-50,30,'#ffcc607f');
         }else{
           const coach=c.createLinearGradient(0,-65,0,-15);
@@ -2337,6 +2381,7 @@
       const [x,y,width]=t.strips[t.strips.length-1];
       if(x<view-170||x>view+w+110)return;
       const sign=x-35;
+      if(behindCue(sign,y-104))return;
       if(!sprite('post',sign,y-104,19,104,.5))box(sign-4,y-105,8,103,'#42546a',3,'#334155',2);
       trailSign(sign,y-104,141,54);
       text('LOW BEND',sign,y-104,16,'#f5efce','');
@@ -2395,6 +2440,7 @@
       for(const x of [origin+26,bend-163]){
         if(x<view-80||x>view+w+80)continue;
         const y=high(x)-159;
+        if(behindCue(x,y))continue;
         sprite('post',x,y,21,159,.5);
         trailSign(x,y,139,55);
         text('STEER',x-13,y,16,'#f1f0d1','');
@@ -2801,7 +2847,8 @@
       const count=Math.max(1,Math.round(w/(material==='briar'?222:460)));
       for(let i=0;i<count;i++)sprite(material,x+w*i/count,y,w/count+.5,height);
     }
-    function world(s,time,view,w,headroom=0,zoom=1){
+    function world(s,time,view,w,headroom=0,zoom=1,sign){
+      cue=sign;
       const track=R.tracks[s.index];
       c.save();c.scale(1,1/zoom);
       sky(view,w,s,time);

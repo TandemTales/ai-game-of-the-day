@@ -5,6 +5,7 @@
   try { raw=JSON.parse(localStorage.getItem(key)); } catch (_) {}
   const book=R.journal(raw), render=R.renderer($('scene'));
   R.gallery.prepare(book.index);
+  R.troupe?.enter(book.index);
   let s=R.start(book.index,book.checkpoint,book.kickUnlocked,book.honeyUnlocked), paused=false, sound=false, modal=null;
   let last=0, carry=0, toast=0, endingAge=0;
   let throughDelay=0,previousTime=0,stamped=false,award=-1;
@@ -78,6 +79,7 @@
     const signal=R.signal(s,paused);
     label('cue',throughDelay>0?'Hold Roll for the next stage →':signal.text);
     $('pad').classList.toggle('bonus',signal.bonus);
+    $('pad').classList.toggle('depart',!paused&&!s.index&&!s.hits[0]&&!s.rollHeld&&!s.done);
     if($('pad').dataset.prompt!==signal.action)$('pad').dataset.prompt=signal.action;
     const progress=s.index===19?s.hits.filter(Boolean).length/3:s.x/t.end;
     // A horizontal transform keeps the glowing rail out of layout as it fills.
@@ -91,6 +93,7 @@
   function start(i,keepRoll=false){
     if(!R.tracks[i] || (i && !book.cards[i-1].best))return;
     R.gallery.prepare(i);
+    R.troupe?.enter(i);
     book.index=i;book.checkpoint=false;
     s=R.start(i,false,book.kickUnlocked,book.honeyUnlocked);render.clear();
     if(keepRoll){
@@ -279,7 +282,14 @@
       pointers.delete(e.pointerId);highlight();
     };
   });
+  // Chromium can switch a pointer-focused button to :focus-visible
+  // on the next Space keydown. Clear pointer focus before showModal()
+  // records its opener. Keep native Tab, keyboard and AT activation.
+  document.addEventListener('click',e=>{
+    if(e.detail&&!modal)e.target.closest('button:focus:not([data-key])')?.blur();
+  },true);
   window.addEventListener('keydown',e=>{
+    if(modal&&!modal.open)closed(modal);
     if(modal||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
     if(e.code==='Tab'){
       // Shift may be part of reverse focus navigation instead of a roll.
@@ -321,10 +331,15 @@
   window.addEventListener('blur',()=>{if(s.time>0&&!s.done&&!modal&&(s.ground===-1||Math.abs(s.vx)>0))pause(true);resetKeys();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){resetKeys();pause(true);}});
   window.addEventListener('resize',()=>render.draw(s,0));
+  for(const shortcut of document.querySelectorAll('#layover button')){
+    shortcut.onclick=()=>$(shortcut.dataset.open).click();
+  }
   $('sound').onclick=()=>{
     sound=R.sound(!sound);
-    $('sound').setAttribute('aria-pressed',sound);
-    label('sound',sound?'Sound on':'Sound off');
+    for(const id of ['sound','pauseSound']){
+      $(id).setAttribute('aria-pressed',sound);
+      label(id,sound?'Sound on':'Sound off');
+    }
   };
   $('retry').onclick=$('again').onclick=()=>start(s.index);
   $('pause').onclick=()=>pause(!paused);
@@ -352,19 +367,23 @@
     else $('route').click();
   };
   let ticket;
+  function closed(d){
+    // A route selection already started its own clock. A queued close
+    // must not drop its first input frame or interrupt a newer dialog.
+    if(modal!==d || d.open)return;
+    modal=null;ticket=null;last=0;
+    showCab();
+  }
   for(const d of document.querySelectorAll('dialog')){
-    d.querySelector('.close').onclick=()=>d.close();
-    d.onclose=()=>{
-      // A route selection already started its own clock. A queued close
-      // must not drop its first input frame or interrupt a newer dialog.
-      if(modal!==d || d.open)return;
-      modal=null;ticket=null;last=0;
-      showCab();
-    };
+    d.querySelector('.close').onclick=()=>{d.close();closed(d);};
+    d.onclose=()=>closed(d);
   }
   function open(id){resetKeys();modal=$(id);modal.showModal();modal.scrollTop=0;}
   $('guide').onclick=()=>open('help');
+  $('shed').onclick=()=>{open('models');R.roundhouse();};
   $('ghost').onchange=()=>{book.showGhost=$('ghost').checked;save();};
+  $('signals').checked=render.signals=book.signals;
+  $('signals').onchange=()=>{render.signals=book.signals=$('signals').checked;save();};
   $('through').onchange=()=>{book.through=$('through').checked;save();};
   for(const option of $('speed').options)$('pauseSpeed').add(option.cloneNode(true));
   $('speed').onchange=$('pauseSpeed').onchange=e=>{

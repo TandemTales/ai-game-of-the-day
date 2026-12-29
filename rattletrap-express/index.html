@@ -8,6 +8,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" id="departure" href="assets/art/departure.webp" as="image" fetchpriority="high">
 <link rel="stylesheet" href="assets/css/game.css">
+<script type="importmap">{"imports":{"three":"../zephyr-circuit/assets/js/vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <main>
@@ -62,10 +63,17 @@
       <button data-key="jump" title="Space"><canvas data-icon="jump" width="86" height="90"></canvas>Jump</button>
       <button data-key="roll" title="Shift"><canvas data-icon="roll" width="120" height="92"></canvas>Roll</button>
     </div>
+    <nav id="layover" aria-label="Pause options">
+      <button data-open="route">Stages</button>
+      <button data-open="guide">How to play</button>
+      <button data-open="shed">Roundhouse</button>
+      <button data-open="sound" id="pauseSound" aria-pressed="false">Sound off</button>
+    </nav>
   </section>
   <footer>
     <button id="route">Stages <span id="count"></span></button>
     <button id="guide">How to play</button>
+    <button id="shed" aria-haspopup="dialog" aria-controls="models">Roundhouse</button>
     <span id="stored"></span>
     <span id="pace"><canvas data-icon="watch" width="54" height="62"></canvas><b id="elapsed">0.00 s</b></span>
     <button id="rank">Score <strong id="score">0</strong> ↗</button>
@@ -77,6 +85,7 @@
     <div class="switches">
       <label><input type="checkbox" id="ghost"> Race my best</label>
       <label><input type="checkbox" id="through"> Nonstop ride</label>
+      <label><input type="checkbox" id="signals"> Cues by Pip</label>
       <label>Ride speed <select id="speed">
         <option value="100">100%</option><option value="75">75%</option><option value="50">50%</option>
       </select></label>
@@ -108,10 +117,28 @@
       <dt>Jump &amp; dive</dt><dd>Tap Jump (Space) on green arrows. To dive, release Roll and tap it again in the air.</dd>
       <dt>Gold tickets</dt><dd>Gold arrows mark an optional early takeoff. The winged ticket gives one extra jump before landing. Tap Jump again when the button glows gold. Finish with all three tickets to stamp this stage. Four stamps in a region earn a pin.</dd>
       <dt>Score</dt><dd>Finish for 600, rescue the toy for 250 and chain all three numbered hits without stopping for 150. Only your best single run per stage counts.</dd>
+      <dt>Track signals</dt><dd>The signs beside Pip match the controls. Green means act now, gold is a bonus and red means let go. Toggle these signs in Stages. The shadow shows what’s directly below Pip.</dd>
       <dt>Ride at your pace</dt><dd>Pause to slow the game down. Open Stages to race your best run or ride nonstop. The game clock starts when you move. Retries earn points but cannot set a time.</dd>
     </dl>
     <p>R restarts · P pauses · Enter continues</p>
     <button class="close">Close</button>
+  </dialog>
+  <dialog id="models" aria-labelledby="modelLabel">
+    <div class="shopBar"><h2 id="modelLabel">Roundhouse</h2><span>Drag to turn</span><button class="close">Close</button></div>
+    <div class="workshop">
+      <canvas id="turntable" width="960" height="600" tabindex="0" aria-label="Model turntable. Use left and right arrows to turn, Home to reset."></canvas>
+      <button id="turnLeft" aria-label="Turn left" title="Turn left">‹</button>
+      <button id="turnRight" aria-label="Turn right" title="Turn right">›</button>
+      <small id="exhibit" aria-live="polite"></small>
+    </div>
+    <div class="rack">
+      <nav aria-label="Models">
+        <button data-actor="pip" aria-pressed="true"><canvas width="124" height="100"></canvas>Pip</button>
+        <button data-actor="roller" aria-pressed="false"><canvas width="124" height="100"></canvas>Armor</button>
+        <button data-actor="engine" aria-pressed="false"><canvas width="124" height="100"></canvas>Engine</button>
+      </nav>
+      <div class="playback"><select id="action" aria-label="Animation"></select><button id="perform" class="primary">Play</button></div>
+    </div>
   </dialog>
   <dialog id="board" aria-labelledby="boardTitle"><div class="fitting crest" aria-hidden="true"></div><small>Rattletrap Express</small><h2 id="boardTitle">Tour score</h2>
     <p id="message"></p>
@@ -124,9 +151,12 @@
 <script src="assets/js/logic.js"></script>
 <script src="assets/js/advice.js"></script>
 <script src="assets/js/illustration.js"></script>
+<script src="assets/js/troupe.js"></script>
+<script src="assets/js/atmosphere.js"></script>
 <script src="assets/js/art.js"></script>
 <script src="assets/js/render.js"></script>
 <script src="assets/js/audio.js"></script>
+<script src="assets/js/roundhouse.js"></script>
 <script src="assets/js/game.js"></script>
 </body>
 </html>

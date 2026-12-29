@@ -65,7 +65,7 @@ async function openingArt(browser,base){
 }
 async function run() {
   const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-  const browser = await chromium.launch({headless:true,executablePath:fs.existsSync(edge)?edge:undefined});
+  const browser = await chromium.launch({headless:true,executablePath:process.env.ARCADE_BROWSER||(fs.existsSync(edge)?edge:undefined)});
   const base = 'http://127.0.0.1:'+server.address().port;
   try {
     if(!process.argv.includes('--catalog-only'))await openingArt(browser,base);

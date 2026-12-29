@@ -375,7 +375,7 @@ if(require.main===module){
   fs.mkdirSync(out,{recursive:true});
   (async()=>{
     const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-    const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(edge)?edge:undefined});
+    const browser=await chromium.launch({headless:true,executablePath:process.env.ARCADE_BROWSER||(fs.existsSync(edge)?edge:undefined)});
     try{
       const width=process.argv.slice(2).find(arg=>!['--nonstop','--rescue'].includes(arg));
       if(width&&!['390','1366'].includes(width))throw Error('Expected width 390 or 1366');

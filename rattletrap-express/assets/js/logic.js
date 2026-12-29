@@ -40,7 +40,7 @@
     // Region clears also unlock moves in journals created before those moves existed.
     const runs=cards.map((card,i)=>record(card.best?data?.runs?.[i]:null));
     return { index, cards, runs, checkpoint:data?.checkpoint===true,
-      showGhost:data?.showGhost===true, through:data?.through===true,
+      showGhost:data?.showGhost===true, signals:data?.signals!==false, through:data?.through===true,
       speed:[50,75].includes(data?.speed)?data.speed:100,
       kickUnlocked:!!cards[3].best, honeyUnlocked:!!cards[7].best };
   };
@@ -159,13 +159,38 @@
     s.face=1; s.vx=s.rolling?460:420; s.vy=-880;
     s.stickyFlight=true; s.stuck=null; s.buffer=0;
   }
+  function inHatch(s,t,panel){
+    const floor=t.impacts[panel];
+    return Math.abs(s.x-R.propX(t,floor,s.time))<=floor.w/2;
+  }
+  // Collision and the airborne shadow must agree about missing planks,
+  // moving roofs and locked shortcuts. The shadow looks straight down
+  // at the current time and never predicts a successful jump.
+  function deckUnder(s,t,p,i,panel){
+    if(p.crumble && R.trestleFallen(s,i))return false;
+    if(p.kind==='sled' && s.sledX>=t.sled.endX)return false;
+    if(p.kind==='roof' && !s.kickUnlocked || p.kind==='honeyroof' && !s.honeyUnlocked)return false;
+    const left=R.left(p,s.time,s);
+    if(s.x<left || s.x>left+p.w)return false;
+    return !(p.kind==='loft' && s.hits[panel] && inHatch(s,t,panel));
+  }
+  R.below=function(s){
+    const t=R.tracks[s.index],panel=t.impacts.findIndex(item=>item.kind==='floor');
+    let deck=null;
+    for(const [i,p] of t.platforms.entries()){
+      if(!deckUnder(s,t,p,i,panel))continue;
+      const y=R.surface(p,s.x,s);
+      if(y>=s.y && (!deck || y<deck.y))deck={i,p,y};
+    }
+    return deck;
+  };
   function simulate(s,keys) {
     s.events.length=0;
     if (s.done) return;
     const t = R.tracks[s.index], plats=t.platforms, prevTime=s.time;
     const {wind,inversion,race,sled}=t;
     const panel=t.impacts.findIndex(item=>item.kind==='floor');
-    const overPanel=()=>Math.abs(s.x-R.propX(t,t.impacts[panel],s.time))<=t.impacts[panel].w/2;
+    const overPanel=()=>inHatch(s,t,panel);
     const direction = (keys.right?1:0)-(keys.left?1:0);
     const roll = !!keys.roll;
     if(s.ticks || roll || direction || keys.jump)s.ticks++;
@@ -354,15 +379,9 @@
     if (s.ground===-1 && !s.inverted) {
       let top=Infinity;
       plats.forEach((p,i)=>{
-        if(p.crumble && R.trestleFallen(s,i))return;
-        if(p.kind==='sled' && s.sledX>=sled.endX)return;
         const movingTop=p.kind==='beetle'||p.kind==='hivedrop'||p.kind==='vent';
         if (s.vy<0 && !movingTop) return;
-        const left=R.left(p,s.time,s);
-        if (s.x<left || s.x>left+p.w) return;
-        if (p.kind==='loft' && s.hits[panel] && overPanel()) return;
-        if (p.kind==='roof' && !s.kickUnlocked) return;
-        if (p.kind==='honeyroof' && !s.honeyUnlocked) return;
+        if(!deckUnder(s,t,p,i,panel))return;
         const sy=R.surface(p,s.x,s);
         const previousTop=p.kind==='sled'?previousSledY:movingTop?R.surface(p,s.x,s,prevTime):sy;
         if (y0<=previousTop+.1 && s.y>=sy && sy<top) {top=sy; s.ground=i;}

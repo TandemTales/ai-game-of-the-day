@@ -77,3 +77,10 @@ Use Node from the repository root. Browser exercises require the Playwright pack
 - `node tools/rattletrap-portable.cjs` builds a single-file offline game with local scoring. Pass an HTML destination to choose the filename. Set the environment variable `RATTLETRAP_FILE` to its full path and repeat the tickets or live test. The standard smoke test requires the complete arcade checkout for its catalog and server checks.
 
 See [the design and test notes](../docs/rattletrap/PLAYTEST.md) for measured outcomes and [the art book](../docs/rattletrap/PROMPTS.md) for the eight concepts and the artwork briefs.
+
+## Roundhouse and riding cues
+
+- With Playwright available, run `node tools/arcade-browser.cjs rattletrap-express` at the repository root. The browser tools accept an optional `ARCADE_BROWSER` executable path. The short check uses a local server, loads all three models, checks the larger frames on demand and tests the immediate jump after closing a dialog. It checks Tab and Space separately from pointer activation. A short landscape screen also gets a pause menu check.
+- On a WebGL computer, try `index.html?actor=mesh` over HTTP to request the live rigs. `?actor=film` selects the Cycles poses. Opening a file directly also uses the film version. Turn, play, pause, switch actors, drag and press Home. The film player uses separate views for turning and playing. The live player can turn during motion. Check a context loss during a ride and during inspection.
+- In Stages, toggle **Cues by Pip** and reload. Signs should agree with the control strip, including the red release instruction. A broken hatch or collapsed trestle cannot cast a false landing shadow. Compare the hand on the teal wall in 05 with the honey grip in 09. At the summit, the last jump lands on the snow above the engine.
+- The [art notes](../docs/art/README.md#rattletrap-express) include editable models, frame camera settings in the bake scripts, and the commands for rebuilding the game and Roundhouse art. Run `node tools/blender/check-rigs.mjs rattletrap-express` after changing a GLB.

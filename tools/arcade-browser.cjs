@@ -25,6 +25,60 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'rattletrap-express'(p,phone) {
+    const press=sel=>phone?p.tap(sel):p.click(sel);
+    await p.waitForFunction(()=>!!document.getElementById('scene').dataset.driver);
+    if(!phone){
+      await p.keyboard.press('Tab');
+      await p.keyboard.press('Tab');
+      assert.equal(await p.evaluate(()=>document.activeElement.id),'sound');
+      await p.keyboard.press('Space');
+      assert.equal(await p.getAttribute('#sound','aria-pressed'),'true','Native keyboard activation');
+      await p.keyboard.press('Space');
+    }
+    await p.evaluate(()=>{
+      const step=RX.step;
+      window.jumpCount=0;
+      RX.step=(s,keys)=>{
+        step(s,keys);
+        if(s.events.some(e=>e.kind==='jump'))window.jumpCount++;
+      };
+    });
+    assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(r=>/full\d+\.webp/.test(r.name))),false);
+    await press('#shed');
+    for(const actor of ['pip','roller','engine']){
+      await press('button[data-actor="'+actor+'"]');
+      await p.waitForFunction(key=>{
+        const el=document.getElementById('turntable');
+        return el.dataset.driver&&el.dataset.actor===key;
+      },actor);
+      await press('#turnRight');
+      await press('#perform');
+      assert.equal(await p.textContent('#perform'),'Pause');
+      await p.waitForFunction(key=>RX.troupe.ready(key)||performance.getEntriesByType('resource')
+        .some(r=>r.name.endsWith('/'+key+'full'+(key==='pip'?158:1)+'.webp')),actor);
+      await press('#perform');
+    }
+    await press('#models .close');
+    await p.keyboard.press('Space');
+    await p.waitForFunction(()=>window.jumpCount===1);
+    assert.equal(await p.isVisible('#models'),false,'First Space must jump after a pointer click');
+    await press('#retry');
+    await p.keyboard.press('Space');
+    await p.waitForFunction(()=>window.jumpCount===2);
+    await press('#retry');
+    if(phone){
+      await p.setViewportSize({width:568,height:320});
+      await press('#pause');
+      await press('#layover [data-open=guide]');
+      await press('#help .close');
+      assert.equal(await p.textContent('#cue'),'Paused');
+      await press('#go');
+    }
+    await p.keyboard.down('Shift');
+    await p.waitForFunction(()=>document.getElementById('scene').dataset.actor==='roller');
+    await p.keyboard.up('Shift');
+  },
   async 'pulse-loom'(p,phone) {
     const press=sel=>phone?p.tap(sel):p.click(sel);
     const wait=mode=>p.waitForFunction(mode=>PL.Game.getState().mode===mode,mode);

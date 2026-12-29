@@ -1058,3 +1058,49 @@ test('drawing a sign can use the image immediately and survives a rejected bitma
     expect(ctx.drawImage.mock.calls[1].slice(-4)).toEqual([3,4,105,34]);
   }
 });
+
+test('an airborne shadow follows the real train and skips opened floors and locked roofs',()=>{
+  const hay=R.start(2);
+  Object.assign(hay,{x:900,y:180,ground:-1});
+  expect(R.below(hay)).toMatchObject({i:0,y:245});
+  hay.hits[1]=true;
+  expect(R.below(hay)).toMatchObject({i:1,y:452});
+  hay.x=1500;
+  expect(R.below(hay).i).toBe(1);
+  hay.kickUnlocked=true;
+  expect(R.below(hay).i).toBe(2);
+  hay.y=267;
+  expect(R.below(hay).i).toBe(1);
+  const cars=R.start(1), coach=R.tracks[1].platforms[1];
+  for(let j=1;j<19;j++){
+    cars.time=j*.23;cars.y=113;cars.ground=-1;
+    const left=R.left(coach,cars.time,cars);
+    cars.x=left-1;expect(R.below(cars)).toBe(null);
+    cars.x=left+1;expect(R.below(cars).i).toBe(1);
+  }
+});
+test('foot shadows vanish as supports drop out and never change the run',()=>{
+  const bridge=R.start(14);
+  bridge.y=270;
+  bridge.crumbleAt[0]=.2;
+  expect(R.below(bridge).i).toBe(0);
+  bridge.time=.2;
+  expect(R.below(bridge)).toBe(null);
+  const sled=R.start(17);
+  Object.assign(sled,{x:1022,y:256});
+  expect(R.below(sled).i).toBe(1);
+  sled.x=sled.sledX=R.tracks[17].sled.endX;
+  expect(R.below(sled)).toBe(null);
+  const rider=R.start(0), control=R.start(0);
+  for(let i=0;i<1000&&!control.done;i++){
+    R.below(rider);
+    R.step(rider,route1(rider));R.step(control,route1(control));
+  }
+  expect(rider).toEqual(control);
+  expect(R.points(rider)).toBe(1000);
+});
+test('signs beside the rider are available on old saves and can be switched off',()=>{
+  expect(R.journal().signals).toBe(true);
+  expect(R.journal({signals:false}).signals).toBe(false);
+  expect(R.journal({signals:0}).signals).toBe(true);
+});

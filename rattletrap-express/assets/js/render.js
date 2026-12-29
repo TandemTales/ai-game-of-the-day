@@ -6,6 +6,7 @@
     const sprite=(name,...args)=>R.gallery.sprite(c,name,...args);
     const particles=[], wake=[];
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const pilot=R.troupe?.makePilot();
     const brakeFlashSeconds=.18;
     let clock=0, rebound=0, trailColor;
     // Fold the legs against the wall, then extend them as the shell pushes off.
@@ -76,11 +77,20 @@
       const speed=Math.abs(s.vx), hanging=s.stuck||s.braced;
       const airborne=s.ground===-1;
       const t=reduced.matches?0:clock;
-      c.save();c.translate(s.x,s.y);
-      c.scale(hanging?1:s.face,s.inverted?-1:1);
       // Scale around the contact point. Portrait screens already frame
       // Pip closely, so the wider silhouette is reserved for wide views.
       const size=Math.min(1.21,Math.max(1.03,.71+.26*canvas.width/canvas.height));
+      if(pilot?.ride(c,s,clock,size,slope,stretch)){
+        if(airborne&&s.wing&&!hanging&&!s.dive){
+          for(let i=0;i<3;i++){
+            const f=reduced.matches?i/3:(i/3+t*3.1)%1;
+            glint(s.x-s.face*size*(59+f*38),s.y-33+Math.sin(f*6.28)*8,6-f*4);
+          }
+        }
+        return;
+      }
+      c.save();c.translate(s.x,s.y);
+      c.scale(hanging?1:s.face,s.inverted?-1:1);
       c.scale(size,size);
       if(!airborne)c.rotate(Math.atan(slope)*s.face);
       if(hanging){
@@ -695,8 +705,13 @@
       if(R.gallery.painting(canvas,['arrival','campers','pip','toys'],()=>station(canvas,book,elapsed))){
         ctx.save();ctx.setTransform(canvas.width/640,0,0,canvas.height/230,0,0);
         ctx.drawImage(R.gallery.ready('arrival'),0,0,640,230);
-        oval(92,213,48,6,'#311b3375');
-        R.gallery.sprite(ctx,'idle',92,212,139,0,.5,1);
+        oval(99,213,51,6,'#311b3375');
+        // A final wave welcomes the campers, with a still pose in the
+        // album and in reduced-motion mode.
+        const wave=158+Math.min(20,progress*23);
+        if(!R.troupe?.draw(ctx,'pip','full',wave,.184,102,161,.815,.085)){
+          R.gallery.sprite(ctx,'idle',92,212,139,0,.5,1);
+        }
         R.gallery.sprite(ctx,'conductor',575,204,76,0,.5,1);
         const campers=['cub','squirrel','bunny','raccoon'];
         // They step out from the carriage door and fan out along the platform.
@@ -778,6 +793,7 @@
       finish:['confetti',265,.64,-66]
     };
     function burst(e){
+      pilot?.mark(e.kind,clock);
       if(reduced.matches)return;
       const splash=e.kind==='ticket'&&e.count===3?splashes.toy:splashes[e.kind];
       if(splash){
@@ -1254,6 +1270,84 @@
       sprite('curl',0,-30,56,56,.5,.5);
       c.restore();
     }
+    function airborneShadow(s){
+      if(s.stuck||s.braced||s.inverted||s.windLift)return;
+      const deck=R.below(s);
+      if(!deck)return;
+      const {p,y}=deck;
+      const gap=y-s.y;
+      if(gap>309)return;
+      const left=R.left(p,s.time,s);
+      const slope=p.kind==='sled'?a.sledSlope(R.tracks[s.index],s):
+        R.surface(p,s.x,s)-R.surface(p,s.x-1,s);
+      c.save();
+      c.beginPath();c.rect(left,-1000,p.w,2500);c.clip();
+      c.translate(s.x,y);c.rotate(Math.atan(slope));
+      c.globalAlpha=Math.min(1,(310-gap)/169);
+      c.scale(1,.225);
+      const r=37+Math.min(gap*.05,14);
+      R.gallery.light(c,0,0,r,'#201529c2','#26142a00','#240f289b',.46);
+      if(gap<127){
+        c.globalAlpha=1-gap/127;
+        oval(0,0,s.rolling?16:23,10,'#210e269c');
+      }
+      c.restore();
+    }
+    const signs={
+      jump:['↑','JUMP'],roll:['↓','ROLL'],right:['→','RIGHT'],left:['←','LEFT'],
+      release:['','ROLL'],lift:['','JUMP']
+    };
+    function prompt(s,view,w,headroom,zoom){
+      if(!renderer.signals||s.done)return;
+      const cue=R.signal(s);
+      const action=cue.action||(cue.bonus?'lift':'');
+      if(!action)return;
+      const release=action==='release'||action==='lift';
+
+      // Keep the sign legible on a narrow handset, including near the
+      // apex. Behind the ears leaves the landing clear in front of Pip.
+      const k=Math.min(1.7,Math.max(1,354/(canvas.clientHeight*zoom)));
+      let x=s.x-view-20*s.face,y=s.y+headroom+(s.inverted?1:-1)*(107+k*17);
+      let above=true;
+      if(y<29*k || y>540/zoom-27*k){
+        above=false;
+        x=s.x-view-(69*k+43)*s.face;
+        y=Math.min(540/zoom-25*k,Math.max(25*k,s.y+headroom-33));
+      }
+      const margin=57*k;
+      if(!above&&(x<margin||x>w-margin))x=s.x-view+(69*k+43)*s.face;
+      return {x:Math.max(margin,Math.min(w-margin,x))+view,y:y-headroom,
+        k,above,action,release,bonus:cue.bonus};
+    }
+    function drawSign(sign,s){
+      const {x,y,k,above,action,release,bonus}=sign;
+      const [icon,word]=signs[action];
+      const trim=release?'#ffd5ad':bonus?'#fff7b4':'#bbfff1';
+      const metal=release?'#e76341':bonus?'#feba32':'#48f6ca';
+      const bed=release?'#861c10':bonus?'#854408':'#00584f';
+      c.save();c.translate(x,y);c.scale(k,k);
+      if(above){
+        const d=s.inverted?-1:1;
+        path([-9,16*d,0,29*d,9,16*d],'#ffdc89',ink,3);
+      }
+      box(-53,-20,106,40,'#6a3423',20,'#1c1626',3);
+      box(-52,-19,104,37,trim,19);
+      box(-50,-17,100,33,bed,17);
+      c.textBaseline='middle';c.textAlign='center';
+      if(release){
+        c.lineWidth=1.7;c.strokeStyle='#ffbf85';c.setLineDash([3,3]);
+        c.beginPath();c.roundRect(-47,-14,94,28,14);c.stroke();
+        c.fillStyle='#fff4de';
+        c.font='bold 15px "Trebuchet MS",Arial,sans-serif';
+        c.fillText('Release '+(action==='release'?'Roll':'Jump'),0,0,84);
+      }else{
+        oval(-33,0,13,13,metal,'#342022',1.6);
+        c.font='bold 22px Arial';c.fillStyle='#061d28';c.fillText(icon,-33,0);
+        c.font='bold 17px "Trebuchet MS",Arial,sans-serif';c.fillStyle='#fffbdb';
+        c.fillText(word,12,0,57);
+      }
+      c.restore();
+    }
     function foreground(s,view,w,height){
       if(reduced.matches || s.index===18 || s.index===13)return;
       const sets=[['blossom','poppy','yucca'],['amethyst','gold','boxes'],
@@ -1307,7 +1401,8 @@
       }
       if(t.wheel)camera-=Math.max(0,Math.min(w*.105,285-w*.28));
       const view=Math.max(0,Math.min(camera,rightEdge-w));
-      a.world(s,clock,view,w,headroom,zoom);
+      const sign=prompt(s,view,w,headroom,zoom);
+      a.world(s,clock,view,w,headroom,zoom,sign);
       c.save(); c.translate(-view,headroom);
       if(t.wheel && Number.isFinite(s.wheelX))oreWheel(s,t,view);
       tickets(s,t,view,w);
@@ -1316,6 +1411,7 @@
       const support=t.platforms[s.ground];
       const slope=support?.kind==='sled'?a.sledSlope(t,s):support && (support.points||support.kind==='skip')
         ? R.surface(support,s.x,s)-R.surface(support,s.x-1,s) : 0;
+      if(!support)airborneShadow(s);
       if(support){
         // Keep the contact shadow on the same deck even as it moves or slopes.
         const left=R.left(support,s.time,s);
@@ -1430,7 +1526,13 @@
       rebound=Math.max(0,rebound-elapsed);
       c.restore();
       foreground(s,view,w,540/zoom);
+      if(sign){
+        c.save();c.translate(-view,headroom);
+        drawSign(sign,s);
+        c.restore();
+      }
     }
-    return {draw,burst,reunion,station,clear(){particles.length=wake.length=0;rebound=0;}};
+    const renderer={signals:true,draw,burst,reunion,station,clear(){particles.length=wake.length=0;rebound=0;}};
+    return renderer;
   };
 })(window.RX);

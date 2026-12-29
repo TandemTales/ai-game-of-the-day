@@ -225,8 +225,11 @@
     if(i>=2)load('structures');
     if([3,9,13,14,15,17].includes(i))load('details');
     if(i>=2)load('machines');
-    if(i===19){load('arrival');load('campers');}
-    else if(i%4===3)load('postcards');
+    if(i===19){
+      load('arrival');load('campers');
+      if(!R.troupe?.ready('pip'))load('pipfull158');
+    }else files.delete('pipfull158');
+    if(i!==19&&i%4===3)load('postcards');
   }
   function approach(i){
     if(i+1<scenes.length)load(scenes[i+1]);
@@ -353,5 +356,5 @@
     }
     ctx.drawImage(lights.get(key),x-r,y-r,r*2,r*2);
   }
-  R.gallery={sprite,icon,ready,prepare,approach,painting,scenes,opening,src,light};
+  R.gallery={sprite,icon,ready,prepare,approach,painting,scenes,opening,src,light,drop:name=>files.delete(name)};
 })(window.RX);

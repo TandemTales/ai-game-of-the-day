@@ -131,6 +131,6 @@ async function tour(browser){
 (async()=>{
   fs.mkdirSync(out,{recursive:true});
   const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-  const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(edge)?edge:undefined});
+  const browser=await chromium.launch({headless:true,executablePath:process.env.ARCADE_BROWSER||(fs.existsSync(edge)?edge:undefined)});
   try{await tour(browser);}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

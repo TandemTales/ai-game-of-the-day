@@ -17,6 +17,8 @@ stormhook/
   assets/js/audio.js     Web Audio procedural music + SFX                 [OWNER: agent-audio]
   assets/js/levels.js    tile maps + level metadata                       [OWNER: lead]
   assets/js/physics.js   player body, tether rope solver, rope wrapping   [OWNER: lead]
+  assets/art/            local panoramas, pressure suit and plating
+  assets/js/poses.js     projected launcher coordinates from Blender
   assets/js/render.js    world renderer, parallax, lighting, post FX      [OWNER: agent-render]
   assets/js/ui.js        HUD / menus / modals / touch hints               [OWNER: agent-ui]
   assets/js/game.js      state machine, rules, scoring, leaderboard       [OWNER: lead]
@@ -28,17 +30,16 @@ stormhook/
 own, report it in your final message and the lead will make it.
 
 Script load order in `index.html`:
-`core → textures → particles → audio → levels → physics → render → ui → game`
+`core → textures → particles → audio → levels → physics → poses → render → ui → game`
 
 ---
 
 ## 0. Conventions
 
-* **No external network requests.** No CDN fonts, no image files fetched at
-  runtime — all art is generated procedurally into canvases at boot. The only
-  network calls in the whole game are the two leaderboard `fetch`es in
-  `game.js`. (Note: some older arcade games load Google Fonts. Do not copy that;
-  copy `paradox-vault`, which does not.)
+* Use local artwork and bundled fonts. The pressure suit is an animated
+  Blender render with per-frame launcher coordinates. Each wreck loads a
+  local panorama. Keep the procedural fallback for unavailable images.
+  Only the leaderboard and existing analytics need connectivity.
 * Everything must work offline / from `file://`.
 * Target 60fps on a mid-range phone. Bake expensive art **once** at boot.
 * Units: the world is measured in **tiles**. `SH.TILE = 48` world px per tile.
@@ -226,6 +227,7 @@ must degrade silently where Web Audio is unavailable.
    touching ground, and resets to 0 the instant they do. Landing is the cost.
 3. Reaching the beacon adds `TUNE.beaconBonus + max(0, round((parTime - time) * 100))`.
 4. Death costs the level's banked combo but not the run score; the level restarts.
+   Retried wrecks remember banked cores and the level subtotal. Each core pays once per run.
 5. Final run score is the sum over cleared levels, submitted once at run end.
 
 ## 9. Why this is distinct from every game already in the arcade

@@ -4,10 +4,8 @@
    World renderer: camera, parallax sky, hull geometry, the rope, the
    player, and the storm front.
 
-   FIRST PASS (lead-authored scaffold, 2026-08-27). Correct and readable,
-   not yet beautiful. The camera and worldFromScreen() are integration
-   surface — the aim point depends on them — so treat those as contract
-   and change them only with care.
+   The cable, predicted latch point and level dressing all use the same
+   camera transform and physical collision grid.
    ===================================================================== */
 (function (global) {
   'use strict';
@@ -32,7 +30,90 @@
      never more than MAX_TILES_X. Derived in resize(). */
   var MIN_TILES_X = 14, MIN_TILES_Y = 14, MAX_TILES_X = 32, MAX_SCALE = 3;
 
+  var art = {}, skies = ['wrecks', 'chainyard', 'spine', 'tidewall', 'drowned'];
+  var armFrame = 0;
+  function preload(id) {
+    if (art[id] || !global.Image) return;
+    var image = art[id] = new global.Image();
+    image.src = 'assets/art/' + id + '.webp';
+  }
+  function ready(image) { return image && image.complete && image.naturalWidth; }
+
+  function panorama(world) {
+    var bg = art[skies[world.levelIndex]];
+    if (!ready(bg)) return false;
+
+    var room = world.h * SH.TILE * camera.scale;
+    var height = Math.max(H, W * bg.naturalHeight / bg.naturalWidth) * 1.06;
+    var width = height * bg.naturalWidth / bg.naturalHeight;
+    var track = Math.max(1, world.w * SH.TILE - W / camera.scale);
+    var travel = SH.clamp((camera.x - W / (2 * camera.scale)) / track, 0, 1);
+    var x = -(width - W) * (.07 + .86 * travel);
+    var y = (H - height) * .53 - SH.clamp((camera.y * camera.scale - room / 2) * .15, -H*.02, H*.02);
+    ctx.drawImage(bg, x, y, width, height);
+    var mist = ctx.createLinearGradient(0, 0, 0, H);
+    mist.addColorStop(0, 'rgba(4,17,33,.32)');
+    mist.addColorStop(.5, 'rgba(6,29,50,.14)');
+    mist.addColorStop(1, 'rgba(2,12,23,.40)');
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, 0, W, H);
+    windShear(world);
+    return true;
+  }
+
+  /* The animation covers the throw on frames 0–12, and the follow-through
+     on 13–23. Track the working pivot, even when a cable wraps a corner. */
+  function animateSuit(world, dt) {
+    var info = SH.Physics.ropeInfo(world), p = world.p;
+    if (info) {
+      var elevation = Math.atan2(p.y - info.last.y, Math.abs(info.last.x - p.x));
+      var aim = SH.clamp(6 + elevation * 4.7, 1, 13);
+      if (armFrame > 13) armFrame = 13;
+      armFrame = SH.approach(armFrame, aim, dt * 112);
+    } else if (armFrame > 1.5 && armFrame < 13) {
+      armFrame = 14;
+    } else if (armFrame >= 13) {
+      armFrame += dt * 32;
+      if (armFrame >= 24) armFrame = 0;
+    }
+  }
+
+  function suit(world) {
+    if (!SH.Poses || !ready(art.salvager)) return null;
+    var p = world.p, info = SH.Physics.ropeInfo(world), point = info ? info.last : world.aim;
+    var face = (info || Math.abs(p.vx) < 65 ? point.x - p.x : p.vx) < 0 ? -1 : 1;
+    var cell = Math.round(armFrame) % 24;
+    if (!info && p.dashCd > .36) cell = 18 + Math.floor((.55 - p.dashCd) * 19);
+    else if (!info && cell < 2 && !p.onGround) cell = 20 + Math.round(SH.clamp(p.vy / 320, -2, 2));
+    else if (!info && cell < 2) cell = Math.sin(time * 3.2) > 0 ? 1 : 0;
+    var lean = SH.clamp(p.vx / (info ? 2200 : 1500), -.51, .51);
+    var pos = worldToScreen(p.x, p.y);
+    var dim = Math.max(43, 4.14 * p.r * camera.scale);
+    if (p.onGround) pos.y += p.r * camera.scale - .408 * dim;
+    var tip = SH.Poses.tips[cell], tx = tip[0] * dim * face, ty = tip[1] * dim;
+    return { cell: cell, x: pos.x, y: pos.y, dim: dim, lean: lean, face: face, tip: {
+      x: pos.x + tx * Math.cos(lean) - ty * Math.sin(lean),
+      y: pos.y + tx * Math.sin(lean) + ty * Math.cos(lean)
+    }};
+  }
+
+  function drawSuit(frame) {
+    var n = SH.Poses.size, cols = SH.Poses.cols, d = frame.dim;
+    ctx.save();
+    ctx.translate(frame.x, frame.y);
+    ctx.rotate(frame.lean);
+    ctx.scale(frame.face, 1);
+    ctx.shadowColor = '#82e5ff';
+    ctx.shadowBlur = Math.max(3, d * .09) * DPR;
+    ctx.drawImage(art.salvager, frame.cell % cols * n, Math.floor(frame.cell / cols) * n,
+                  n, n, -d/2, -d/2, d, d);
+    ctx.restore();
+  }
+
   R.init = function (canvas) {
+    preload('salvager');
+    preload('bulwark');
+    preload(skies[0]);
     cv = canvas;
     ctx = cv.getContext('2d');
     R.resize();
@@ -124,6 +205,13 @@
     lastVy = world.p.vy;
     landingCue.t = 0;
     hookCue.t = 0;
+    armFrame = 0;
+    preload(skies[world.levelIndex]);
+    R.update(0, world);
+    // Start on an attainable piece of the ceiling, including portrait view.
+    var target = worldToScreen(world.p.x + 6 * SH.TILE, 1.9 * SH.TILE);
+    SH.Input.aim.x = target.x;
+    SH.Input.aim.y = target.y;
   };
 
   /* Screen (CSS px, canvas-relative) -> world. This is what makes the
@@ -148,6 +236,7 @@
     hookCue.t = Math.max(0, hookCue.t - dt);
     if (!world) return;
 
+    animateSuit(world, dt);
     /* Lead the camera in the direction of travel so a fast player can
        see what they are swinging into. */
     var p = world.p;
@@ -183,6 +272,7 @@
 
   /* ------------------------------------------------------------------ */
   function sky(world) {
+    if (world && panorama(world)) return;
     var P = SH.PALETTE;
     var g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, P.skyTop);
@@ -483,10 +573,24 @@
         if (c === '=') {
           ctx.drawImage(SH.Textures.get('girder'), sp.x, sp.y, size, size);
           girderDetail(tx, ty, sp.x, sp.y, size, S);
+        } else if (ready(art.bulwark)) {
+          var wall = art.bulwark, sw = wall.naturalWidth / 6, sh = wall.naturalHeight / 2;
+          var u = (tx + Math.floor(ty / 2) * 5) % 6;
+          ctx.drawImage(wall, sw * u, sh * (ty % 2), sw, sh, sp.x, sp.y, size, size);
+          ctx.fillStyle = 'rgba(4,15,29,.28)';
+          ctx.fillRect(sp.x, sp.y, size, size);
         } else {
           var lit = !SH.Physics.solidAt(world, tx, ty - 1);
           ctx.drawImage(SH.Textures.hullFor(tx, ty, lit), sp.x, sp.y, size, size);
           hullDetail(world, tx, ty, sp.x, sp.y, size, S, lit);
+        }
+        if (!SH.Physics.solidAt(world, tx, ty + 1)) {
+          ctx.fillStyle = '#f0b755';
+          ctx.fillRect(sp.x, sp.y + size - 2 * S, size, Math.max(1.4, 2 * S));
+        }
+        if (!SH.Physics.solidAt(world, tx, ty - 1)) {
+          ctx.fillStyle = '#d3eaee';
+          ctx.fillRect(sp.x, sp.y, size, Math.max(1, 1.7 * S));
         }
       }
     }
@@ -758,15 +862,19 @@
       ctx.save();
       ctx.translate(sp.x, sp.y);
       var pulse = 0.7 + 0.3 * Math.sin(time * 5 + i);
-      ctx.fillStyle = 'rgba(255,90,83,' + (0.75 * pulse) + ')';
+      ctx.fillStyle = '#ff464d';
+      ctx.strokeStyle = '#4d0e1a';
+      ctx.lineWidth = Math.max(2, S * 4);
       ctx.beginPath();
       for (var k = 0; k < 3; k++) {
         var bx = (k - 1) * r * 0.62;
         ctx.moveTo(bx - r * 0.30, r * 0.5);
         ctx.lineTo(bx, -r * 0.62);
         ctx.lineTo(bx + r * 0.30, r * 0.5);
+        ctx.closePath();
       }
-      ctx.fill();
+      ctx.stroke(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,222,150,' + pulse + ')'; ctx.lineWidth = S * 1.6; ctx.stroke();
       ctx.restore();
     }
   }
@@ -784,10 +892,24 @@
       ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(img, sp.x - r, sp.y - r + bob, r * 2, r * 2);
       ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = '#eafff9';
+      ctx.save();
+      ctx.translate(sp.x, sp.y + bob);
+      var u = Math.max(7, S * 12), m = Math.cos(time * 2.9 + i) * u * .40;
+      var rim = Math.max(.71, Math.abs(Math.sin(time * 2.9 + i)));
+      ctx.strokeStyle = '#12334b';
+      ctx.lineWidth = Math.max(2, 3.8 * S);
       ctx.beginPath();
-      ctx.arc(sp.x, sp.y + bob, 6 * S, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(0, -u*1.2); ctx.lineTo(u*rim, 0); ctx.lineTo(0, u*1.2);
+      ctx.lineTo(-u*rim, 0); ctx.closePath();
+      ctx.fillStyle = '#03b3d0'; ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#bdffff'; ctx.lineWidth *= .5; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -u*1.2); ctx.lineTo(m, 0);
+      ctx.lineTo(0, u*1.2); ctx.lineTo(-u*rim, 0); ctx.closePath();
+      ctx.fillStyle = '#95fff5'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -u*1.2); ctx.lineTo(u*rim, 0);
+      ctx.lineTo(m, 0); ctx.closePath();
+      ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.restore();
     }
   }
 
@@ -806,22 +928,33 @@
     ctx.fillStyle = g;
     ctx.fillRect(sp.x - 16 * S, 0, 32 * S, sp.y);
     ctx.globalCompositeOperation = 'source-over';
+    ctx.save();
+    ctx.translate(sp.x, sp.y);
+    ctx.strokeStyle = '#563626'; ctx.lineWidth = 7 * S;
+    ctx.beginPath(); ctx.arc(0, 0, S * 27, 0, 2 * Math.PI); ctx.stroke();
+    ctx.strokeStyle = '#ffdd76'; ctx.lineWidth = 4 * S; ctx.stroke();
+    ctx.rotate(-time * 1.15);
+    for (var j = 0; j < 4; j++) {
+      ctx.fillStyle = '#fff1ca';
+      ctx.fillRect(31 * S, -2 * S, (6 + 9*pulse) * S, 4 * S);
+      ctx.rotate(Math.PI / 2);
+    }
+    ctx.restore();
   }
 
-  function rope(world) {
+  function rope(world, frame) {
     var info = SH.Physics.ropeInfo(world);
     if (!info) return;
     var p = world.p;
     var pts = [];
     for (var i = 0; i < info.pivots.length; i++) pts.push(worldToScreen(info.pivots[i].x, info.pivots[i].y));
-    var pp = worldToScreen(p.x, p.y);
+    var pp = frame ? frame.tip : worldToScreen(p.x, p.y);
 
     /* The line extends over ~70ms when first fired, from the player out
        to the anchor, so a latch reads as a shot rather than a snap. */
     var t = SH.clamp(world.hook.t, 0, 1);
     if (t < 1) {
       var a = pts[0];
-      pp = worldToScreen(p.x, p.y);
       var ex = SH.lerp(pp.x, a.x, t), ey = SH.lerp(pp.y, a.y, t);
       ctx.strokeStyle = SH.PALETTE.cable;
       ctx.lineWidth = Math.max(1.5, 2.4 * camera.scale);
@@ -859,7 +992,7 @@
     ctx.stroke();
   }
 
-  function player(world) {
+  function player(world, frame) {
     var p = world.p, S = camera.scale;
     var sp = worldToScreen(p.x, p.y);
     var r = p.r * S * 1.16;
@@ -875,6 +1008,13 @@
     var trailAng = speed > 80 ? ang + Math.PI - bodyLean : Math.PI * 0.5;
 
     motionWake(sp.x, sp.y, r, speed, ang, S);
+    if (frame) drawSuit(frame);
+    else drawFallback(world, sp, r, S, facing, armAng, bodyLean, trailAng, ropeData);
+    if (!world.hook.attached && !world.dead) reticle(world, p, frame ? frame.tip : sp, S);
+  }
+
+  function drawFallback(world, sp, r, S, facing, armAng, bodyLean, trailAng, ropeData) {
+    var p = world.p, speed = SH.len(p.vx, p.vy);
 
     ctx.save();
     ctx.translate(sp.x, sp.y);
@@ -966,32 +1106,36 @@
 
     ctx.restore();
 
-    /* Aim reticle — only while unhooked, so it does not clutter a swing. */
-    if (!world.hook.attached && !world.dead) {
-      var aim = worldToScreen(world.aim.x, world.aim.y);
-      var dx = world.aim.x - p.x, dy = world.aim.y - p.y;
-      var d = SH.len(dx, dy);
-      var inRange = d <= SH.TUNE.maxRange;
-      var hit = SH.Physics.rayCast(world, p.x, p.y, dx, dy, SH.TUNE.maxRange);
-      ctx.strokeStyle = hit ? 'rgba(255,215,110,0.85)' : 'rgba(233,241,247,0.28)';
-      ctx.lineWidth = Math.max(1, 1.4 * S);
-      ctx.setLineDash([6 * S, 7 * S]);
-      ctx.beginPath();
-      ctx.moveTo(sp.x, sp.y);
-      var end = hit ? worldToScreen(hit.x, hit.y) : aim;
-      ctx.lineTo(end.x, end.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      if (hit) {
-        ctx.strokeStyle = 'rgba(255,215,110,0.95)';
-        ctx.lineWidth = Math.max(1.4, 2 * S);
-        ctx.beginPath(); ctx.arc(end.x, end.y, 8 * S, 0, Math.PI * 2); ctx.stroke();
-      }
-      if (!inRange && !hit) {
-        ctx.fillStyle = 'rgba(233,241,247,0.4)';
-        ctx.beginPath(); ctx.arc(aim.x, aim.y, 3 * S, 0, Math.PI * 2); ctx.fill();
-      }
+  }
+
+  function reticle(world, p, sp, S) {
+    ctx.save();
+    ctx.shadowColor = '#061325';
+    ctx.shadowBlur = 3 * DPR;
+    var aim = worldToScreen(world.aim.x, world.aim.y);
+    var dx = world.aim.x - p.x, dy = world.aim.y - p.y;
+    var d = SH.len(dx, dy);
+    var inRange = d <= SH.TUNE.maxRange;
+    var hit = SH.Physics.rayCast(world, p.x, p.y, dx, dy, SH.TUNE.maxRange);
+    ctx.strokeStyle = hit ? 'rgba(255,215,110,0.85)' : 'rgba(233,241,247,0.28)';
+    ctx.lineWidth = Math.max(1, 1.4 * S);
+    ctx.setLineDash([6 * S, 7 * S]);
+    ctx.beginPath();
+    ctx.moveTo(sp.x, sp.y);
+    var end = hit ? worldToScreen(hit.x, hit.y) : aim;
+    ctx.lineTo(end.x, end.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (hit) {
+      ctx.strokeStyle = 'rgba(255,215,110,0.95)';
+      ctx.lineWidth = Math.max(1.4, 2 * S);
+      ctx.beginPath(); ctx.arc(end.x, end.y, 8 * S, 0, Math.PI * 2); ctx.stroke();
     }
+    if (!inRange && !hit) {
+      ctx.fillStyle = 'rgba(233,241,247,0.4)';
+      ctx.beginPath(); ctx.arc(aim.x, aim.y, 3 * S, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
   }
 
   function drawLimb(x, y, angle, len, bend, width, color) {
@@ -1293,15 +1437,16 @@
     if (world) {
       rainPass(world, false);
       tiles(world);
-      routeDressing(world);
+      if (!ready(art[skies[world.levelIndex]])) routeDressing(world);
       worldLighting(world);
       hazards(world);
       beacon(world);
       cores(world);
       if (SH.Particles && SH.Particles.draw) SH.Particles.draw(ctx, camera, worldToScreen);
       impactCues();
-      rope(world);
-      if (!world.dead) player(world);
+      var frame = suit(world);
+      rope(world, frame);
+      if (!world.dead) player(world, frame);
       stormFront(world);
       rainPass(world, true);
       foregroundScud(world);

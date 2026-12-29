@@ -29,34 +29,6 @@
   U.init = function () {
     root = global.document.getElementById('sh-ui');
     if (!root) return;
-    if (!global.document.getElementById('sh-title-vignette-style')) {
-      var titleStyle = global.document.createElement('style');
-      titleStyle.id = 'sh-title-vignette-style';
-      titleStyle.textContent =
-        '.sh-screen--title{position:relative;overflow:hidden;}' +
-        '.sh-screen--title>.sh-card{position:relative;z-index:1;}' +
-        '.sh-screen--title>.sh-card--title{width:min(400px,100%);' +
-          'background:linear-gradient(180deg,rgba(18,31,44,.82),rgba(7,14,23,.88));' +
-          'box-shadow:-14px 18px 58px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06),' +
-          '0 0 24px rgba(111,240,214,.045);}' +
-        '.sh-title-vignette{position:absolute;inset:0;z-index:0;pointer-events:none;' +
-          'color:rgba(91,224,213,.72);opacity:.72;}' +
-        '.sh-title-vignette svg{display:block;width:100%;height:100%;}' +
-        '.sh-title-vignette .sh-vig-ring{fill:none;stroke:var(--gold,#f4c95d);' +
-          'stroke-width:2;filter:drop-shadow(0 0 7px rgba(244,201,93,.75));}' +
-        '.sh-title-vignette .sh-vig-tether{fill:none;stroke:currentColor;stroke-width:2;' +
-          'stroke-dasharray:6 7;stroke-linecap:round;}' +
-        '.sh-title-vignette .sh-vig-arc{fill:none;stroke:var(--gold,#f4c95d);stroke-width:2;' +
-          'stroke-dasharray:4 6;stroke-linecap:round;opacity:.85;}' +
-        '.sh-title-vignette .sh-vig-cue{fill:rgba(233,241,247,.68);font:600 10px/1 var(--disp, sans-serif);' +
-          'letter-spacing:.14em;text-anchor:middle;}' +
-        '@media (max-width:680px){.sh-title-vignette{inset:0 0 auto;height:46%;opacity:.55;}' +
-          '.sh-screen--title>.sh-card--title{align-self:end;margin-bottom:4px;}' +
-          '.sh-title-vignette .sh-vig-cue{font-size:9px;}}' +
-        '@media (max-width:620px){' +
-          '.sh-title-vignette .sh-vig-cue{font-size:9px;}}';
-      (global.document.head || global.document.documentElement).appendChild(titleStyle);
-    }
     root.innerHTML = '';
 
     /* --- HUD --- */
@@ -71,6 +43,7 @@
       '<div class="sh-hud-mid">' +
         '<div id="sh-combo" class="sh-combo">×1</div>' +
         '<div id="sh-air" class="sh-air"><i></i></div>' +
+        '<span id="sh-dash">DASH READY</span>' +
       '</div>' +
       '<div class="sh-hud-right">' +
         '<div class="sh-stat"><span class="sh-k">LEVEL</span><b id="sh-level">1</b></div>' +
@@ -78,7 +51,7 @@
       '</div>';
     root.appendChild(els.hud);
 
-    els.warn = el('div', 'sh-warn', 'THE FRONT IS ON YOU');
+    els.warn = el('div', 'sh-warn', 'STORM CLOSING IN');
     els.warn.setAttribute('role', 'alert');
     els.warn.setAttribute('aria-live', 'assertive');
     els.warn.setAttribute('aria-hidden', 'true');
@@ -100,7 +73,7 @@
     els.coach.setAttribute('aria-hidden', 'true');
     els.coach.style.cssText =
       'position:absolute;left:50%;bottom:calc(64px + var(--safe-b));' +
-      'transform:translate(-50%,8px);max-width:min(320px,calc(100vw - 112px));' +
+      'transform:translate(-50%,8px);width:max-content;max-width:min(320px,calc(100vw - 76px));' +
       'padding:8px 12px;border:1px solid rgba(233,241,247,.18);border-radius:9px;' +
       'background:rgba(7,14,23,.78);box-shadow:0 8px 26px rgba(0,0,0,.35);' +
       'backdrop-filter:blur(5px);text-align:center;pointer-events:none;opacity:0;' +
@@ -132,9 +105,16 @@
       e.preventDefault();
       SH.Audio.resume();
       SH.Audio.toggleMuted();
+      els.mute.blur();
       syncMute();
     });
     root.appendChild(els.mute);
+    els.pause = el('button', 'sh-pause', 'Ⅱ');
+    els.pause.setAttribute('aria-label', 'Pause run');
+    els.pause.addEventListener('click', function () {
+      if (SH.Game.state.phase === 'playing') SH.Game.togglePause();
+    });
+    root.appendChild(els.pause);
     SH.on('muted', syncMute);
 
     U.setScreen('boot');
@@ -251,7 +231,7 @@
 
     if (!learned.hook) {
       showCoach('hook', SH.Input.isTouch ? 'HOLD TO HOOK' : 'HOLD MOUSE TO HOOK',
-        'Aim at bright hull or girder surfaces');
+        'Aim above you for a gold ring');
       positionHookCoach(world);
     } else if (!learned.reel) {
       showCoach('reel', SH.Input.isTouch ? 'DRAG UP / DOWN TO REEL' : 'W / S TO REEL',
@@ -300,46 +280,30 @@
       card.appendChild(kicker('WRECK-FIELD SALVAGE DIVISION'));
       card.appendChild(el('h1', 'sh-title', 'STORMHOOK'));
       card.appendChild(el('p', 'sh-sub',
-        'Salvage the wreck-fields ahead of the front. Point, latch, swing — and keep your boots off the deck.'));
+        'Outrun the storm. Swing right to the gold beacon in each of five wrecks. Collect turquoise cores along the way.'));
       var how = el('div', 'sh-rows');
       how.setAttribute('aria-label', 'Controls');
       how.innerHTML = SH.Input.isTouch
-        ? row('1 · LATCH', 'Hold at target') +
+        ? row('1 · LATCH', 'Hold on overhead steel') +
           row('2 · SHAPE ARC', 'Drag ↑↓ to reel') +
           row('3 · RELEASE', 'Lift · second finger dashes')
-        : row('1 · LATCH', 'Hold mouse at target') +
+        : row('1 · LATCH', 'Hold mouse on overhead steel') +
           row('2 · SHAPE ARC', 'W/S reel · A/D lean') +
           row('3 · RELEASE', 'Lift mouse · Space dashes');
       card.appendChild(how);
       card.appendChild(el('p', 'sh-note',
-        'Stay airborne to raise the multiplier. Landing resets it. R restarts · P pauses.'));
+        'Stay airborne to build your multiplier. Landing resets it.'));
       var best = SH.store.get('best', 0);
       if (best > 0) card.appendChild(el('p', 'sh-best', 'Best run: ' + SH.fmtNum(best)));
-      card.appendChild(btn('Begin the run', function () { SH.Game.startRun(0); }, 'sh-btn--go'));
-      var vignette = el('div', 'sh-title-vignette');
-      vignette.setAttribute('aria-hidden', 'true');
-      vignette.style.pointerEvents = 'none';
-      vignette.innerHTML =
-        '<svg viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
-          '<path class="sh-vig-tether" d="M205 430 C270 315 345 245 435 175" />' +
-          '<path class="sh-vig-arc" d="M245 455 C315 555 445 535 565 365" />' +
-          '<circle class="sh-vig-ring" cx="435" cy="175" r="42" />' +
-          '<circle cx="435" cy="175" r="7" fill="var(--gold,#f4c95d)" opacity=".9" />' +
-          '<g transform="translate(190 405) scale(1.35)" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">' +
-            '<circle cx="0" cy="-34" r="10" fill="currentColor" stroke="none" />' +
-            '<path d="M0 -22 L-8 10 L-25 42 M-7 10 L20 30 L36 15 M-8 42 L-20 65 M-8 42 L12 65" />' +
-            '<path d="M20 30 L42 17" stroke="var(--gold,#f4c95d)" />' +
-          '</g>' +
-          '<path d="M565 365 l18 -8 l-8 18" fill="none" stroke="var(--gold,#f4c95d)" stroke-width="2" />' +
-          '<text class="sh-vig-cue" x="435" y="245">HOLD · SWING · RELEASE</text>' +
-        '</svg>';
-      s.appendChild(vignette);
+      card.appendChild(btn('Begin the run', function () { SH.Game.startRun(st.levelIndex); }, 'sh-btn--go'));
     }
 
     else if (name === 'paused') {
       card.appendChild(kicker('RUN SUSPENDED'));
       card.appendChild(el('h2', null, 'Paused'));
-      card.appendChild(el('p', 'sh-sub', 'Your momentum is held. Resume when you are ready to outrun the front.'));
+      card.appendChild(el('p', 'sh-sub', SH.Input.isTouch
+        ? 'Hold ahead and above you to swing. Drag up to reel in. Lift to release. Tap with a second finger to dash.'
+        : 'Hold the mouse to swing. W and S reel the cable, A and D lean, Space dashes. Release to fly.'));
       card.appendChild(btn('Resume', function () { SH.Game.togglePause(); }, 'sh-btn--go'));
       card.appendChild(btn('Restart level', function () { SH.Game.restartLevel(); }));
     }
@@ -404,6 +368,7 @@
     }
 
     setText('sh-cores', world.cores_taken + '/' + world.cores.length);
+    setText('sh-dash', world.p.dashCd > 0 ? 'DASH ' + world.p.dashCd.toFixed(1) + 's' : 'DASH READY');
     setText('sh-level', (st.levelIndex + 1) + '/' + SH.Levels.count());
     setText('sh-time', SH.fmtTime(world.time));
 

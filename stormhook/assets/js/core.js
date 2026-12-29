@@ -277,10 +277,14 @@
     /* --- keyboard --- */
     global.addEventListener('keydown', function (e) {
       var k = keyName(e);
-      if (!k) return;
+      if (!k || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
+      if (e.target && /^(BUTTON|A)$/.test(e.target.tagName) &&
+          (k === 'enter' || k === 'space')) return;
       if (k === 'space' || k.indexOf('arrow') === 0) e.preventDefault();
       D[k] = true;
-      SH.emit('key', k);
+      if (!e.repeat && (k === 'space' || k === 'shift') && SH.Game &&
+          SH.Game.state.phase === 'playing') self._tapDash = true;
+      if (!e.repeat) SH.emit('key', k);
     }, { passive: false });
 
     global.addEventListener('keyup', function (e) {
@@ -290,8 +294,7 @@
 
     /* Never leave a key stuck down when the tab loses focus. */
     global.addEventListener('blur', function () {
-      for (var k in D) if (Object.prototype.hasOwnProperty.call(D, k)) D[k] = false;
-      self._touchId = null;
+      self.reset();
     });
 
     /* --- mouse --- */
@@ -332,6 +335,7 @@
           D.hook = true;
         } else {
           /* Any second finger is the dash. */
+          self._tapDash = true;
           D.dash = true;
         }
       }
@@ -393,7 +397,8 @@
     this.reel = SH.clamp(reel, -1, 1);
 
     var dashHeld = !!(D.space || D.shift || D.dash);
-    this.dashPressed = dashHeld && !this._dashLatch;
+    this.dashPressed = !!this._tapDash || (dashHeld && !this._dashLatch);
+    this._tapDash = false;
     this._dashLatch = dashHeld;
   };
 
@@ -411,7 +416,7 @@
     for (var k in D) if (Object.prototype.hasOwnProperty.call(D, k)) D[k] = false;
     this.hook = this.hookPressed = this.hookReleased = false;
     this.reel = 0; this.lean = 0; this.dashPressed = false;
-    this._prevHook = false; this._dashLatch = false;
+    this._prevHook = false; this._dashLatch = false; this._tapDash = false;
     this._wheel = 0; this._touchReel = 0; this._touchId = null;
   };
 

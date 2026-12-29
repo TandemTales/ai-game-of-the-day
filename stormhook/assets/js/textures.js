@@ -93,31 +93,33 @@
     var m = SH.makeCanvas(size, size);
     var c = m.ctx;
     if (!c) return m.canvas;
-    var P = SH.PALETTE;
-    var th = size * 0.42, top = size * 0.29;
-
-    var g = c.createLinearGradient(0, top, 0, top + th);
-    g.addColorStop(0, P.iron);
-    g.addColorStop(0.35, P.hullLit);
-    g.addColorStop(1, P.hullDark);
-    c.fillStyle = g;
-    c.fillRect(0, top, size, th);
-
-    c.strokeStyle = 'rgba(0,0,0,0.45)';
-    c.lineWidth = Math.max(1, size / 32);
-    c.strokeRect(0, top, size, th);
-
-    /* Lattice web */
-    c.strokeStyle = 'rgba(0,0,0,0.30)';
+    // Physics treats a steel girder as a whole tile. Keep its bracing
+    // open and paint both flanges exactly on the collision boundaries.
+    var g = c.createLinearGradient(0, 0, 0, size);
+    g.addColorStop(0, '#163047');
+    g.addColorStop(.17, '#e4a452');
+    g.addColorStop(.48, '#815035');
+    g.addColorStop(.83, '#512f26');
+    g.addColorStop(1, '#edb550');
+    c.fillStyle = 'rgba(5,17,28,.62)';
+    c.fillRect(0, 0, size, size);
     c.beginPath();
-    for (var x = 0; x <= size; x += size / 3) {
-      c.moveTo(x, top); c.lineTo(x + size / 6, top + th);
-      c.moveTo(x + size / 6, top); c.lineTo(x, top + th);
+    c.moveTo(0, 0); c.lineTo(size, size);
+    c.moveTo(size, 0); c.lineTo(0, size);
+    c.moveTo(0, 0); c.lineTo(0, size);
+    c.moveTo(size, 0); c.lineTo(size, size);
+    for (var i = 0; i < 2; i++) {
+      c.lineWidth = size * (i ? .115 : .21);
+      c.strokeStyle = i ? g : '#121622';
+      c.stroke();
     }
-    c.stroke();
-
-    c.fillStyle = 'rgba(255,236,200,0.22)';
-    c.fillRect(0, top, size, Math.max(1, size * 0.05));
+    c.fillStyle = g;
+    c.fillRect(0, 0, size, size*.16);
+    c.fillRect(0, size*.82, size, size*.18);
+    c.fillStyle = '#152338';
+    c.beginPath(); c.arc(size/2, size/2, size*.115, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffd984';
+    c.beginPath(); c.arc(size/2, size*.48, size*.061, 0, Math.PI * 2); c.fill();
     return m.canvas;
   }
 

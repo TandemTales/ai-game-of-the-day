@@ -174,7 +174,7 @@ class Model:
         scene = self.scene
         scene.render.engine = 'CYCLES'
         scene.cycles.samples = 24 if lights else 12
-        if lights:
+        if lights and scene.view_settings.view_transform == 'AgX':
             scene.view_settings.look = 'AgX - Medium High Contrast'
         scene.cycles.use_denoising = True
         scene.render.resolution_x = 608

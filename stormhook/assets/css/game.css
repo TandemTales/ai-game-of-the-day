@@ -1,13 +1,4 @@
-/* =====================================================================
-   STORMHOOK — game.css   [OWNER: agent-ui]
-
-   All DOM styling: HUD, screens, modals. No external fonts — the stacks
-   below are system fonts only, so the game works offline and from
-   file://.
-
-   FIRST PASS (lead-authored scaffold, 2026-08-27).
-   ===================================================================== */
-
+/* Stormhook • local fonts, with a system fallback when played from disk. */
 :root {
   --ink: #05080d;
   --paper: #e9f1f7;
@@ -19,7 +10,7 @@
   --panel: rgba(8, 16, 26, 0.72);
   --stroke: rgba(233, 241, 247, 0.16);
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
-  --disp: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --disp: Outfit, "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
@@ -186,40 +177,6 @@ html, body {
 }
 .sh-screen.is-hidden { display: none; pointer-events: none; }
 
-/* The title is a briefing over the wreck field, not a detached dialog. Keep
-   the left side of the procedural sky visible and use the card edge as the
-   point where the player's hook line enters the scene. */
-.sh-screen--title {
-  place-items: center end;
-  padding-right: clamp(22px, 12vw, 180px);
-  background:
-    linear-gradient(90deg, rgba(3, 8, 14, .20), rgba(3, 8, 14, .45) 42%, rgba(3, 8, 14, .88) 78%),
-    linear-gradient(180deg, rgba(3, 8, 14, .10), rgba(3, 8, 14, .60));
-  backdrop-filter: none;
-}
-.sh-screen--title::before {
-  content: '';
-  position: absolute;
-  left: 8vw; top: 25%;
-  width: min(40vw, 560px); aspect-ratio: 1.65;
-  border: 1px solid rgba(111, 240, 214, .18);
-  border-radius: 50%;
-  transform: rotate(-18deg);
-  box-shadow: 0 0 0 12px rgba(111, 240, 214, .025),
-              0 0 80px rgba(111, 240, 214, .10);
-  pointer-events: none;
-}
-.sh-screen--title::after {
-  content: 'POINT  ·  LATCH  ·  RELEASE';
-  position: absolute;
-  left: clamp(22px, 8vw, 120px); bottom: calc(28% + var(--safe-b));
-  color: rgba(233, 241, 247, .48);
-  font: 700 10px/1 var(--mono);
-  letter-spacing: .24em;
-  text-shadow: 0 0 14px rgba(111, 240, 214, .35);
-  pointer-events: none;
-}
-
 .sh-card {
   width: min(440px, 100%);
   background: linear-gradient(180deg, rgba(19, 32, 46, .95), rgba(9, 16, 26, .96));
@@ -228,53 +185,6 @@ html, body {
   padding: 22px 20px;
   text-align: center;
   box-shadow: 0 24px 70px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .06);
-}
-.sh-card--title {
-  position: relative;
-  border-color: rgba(255, 215, 110, .26);
-  border-left: 3px solid rgba(255, 215, 110, .72);
-  background: linear-gradient(180deg, rgba(18, 31, 44, .90), rgba(7, 14, 23, .94));
-  box-shadow: -22px 24px 80px rgba(0, 0, 0, .46),
-              inset 0 1px 0 rgba(255, 255, 255, .07),
-              0 0 34px rgba(111, 240, 214, .06);
-}
-.sh-card--title::before {
-  content: '';
-  position: absolute;
-  left: -190px; top: 46%; width: 174px;
-  border-top: 1px dashed rgba(111, 240, 214, .60);
-  transform: rotate(-22deg);
-  transform-origin: right center;
-  filter: drop-shadow(0 0 5px rgba(111, 240, 214, .45));
-  pointer-events: none;
-}
-.sh-card--title::after {
-  content: '';
-  position: absolute;
-  left: -201px; top: calc(46% - 8px);
-  width: 14px; height: 14px;
-  border: 2px solid var(--gold);
-  border-radius: 50%;
-  box-shadow: 0 0 0 5px rgba(255, 215, 110, .07),
-              0 0 18px rgba(255, 215, 110, .48);
-  animation: shHookPulse 1.7s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes shHookPulse {
-  50% { transform: scale(1.16); opacity: .72; }
-}
-
-.sh-title {
-  margin: 0 0 6px;
-  /* The wordmark must fit the card's 356px content box. At 46px/.10em it
-     measured 379px and the final K hung over the card's right border on
-     every >=768px viewport; 44px/.06em measures ~346px and still reads as
-     the largest thing on the screen. */
-  font: 800 clamp(30px, 8vw, 44px)/1 var(--disp);
-  letter-spacing: .06em;
-  background: linear-gradient(180deg, #fff6dd, var(--brass));
-  -webkit-background-clip: text; background-clip: text;
-  color: transparent;
 }
 .sh-card h2 { margin: 0 0 10px; font-size: 23px; letter-spacing: .04em; }
 .sh-sub { margin: 0 0 14px; font-size: 14px; line-height: 1.55; color: rgba(233, 241, 247, .82); }
@@ -398,35 +308,98 @@ html, body {
   .sh-warn { top: calc(62px + var(--safe-t)); }
 }
 
-@media (max-width: 680px) {
-  .sh-screen--title {
-    place-items: center;
-    padding-right: 16px;
-  }
-  .sh-screen--title::before {
-    left: -18vw; top: 14%; width: 84vw;
-  }
-  .sh-screen--title::after {
-    left: 50%; bottom: calc(13% + var(--safe-b));
-    transform: translateX(-50%);
-    white-space: nowrap;
-    font-size: 8px;
-    letter-spacing: .16em;
-  }
-  .sh-card--title::before {
-    left: 50%; top: -38px; width: 92px;
-    transform: rotate(-66deg);
-    transform-origin: left center;
-  }
-  .sh-card--title::after {
-    left: calc(50% - 8px); top: -49px;
-  }
-}
-
 @media (max-width: 380px) {
   .sh-stat b { font-size: 17px; }
   .sh-air { width: 68px; }
   .sh-hud-mid { min-width: 74px; }
+}
+
+.sh-screen--title {
+  place-items: safe center end;
+  padding-right: clamp(24px, 6.4vw, 160px);
+  background: linear-gradient(90deg, transparent 33%, rgba(2,11,21,.62) 61%, #051525be 100%),
+              url('../art/stormcover.webp') 26% 48% / cover no-repeat, #061527;
+  backdrop-filter: none;
+}
+.sh-card--title {
+  width: min(42vw, 570px);
+  border: none;
+  padding: 10px 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+.sh-card--title .sh-k { font-size: clamp(10px, 1vw, 13px); color: #84e9ed; letter-spacing: .24em; }
+.sh-title {
+  margin: 0 0 14px;
+  font: 400 min(6.1vw, 83px)/1 Bungee, var(--disp);
+  letter-spacing: -.035em;
+  background: linear-gradient(168deg, #fffdea 0%, #ffda79 48%, #f1ac3d 88%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 3px 0 #834029) drop-shadow(0 10px 13px #02081399);
+  color: transparent;
+}
+.sh-card--title .sh-sub { color: #e2f0fa; font-size: clamp(15px, 1.45vw, 21px); line-height: 1.4; }
+.sh-card--title .sh-row { padding: clamp(6px, 1.35vh, 14px) 2px; color: var(--teal); font-size: clamp(13px, 1.24vw, 18px); }
+.sh-card--title .sh-row b { color: var(--paper); font: 500 1em var(--disp); }
+.sh-card--title .sh-note { color: #bfd0da; font-size: clamp(13px, 1.1vw, 17px); }
+.sh-card--title .sh-btn--go {
+  margin-top: 20px;
+  border-radius: 6px;
+  font-size: clamp(16px, 1.4vw, 22px);
+  min-height: clamp(46px, 7vh, 64px);
+  background: linear-gradient(110deg, #ffe69d, #ffbe4c 84%);
+  box-shadow: 0 3px 0 #a05b2b, 0 12px 38px #efa03726;
+}
+#sh-dash {
+  font: 700 10px/1 var(--mono); letter-spacing: .07em;
+  background: #081b2bdd; color: #9dfbff; border-radius: 4px; padding: 4px 7px;
+}
+.sh-pause {
+  display: none; position: absolute; bottom: calc(12px + var(--safe-b)); left: calc(12px + var(--safe-l));
+  min-width: 44px; min-height: 44px; background: var(--panel); border: 1px solid var(--stroke);
+  border-radius: 99px; color: var(--paper); font-weight: 900; cursor: pointer;
+}
+.sh-playing .sh-back { display: none; }
+.sh-playing .sh-pause { display: block; }
+.sh-hud-left, .sh-hud-right { padding: 8px 12px; border-radius: 7px; background: #051426c9; }
+.sh-stat .sh-k { color: #a6c6d6; }
+@media (max-aspect-ratio: 11/10), (max-width: 660px) and (min-height: 480px) {
+  .sh-screen--title {
+    place-items: safe end center;
+    padding: calc(14px + var(--safe-t)) 22px calc(64px + var(--safe-b));
+    background: linear-gradient(transparent 24%, #041525ad 43%, #041525 58%),
+      url('../art/stormcover.webp') 13% 0 / auto 55% no-repeat, #041525;
+  }
+  .sh-card--title { width: min(100%, 500px); }
+  .sh-title { font-size: min(12.4vw, 72px); }
+  .sh-card--title .sh-row { font-size: clamp(12px,3.46vw,16px); padding: .72em 0; }
+  .sh-card--title .sh-sub { font-size: clamp(14px, 3.84vw, 18px); }
+  .sh-card--title .sh-note { margin: 0; }
+}
+@media (max-width: 420px) {
+  .sh-hud { gap: 3px; top: calc(7px + var(--safe-t)); left: 6px; right: 6px; }
+  .sh-hud-left, .sh-hud-right { padding: 5px 6px; }
+  .sh-stat b { font-size: 16px; }
+  .sh-hud-mid { min-width: 78px; }
+}
+@media (max-height: 700px) {
+  .sh-card--title .sh-btn--go { margin-top: 10px; }
+  .sh-card--title .sh-row { padding: 5px 0; }
+  .sh-card--title .sh-rows, .sh-card--title .sh-sub { margin-bottom: 7px; }
+  .sh-title { margin-bottom: 8px; }
+}
+@media (max-height: 490px) and (min-aspect-ratio: 11/10) {
+  .sh-card--title { width: min(46vw, 414px); padding: 0; }
+  .sh-screen--title { padding: 8px 4vw 8px 12px; }
+  .sh-title { font-size: min(5.8vw, 11vh); }
+  .sh-card--title .sh-row { font-size: 12.5px; padding: 4px 0; }
+  .sh-card--title .sh-sub { font-size: 13px; }
+  .sh-card--title .sh-note, .sh-card--title .sh-best { display: none; }
+  .sh-card--title .sh-btn--go { min-height: 40px; }
+  .sh-mute { right: auto; left: calc(110px + var(--safe-l)); }
+  .sh-playing .sh-mute { left: auto; right: calc(12px + var(--safe-r)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

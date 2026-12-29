@@ -60,6 +60,9 @@
     });
 
     SH.on('key', onKey);
+    global.document.addEventListener('visibilitychange', function () {
+      if (global.document.hidden && G.state.phase === 'playing') G.togglePause();
+    });
 
     var lv = parseInt(qs('level'), 10);
     var start = (isFinite(lv) && lv >= 1) ? Math.min(lv, SH.Levels.count()) - 1 : 0;
@@ -113,9 +116,20 @@
     if (SH.Audio && SH.Audio.music) SH.Audio.music('run');
   };
 
-  function loadLevel(i) {
+  function loadLevel(i, retry) {
     G.world = SH.Physics.makeWorld(i);
-    G.state.levelScore = 0;
+    if (retry) {
+      // The score survives a fall. Keep the same cores banked on that
+      // wreck, so a retry doesn't duplicate points or reset its subtotal.
+      for (var j = 0; j < retry.cores.length; j++) {
+        if (retry.cores[j].taken) {
+          G.world.cores[j].taken = true;
+          G.world.cores_taken++;
+        }
+      }
+    } else {
+      G.state.levelScore = 0;
+    }
     acc = 0; clearTimer = 0; deathTimer = 0;
     SH.Input.reset();
     if (SH.Render.onLevel) SH.Render.onLevel(G.world);
@@ -124,7 +138,7 @@
   }
 
   G.restartLevel = function () {
-    loadLevel(G.state.levelIndex);
+    loadLevel(G.state.levelIndex, G.world);
     setPhase('playing');
   };
 
@@ -239,18 +253,20 @@
   function update(dt) {
     var st = G.state, w = G.world;
 
+    if (st.phase === 'paused') return;
     if (SH.Particles && SH.Particles.update) SH.Particles.update(dt);
     if (SH.UI && SH.UI.update) SH.UI.update(dt);
 
     if (st.phase === 'playing' && w) {
-      SH.Input.beginFrame();
+      // Consume input edges only on a frame with a physics step.
+      acc += dt;
+      if (acc >= FIXED_DT) SH.Input.beginFrame();
 
       /* The aim point is a world position under the cursor/finger. */
       var aw = SH.Render.worldFromScreen(SH.Input.aim.x, SH.Input.aim.y);
       SH.Input.aimWorld.x = aw.x; SH.Input.aimWorld.y = aw.y;
       w.aim.x = aw.x; w.aim.y = aw.y;
 
-      acc += dt;
       var steps = 0;
       while (acc >= FIXED_DT && steps < MAX_STEPS) {
         SH.Physics.step(w, SH.Input, FIXED_DT);
@@ -265,7 +281,7 @@
       if (steps >= MAX_STEPS) acc = 0;
 
       drainEvents(w);
-      SH.Input.endFrame();
+      if (steps) SH.Input.endFrame();
 
       if (w.dead) {
         deathTimer += dt;
@@ -303,7 +319,8 @@
     if (G.state.submitted) return;
     G.state.submitted = true;
     score = Math.round(score);
-    if (!(score > 0)) return;
+    if (!(score > 0) || global.location.protocol === 'file:') return;
+    var finished = G.world;
     try {
       var res = await fetch('/api/leaderboard/rank?gameId=' + encodeURIComponent(GAME_ID) +
                             '&score=' + encodeURIComponent(score),
@@ -311,6 +328,7 @@
       if (!res.ok) return;
       var data = await res.json();
       var rank = Number(data && data.rank);
+      if (G.world !== finished || G.state.phase !== 'gameover') return;
       if (!isFinite(rank) || rank <= 0 || rank > 20) return;
 
       var name = await SH.UI.prompt({
@@ -322,10 +340,14 @@
       if (name == null) return;
       name = String(name).trim().replace(/[^\w \-'.!]/g, '').slice(0, 20);
       if (!name) return;
-      await fetch('/api/leaderboard/submit', {
+      var posted = await fetch('/api/leaderboard/submit', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ gameId: GAME_ID, name: name, score: score })
       });
+      if (!posted.ok) {
+        if (SH.UI.toast) SH.UI.toast('Could not submit score', 2800);
+        return;
+      }
       if (SH.UI.toast) SH.UI.toast('🏆 Submitted — rank #' + rank, 2800);
     } catch (e) { /* offline: the game does not care */ }
   }

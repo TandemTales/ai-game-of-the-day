@@ -25,6 +25,45 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'stormhook'(p,phone) {
+    const press = sel=>phone?p.tap(sel):p.click(sel);
+    await press('.sh-card--title .sh-btn--go');
+    await p.waitForFunction(()=>SH.Game.world?.p.onGround);
+    assert.equal(await p.evaluate(()=>SH.Poses.tips.length),24);
+    const {x,y} = await p.evaluate(()=>SH.Input.aim);
+    const cdp = await p.context().newCDPSession(p);
+    const touch = (type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+    if (phone) await touch('touchStart',[{x,y}]);
+    else {await p.mouse.move(x,y);await p.mouse.down();}
+    await p.waitForFunction(()=>SH.Game.world.hook.attached);
+    if (phone) await touch('touchMove',[{x,y:y-45}]);
+    else await p.keyboard.down('w');
+    await p.waitForFunction(()=>SH.Input.reel<0);
+    if (phone) await touch('touchEnd',[]);
+    else {await p.keyboard.up('w');await p.mouse.up();}
+    await p.waitForFunction(()=>!SH.Game.world.hook.attached);
+    await press('.sh-pause');
+    const t=await p.evaluate(()=>SH.Game.world.time);
+    await p.waitForTimeout(180);
+    assert.equal(await p.evaluate(()=>SH.Game.world.time),t);
+    await press('.sh-card--paused .sh-btn--go');
+    // Check banking through retries without depending on precise swing timing.
+    await p.evaluate(()=>{
+      SH.Game.startRun(0);
+      const w=SH.Game.world;
+      w.p.x=w.cores[0].x; w.p.y=w.cores[0].y;
+    });
+    await p.waitForFunction(()=>SH.Game.world.cores_taken===1);
+    const bank=await p.evaluate(()=>SH.Game.state.runScore);
+    assert.ok(bank>0);
+    await p.evaluate(()=>SH.Game.restartLevel());
+    assert.deepEqual(await p.evaluate(()=>{
+      const {world:w,state:s}=SH.Game;
+      return [w.cores[0].taken,w.cores_taken,s.coresTotal,s.runScore,s.levelScore];
+    }),[true,1,1,bank,bank]);
+    await p.evaluate(()=>SH.Game.startRun(0));
+    assert.equal(await p.evaluate(()=>SH.Game.world.cores[0].taken),false);
+  },
   async 'zephyr-circuit'(p,phone) {
     p.setDefaultTimeout(55000);
     const press=s=>phone?p.tap(s):p.click(s);

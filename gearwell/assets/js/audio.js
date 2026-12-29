@@ -1,7 +1,9 @@
 (function (global) {
   'use strict';
-  var GW = global.GW = global.GW || {}, ctx;
+  var GW = global.GW = global.GW || {}, ctx, muted = false;
+  try { muted = global.localStorage.getItem('gw-muted') === '1'; } catch (e) {}
   function tone(freq, duration, shape, volume) {
+    if (muted) return;
     try {
       var AudioContext = global.AudioContext || global.webkitAudioContext;
       if (!AudioContext) return;
@@ -14,7 +16,12 @@
       osc.connect(gain); gain.connect(ctx.destination); osc.start(at); osc.stop(at + duration);
     } catch (e) { /* The game remains playable without audio. */ }
   }
-  GW.Audio = { move: function () { tone(225, .05, 'triangle', .018); },
+  GW.Audio = { isMuted: function () { return muted; },
+    toggle: function () {
+      muted = !muted;
+      try { global.localStorage.setItem('gw-muted', muted ? '1' : '0'); } catch (e) {}
+    },
+    move: function () { tone(225, .05, 'triangle', .018); },
     rotate: function () { tone(360, .08, 'sine', .035); },
     lock: function () { tone(130, .12, 'triangle', .05); },
     clear: function () { tone(650, .4, 'sine', .06); },

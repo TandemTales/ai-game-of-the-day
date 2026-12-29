@@ -1,14 +1,19 @@
 :root{color-scheme:dark;--ink:#edf3ee;--muted:#a7bdc6;--line:#49697a;--gold:#f1c979}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:#08111f;color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
-/* A quiet machine chamber puts the illuminated well at the centre of the room.
-   Fixed decorative layers never participate in the responsive board layout. */
-body{isolation:isolate;background:#071018;background-image:radial-gradient(ellipse at 18% 12%,#78604026,transparent 43%),radial-gradient(ellipse at 76% 70%,#25516144,transparent 48%),linear-gradient(115deg,#101c23,#09131b 47%,#050a10);background-attachment:fixed}
+/* The illuminated dial and crucibles stay out of the 10 × 20 grid. */
+html,body{font-family:Outfit,system-ui,sans-serif}
+body{isolation:isolate;background:#081623}
 body::before,body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
-/* A level roof lintel, warm refractory wall and cool piers establish an industrial
-   room without a circular graphic competing with the machine silhouette. */
-body::before{background:radial-gradient(ellipse at 23% 42%,#a86a3025,transparent 36%),radial-gradient(ellipse at 82% 60%,#35647620,transparent 33%),linear-gradient(180deg,transparent 12%,#02090cc2 12.1% 14.2%,#66716430 14.3%,#09141a 14.5% 16%,transparent 16.1%),linear-gradient(90deg,transparent 12%,#3d4842 12.1%,#101b1e 12.6% 16%,#665c3b25 16.1%,#172526 16.3%,transparent 16.5%,transparent 82%,#24383b 82.1%,#071016 82.7% 86%,#43524a 86.1%,#101e25 86.3%,transparent 86.5%),linear-gradient(110deg,#43332642,transparent 34% 68%,#18303d2b),linear-gradient(0deg,transparent 0 39%,#070f1450 39.2% 40%,transparent 40.2%);box-shadow:inset 0 0 14vw #0009}
-body::after{top:78%;background:repeating-conic-gradient(from 80deg at 50% -14%,transparent 0deg 9.7deg,#a8bcb915 9.8deg 10deg,transparent 10.1deg 20deg),linear-gradient(#0b172200,#08121c 54%),repeating-linear-gradient(0deg,#708b8f12 0 1px,transparent 1px 40px);mask-image:linear-gradient(transparent,#000 28%);opacity:.7}
+body::before{
+  background:linear-gradient(180deg,#04101b3d,#03152526 45%,#04101877),
+    url('../art/clockshop.webp') center/cover;
+  box-shadow:inset 0 0 14vw #02090e8a;
+}
+body::after{
+  background:radial-gradient(ellipse at 55% 54%,#071925a3,transparent 62%);
+}
+@media(max-aspect-ratio:4/5){body::before{background-position:18% center}}
 button{font:inherit;cursor:pointer}
 a{color:#cae4e7;text-decoration:none}
 a:hover{text-decoration:underline}
@@ -151,24 +156,6 @@ footer a{white-space:nowrap}
   footer{z-index:1;grid-column:2;grid-row:2;align-self:end;display:block;width:100%;height:62px;margin:0;padding:0 12px 8px;font-size:11px}
   footer a{display:block;margin-top:6px}
 }
-/* Full-height cast supports frame the cabinet at desktop scale. Their broad
-   return faces and stepped feet establish a near plane; no fine wallpaper
-   grid competes with the puzzle. The right counterweight ends higher. */
-@media(min-width:1000px) and (min-height:820px){
-  .shell{position:relative;isolation:isolate}
-  .shell::before,.shell::after{content:"";position:fixed;pointer-events:none;z-index:-1;top:15%;bottom:8%;width:clamp(78px,10vw,240px);background:linear-gradient(90deg,#040b10 0 16%,#6b6550 17%,#383e36 22%,#17292c 40%,#0b1920 73%,#030c12 74%);clip-path:polygon(16% 0,81% 0,81% 64%,100% 73%,100% 96%,74% 100%,0 100%,0 91%,16% 85%);filter:drop-shadow(20px 15px 18px #0009)}
-  .shell::before{right:calc(50% + var(--cabinet-width) / 2 + 5vw);background:linear-gradient(180deg,transparent 0 26%,#a695624f 26.1% 26.4%,#29372ee8 26.5% 28.1%,#030b11df 28.2% 29%,transparent 29.2% 68%,#7b77534f 68.1% 68.4%,#1e302fe8 68.5% 70.1%,#030b11df 70.2% 71%,transparent 71.2%),linear-gradient(100deg,#030b11 0 15%,#b59a64 16%,#75694b 19%,#3c4438 25%,#253536 43%,#101f26 74%,#040d13 75%)}
-  .shell::after{left:calc(50% + var(--cabinet-width) / 2 + 6vw);top:15%;bottom:27%;width:clamp(66px,8vw,190px);transform:scaleX(-1);background:linear-gradient(180deg,transparent 0 15%,#86a7a44f 15.1% 15.5%,#233c40ed 15.6% 18.8%,#01090ee8 18.9% 20%,transparent 20.2% 72%,#738f894f 72.1% 72.5%,#1a3036ed 72.6% 75.8%,#030b11e8 75.9% 77%,transparent 77.2%),linear-gradient(90deg,#030b11 0 15%,#617575 16%,#3a5253 20%,#20373d 28%,#112831 62%,#06141d 75%);filter:drop-shadow(-20px 15px 18px #0009)}
-  .metrics span{color:#c3d4cf}
-  .control-hint{color:#e3e9dc}
-  .controls::after{color:#dce6d9;letter-spacing:.015em}
-  footer a{color:#d5e8e7}
-}
-/* The near casting meets the floor with a soft, broad contact shadow. */
-@media(min-width:1000px) and (min-height:820px){
-  .stage::before{content:"";position:fixed;pointer-events:none;z-index:-1;right:calc(50% + var(--cabinet-width) / 2 + 3vw);bottom:6%;width:clamp(120px,13vw,290px);height:3vh;background:radial-gradient(ellipse,#01070bd9 0 24%,#01070b85 48%,transparent 72%);transform:skewX(-25deg)}
-}
-
 /* Recovery is a deliberate bank-funded action, distinct from piece steering.
    The full-width bar aligns the shared brass material with its reserve dock. */
 #rewind{border-color:#8c8061;background:linear-gradient(110deg,#443c2a,#1a2c32 64%)}
@@ -199,4 +186,133 @@ footer a{white-space:nowrap}
   .metrics{margin-bottom:174px}
   .controls{margin-bottom:0}
   footer{margin-bottom:236px;padding-top:8px;border-bottom:1px solid #8d9e8b42}
+}
+
+/* In play the owl sits directly above the rewind bank, or in the compact header. */
+.shell{isolation:isolate;position:relative}
+.logo{flex:none}
+h1,.panel h2{
+  font-family:Bungee,Outfit,system-ui,sans-serif;
+  letter-spacing:-.025em;font-weight:400;
+  color:#ffe6a7;
+  text-shadow:0 2px #93591f,0 4px #3e2113,0 8px 18px #041319;
+}
+header{position:relative;align-items:center;gap:5px}
+header nav{display:flex;align-items:center;gap:6px}
+header nav button,header nav a,footer a{
+  font:700 clamp(12px,1.36vh,22px)/1 Outfit,system-ui;
+  background:#071924e6;color:#f7e4bf;border:1px solid #bd9b66a3;
+  text-align:center;border-radius:28px;
+}
+header nav button,header nav a{display:grid;place-items:center;min-height:42px;padding:0 13px}
+header nav button{min-width:42px;padding:0;font-size:20px}
+header nav button[hidden]{display:none}
+header nav button:hover,header nav a:hover{background:#23484a}
+header #mute[aria-pressed=true]{color:#9db7bb}
+footer a{padding:4px 8px}
+footer p{color:#ecdfbf;text-shadow:0 2px 6px #000,0 1px 4px #000}
+.stage{
+  background:linear-gradient(148deg,#fff3b4,#b17638 2%,#334143 5%,#175056 10%,#182d36 52%,#704727 96%,#f1c26d);
+  border-color:#c39055;
+  box-shadow:0 0 0 2px #06141df2,0 22px 50px #02131dd9,inset 0 0 0 2px #06181bb0,inset 1px 0 8px #ffdb9655;
+}
+.controls button{border-color:#84b7ad99;background:linear-gradient(163deg,#407980,#15434a 43%,#102b36 85%)}
+.controls button.drop{background:linear-gradient(150deg,#d39544,#784620 65%,#522c13)}
+.controls button:disabled{background:#142a34}
+#timekeeper{
+  position:absolute;inset:0;
+  background:url('../art/timekeeper.webp') 0 0 / 800% 900% no-repeat;
+  filter:drop-shadow(0 7px 6px #000a);
+}
+#perch,#roost{position:relative;flex:none;pointer-events:none;aspect-ratio:1}
+#perch{width:54px;margin-block:-8px}
+#roost{width:clamp(145px,min(36dvh,68vw),530px);margin:-4dvh auto -2.9dvh}
+#roost::before,#perch::before{
+  content:"";position:absolute;inset:14%;border-radius:50%;
+  background:radial-gradient(circle,#f8c67166,#f7ca7333 63%,transparent 64%),
+    repeating-conic-gradient(from 1deg,#ffc36190 0 1deg,transparent 1deg 9deg);
+  mask:radial-gradient(circle,transparent 52%,#000 54% 64%,transparent 65%,#000 67% 69%,transparent 70%);
+}
+#roost::after,#perch::after{
+  content:"";position:absolute;bottom:14%;left:25%;width:50%;height:3%;border-radius:50%;
+  background:linear-gradient(#ffdda8,#7c4a1b);z-index:-1;
+}
+@media(min-width:1000px) and (min-height:820px) {
+  #perch{
+    position:absolute;width:var(--deck-width);height:calc(88.8vh - var(--deck-height));margin:0;right:0;top:8vh;
+    border:1px solid #aa8854;border-bottom:none;
+    border-radius:50% 50% 0 0 / 35% 35% 0 0;
+    background:radial-gradient(ellipse at 50% 61%,#537463,#235154 42%,#112e35 56%,#081721 74%);
+    box-shadow:inset 0 0 0 4px #0c2834,inset 0 0 0 6px #c29b638f,inset 0 0 22px #000;
+  }
+  #perch #timekeeper{top:auto;bottom:-6%;left:-10%;width:120%;aspect-ratio:1}
+  #perch::before{inset:auto auto 6% 9%;width:82%;aspect-ratio:1}
+  #perch::after{bottom:9%;height:2%}
+  .stage::after{border-color:#ac8a53}
+  footer a{margin-top:.5vh;display:inline-block}
+  header nav button,header nav a{min-height:clamp(42px,5vh,92px)}
+  header nav button{width:clamp(42px,5vh,92px);font-size:clamp(18px,2.1vh,48px)}
+}
+@media(max-width:480px){
+  .eyebrow{display:none}
+  h1{font-size:clamp(21px,6vw,26px)}
+  header nav{gap:4px}
+  header nav a{font-size:11px;padding:0 8px}
+  header nav button,header nav a{min-height:38px}
+  header nav button{min-width:38px}
+  #perch{width:47px}
+  footer a,footer p{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:500px) {
+  #perch{width:42px}
+  header nav a,header nav button{min-height:32px}
+  header nav button{min-width:32px}
+}
+@media(max-width:354px){#perch{display:none}}
+/* Briefing and results share an illuminated clock face; the board retains
+   its measured dimensions underneath, including while paused. */
+.shell:has(.panel:not([hidden])) :is(.metrics,.controls,.logo,.reserve-strip,canvas,footer,#perch){visibility:hidden}
+.shell:has(.panel:not([hidden])) header nav{
+  position:fixed;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));
+  top:max(12px,env(safe-area-inset-top));justify-content:space-between;z-index:4;pointer-events:none;
+}
+.shell:has(.panel:not([hidden])) header nav > *{pointer-events:auto}
+.stage:has(.panel:not([hidden])){border-color:transparent;background:none;box-shadow:none;z-index:2}
+.stage:has(.panel:not([hidden]))::after{display:none}
+.panel:not([hidden]){
+  position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  width:min(92vw,62dvh,900px);height:auto;max-height:calc(100dvh - 32px);
+  padding:3.5dvh clamp(20px,4.6dvh,80px) 3dvh;
+  background:
+    radial-gradient(ellipse at 49% 13%,#4376797d 0,#06182300 59%),
+    linear-gradient(#103b43ee,#071b25f7 77%);
+  border:2px solid #cb995c;
+  border-radius:50% 50% 18px 18px / 32% 32% 18px 18px;
+  box-shadow:0 22px 80px #0008,inset 0 0 0 4px #091c23,inset 0 0 0 6px #f7d4997a,inset 0 -15px 45px #03141cd4;
+  text-align:center;scrollbar-width:thin;
+}
+.panel .kicker{font-size:clamp(10px,1.55dvh,25px);letter-spacing:.22em;color:#7ce2d7}
+.panel h2{font-size:min(13.2vw,7.7dvh,109px);margin:1.4dvh auto 2.5dvh;white-space:nowrap}
+.panel #panel-copy{font-size:clamp(15px,2.1dvh,32px);line-height:1.39;color:#e9f4ee;text-wrap:balance;max-width:33ch;margin:0 auto 2.6dvh}
+.panel #start{font-size:clamp(14px,1.9dvh,34px);padding:1.85dvh 10px;letter-spacing:.08em;border-radius:7px;
+  background:linear-gradient(150deg,#ffe4a2,#f6b84f 92%);box-shadow:0 4px 0 #864912,0 8px 22px #0008}
+.panel #start:hover{filter:brightness(1.12)}
+.panel #control-help{text-align:center;border-top:none;padding:0;margin:2.6dvh 0 0;font-size:clamp(11px,1.6dvh,25px)}
+.panel .keyboard-help{margin:0}
+@media(pointer:fine){.panel .touch-help{display:none}}
+@media(pointer:coarse){.panel .keyboard-help{display:none}}
+@media(max-height:680px) and (orientation:portrait){
+  .panel:not([hidden]){width:min(92vw,66dvh);max-height:calc(100dvh - 60px);top:53%;padding:3.4vh 20px 17px}
+  .panel #panel-copy{font-size:14px}
+  .panel #control-help{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .panel:not([hidden]){width:min(64vw,430px);border-radius:16px;padding:12px 18px}
+  #roost{display:none}
+  .panel h2{font-size:min(5.8vw,9vh)}
+  .panel #panel-copy{font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #roost::before,#perch::before{animation:gw-orbit 48s linear infinite}
+  @keyframes gw-orbit{to{transform:rotate(360deg)}}
 }

@@ -24,7 +24,13 @@
     var result = [], rows = SHAPES[p.kind];
     for (var y = 0; y < 4; y++) for (var x = 0; x < 4; x++) if (rows[y][x] === '#') {
       var rx = x, ry = y;
-      for (var n = 0; n < p.rot; n++) { var old = rx; rx = 3 - ry; ry = old; }
+      // Turn around the centre of each piece, including the gear cell.
+      // The square's centre is (1.5,.5), the long bar's is (1.5,1.5).
+      for (var n = 0; n < p.rot; n++) {
+        var old = rx;
+        rx = (p.kind === 'I' ? 3 : 2) - ry;
+        ry = old - (p.kind === 'O' ? 1 : 0);
+      }
       result.push({ x: p.x + rx, y: p.y + ry, gear: p.gear && result.length === 0 });
     }
     return result;
@@ -54,9 +60,14 @@
   }
   function rotate(s) {
     if (s.over) return false;
-    for (var i = 0; i < 4; i++) {
-      var p = Object.assign({}, s.piece, { rot: (s.piece.rot + 1) % 4,
-        x: s.piece.x + [0, -1, 1, -2][i] });
+    // Allow a short kick off either wall. A floor kick may raise the
+    // piece only when the turn would extend below the actual floor.
+    var rotated = Object.assign({}, s.piece, { rot: (s.piece.rot + 1) % 4 });
+    var floor = cells(rotated).reduce(function (y, c) { return Math.max(y, c.y); }, H - 1);
+    rotated.y -= floor - H + 1;
+    var offsets = rotated.kind === 'I' ? [0, -1, 1, -2, 2] : [0, -1, 1];
+    for (var i = 0; i < offsets.length; i++) {
+      var p = Object.assign({}, rotated, { x: rotated.x + offsets[i] });
       if (valid(s, p)) { s.piece = p; return true; }
     }
     return false;
@@ -86,7 +97,7 @@
       s.lines += cleared; s.level = 1 + Math.floor(s.lines / 10);
       s.cogs = Math.min(9, s.cogs + gearCount);
       s.last = (cleared === 4 ? 'FOUR-LINE CLEAR' : cleared + ' LINE CLEAR') +
-        (gearCount ? ' · +' + gearCount + ' COG' : '');
+        (gearCount ? ' · +' + gearCount + (gearCount === 1 ? ' COG' : ' COGS') : '');
     } else { s.combo = -1; s.last = 'LOCKED'; }
     s.history = before; s.elapsed = 0; spawn(s); return true;
   }

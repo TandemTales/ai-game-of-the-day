@@ -87,6 +87,16 @@ node tools/blender/stormhook_atlas.cjs
 
 The pose renderer uses `.wrangler/models/salvager.blend` when present and otherwise reads the checked-in rig. Copy a reviewed replacement back to `docs/art/stormhook/` when changing the model.
 
+## Gearwell
+
+The [clockwork owl](gearwell/horologist.webp) is an [animated Blender model](gearwell/horologist.blend) with separate spectacle, pupil, wing, head, key and clock-hand parts. Its action has timeline markers for watching, line clears, rewinds and resting. The dial turns back on a paid rewind. The 68-pose WebP sheet plays without WebGL. Set the OS to reduced motion for a stationary owl.
+
+```sh
+blender -b --factory-startup -P tools/blender/horologist.py -- --render
+blender -b --factory-startup -P tools/blender/horologist_poses.py
+node tools/blender/horologist_atlas.cjs
+```
+
 ## Image prompts
 
 ### [docs/art/nova-striker/turnaround.png](../../docs/art/nova-striker/turnaround.png)
@@ -276,3 +286,11 @@ Use case: illustration-story. A cinematic WIDE 2.4:1 side scroller background pa
 ### [stormhook/assets/art/bulwark.webp](../../stormhook/assets/art/bulwark.webp)
 
 Use case: stylized-concept. Create a rectangular seamless side-scrolling videogame texture, 3:1 wide image. One full-width strip TWO TILES HIGH of ornate ironclad salvaged ship wall, heavy industrial floating foundry. Orthographic flat straight-on elevation side view. Dark ink-blue lamp-lit textured wet battleship iron steel, broken-up medium size embossed bevel panels of differing shapes with rectangular rust red inset covers, chunky embossed bronze rivets, brass pipes weaving down the length, steam vents, some portholes emitting a soft apricot glow, technical diagonal yellow hazard chevrons sparingly on an occasional plate. Finely crafted Victorian steampunk platformer art. Top AND bottom edges of frame have clean horizontal dark blue support rails trimmed in worn reflective BRASS. Broad medium shapes so it reads at small size. Feels carved and painted, richly detailed, dramatic ambient occlusion. Full bleed sharp texture filling ENTIRE image with metal paneling. No sky, NO ground, NO background, no people, no letters, no logos, no watermark, no border. Tileable, MATCH left and right edges.
+
+### [gearwell/assets/art/clockshop.webp](../../gearwell/assets/art/clockshop.webp)
+
+Use case: stylized-concept. Create a beautiful ultra detailed theatrical scenic background painting for an original clockwork forge puzzle game. 16:9 widescreen full bleed environment. Cinematic decorative Art Nouveau industrial cathedral, lavish dark teal and verdigris filigree, burnished bronze and warm apricot gilding, stained glass arches high at sides, shafts of dusty afternoon light and tiny drifting cinders. Majestic gigantic mechanical astronomical clock with intricate brass concentric wheels, filigree sun face, muted glowing opal turquoise glass star map, elegant hour and minute hands high on LEFT about x=18%, y=34%, no numbers. On right side two suspended crucible cauldrons pour a narrow stream of glowing liquid amber hot metal into a forge and more oversized machine gear mechanisms. Railing and dramatic silhouette of great gears at bottom. Strong readable large shapes prioritized, exquisite surfaces, hand-painted fantasy videogame concept art with painterly depth and grain. Let the MIDDLE third be deep darker distant tower interior in hazy calm atmospheric navy tones. Luminous believable light, not too bright. The overall feel is mysterious and inviting. The image is art only; no typography, no signs, no words, no numerals, no characters, no game UI, no logos, no blocks, no title, no border.
+
+### [docs/art/gearwell/horologist.webp](../../docs/art/gearwell/horologist.webp)
+
+Use case: stylized-concept. Create a precise 3D video game character modeling reference turnaround sheet, 2.3:1 wide landscape, on clean warm gray seamless paper. EXACTLY THREE separate full body images of the same original stylized deluxe Art Nouveau mechanical timekeeper OWL animatronic, equally spaced, same scale, parallel orthographic views FRONT (looking into camera), LEFT PROFILE (facing left), BACK. No perspective distortion. Each is standing on its little bronze talons, same neutral pose. Wings hanging folded at sides. All fully contained with narrow clear margins. No base or separate objects. Design a handsome, charming alert slightly pompous little clockmaker's clockwork owl with a broad head about half its total height, big round luminous pale electric turquoise glass eyes like portholes with large navy pupils and bright glints within nested engraved gold spectacle rings, sharp sculpted flared brow ear tufts, gold pointed beak. Enamel for the forehead, top, back and outer wing feathers is glossy deep peacock teal with thin bright gold trim. Layered overlapping teardrop shaped enameled wing feathers with burnished copper inner feathers. Plump round breast shaped like a beautiful antique round clock enclosed in a wide brass and gold rim, circular clock face in warm ivory with twelve simple gold tick marks and two black hands showing ten past ten, a windup butterfly key on back. Small golden metal talon toes. Simple extremely clear strong shapes, only these details, no clothes, no separate pedestal. Flawless tangible materials with subtle patina, brushed highlights and luminous gem reflections like a superb meticulously crafted 3D character collectible. Soft studio lights on warm gray background, identical illumination. No words, no writing, no letters or numbers anywhere, no logos, no watermark, no guidelines, no labels, no extra view.

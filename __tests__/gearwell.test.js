@@ -156,3 +156,30 @@ test('drop and gravity feedback announce actual locks and line clears', () => {
   expect(sounds).toEqual(['lock', 'clear']);
   expect(element('notice').textContent).toBe('1 LINE CLEAR');
 });
+
+test('the square spins its gear without shifting the landing footprint', () => {
+  const L = load(), s = L.newGame();
+  s.piece = {kind: 'O', x: 3, y: 15, rot: 0, gear: true};
+  const footprint = () => L.cells(s.piece).map(c => [c.x,c.y].join(',')).sort();
+  const before = footprint(), positions = new Set();
+  for (let turn=0; turn<4; turn++) {
+    const gear = L.cells(s.piece).find(c=>c.gear);
+    positions.add(gear.x+','+gear.y);
+    expect(L.rotate(s)).toBe(true);
+    expect(footprint()).toEqual(before);
+  }
+  expect(positions.size).toBe(4);
+});
+
+test.each(['I','T','S','Z','J','L'])('%s can turn at the floor and from both walls', kind => {
+  const L = load(), s = L.newGame();
+  for (const side of [-1,1]) {
+    s.piece = {kind, x:3, y:3, rot:1, gear:false};
+    while (L.move(s,side,0)) {}
+    expect(L.rotate(s)).toBe(true);
+    expect(L.valid(s,s.piece)).toBe(true);
+  }
+  s.piece = {kind, x:3, y:18, rot:0, gear:false};
+  expect(L.rotate(s)).toBe(true);
+  expect(L.valid(s,s.piece)).toBe(true);
+});

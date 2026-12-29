@@ -445,10 +445,11 @@
     var px = X + x * C, py = Y + y * C;
     if (ghost) {
       rounded(ctx, px + 2, py + 2, C - 4, C - 4, 4);
-      ctx.fillStyle = 'rgba(155,229,236,.11)'; ctx.fill();
+      ctx.fillStyle = gear ? 'rgba(253,180,71,.23)' : 'rgba(155,229,236,.14)'; ctx.fill();
       ctx.strokeStyle = '#081927'; ctx.lineWidth = 3.5; ctx.stroke();
       ctx.strokeStyle = 'rgba(195,244,246,.83)'; ctx.lineWidth = 1.5; ctx.stroke();
-      line(ctx, px + 7, py + C - 6, px + C - 7, py + C - 6, 'rgba(207,238,237,.6)', 1);
+      if (gear) cog(ctx, px + 13, py + 13, 5.5, true);
+      else line(ctx, px + 7, py + C - 6, px + C - 7, py + C - 6, 'rgba(207,238,237,.6)', 1);
       return;
     }
     // Solid cast ingots: one broad enamel plane with cut corners and unequal
@@ -458,16 +459,16 @@
     plate(ctx, outer, '#06131a');
     var face = ctx.createLinearGradient(px + 3, py + 3, px + 24, py + 25);
     face.addColorStop(0, L.COLORS[kind]); face.addColorStop(.28, L.COLORS[kind]);
-    face.addColorStop(1, '#233842');
+    face.addColorStop(.72, L.COLORS[kind]); face.addColorStop(1, '#183342');
     plate(ctx, [[px+5,py+2],[px+21,py+2],[px+24,py+5],[px+24,py+20],
       [px+20,py+24],[px+5,py+24],[px+2,py+21],[px+2,py+5]], face);
-    var facing = Math.max(.1, .32 - x * .016 - y * .003);
+    var facing = Math.max(.16, .44 - x * .016 - y * .003);
     plate(ctx, [[px+5,py+2],[px+21,py+2],[px+24,py+5],[px+20,py+7],
       [px+7,py+7],[px+2,py+5]], 'rgba(255,246,217,' + facing + ')');
     plate(ctx, [[px+2,py+5],[px+7,py+7],[px+7,py+19],[px+5,py+24],
       [px+2,py+21]], 'rgba(255,248,220,.12)');
     plate(ctx, [[px+20,py+7],[px+24,py+5],[px+24,py+20],[px+20,py+24],
-      [px+7,py+24],[px+7,py+20],[px+19,py+20]], 'rgba(3,17,25,.38)');
+      [px+7,py+24],[px+7,py+20],[px+19,py+20]], 'rgba(3,17,25,.34)');
     line(ctx, px + 5, py + 2.5, px + 21, py + 2.5, 'rgba(255,252,229,.7)', .8);
     line(ctx, px + 3, py + 5, px + 3, py + 20, 'rgba(255,245,210,.3)', .7);
     // A broken diagonal reflection and a casting seam imply a surface rather
@@ -477,6 +478,10 @@
     sheen.addColorStop(.45, 'rgba(255,255,233,.04)');
     sheen.addColorStop(1, 'rgba(3,17,25,.09)');
     plate(ctx, [[px+7,py+7],[px+19,py+7],[px+19,py+19],[px+7,py+19]], sheen);
+    // The diagonal glint sits inside the coloured face.
+    plate(ctx, [[px+7,py+7],[px+16,py+7],[px+8,py+15]], 'rgba(255,251,220,.26)');
+    line(ctx, px+5, py+2, px+7, py+7, '#fff7d7a6', 1);
+    line(ctx, px+19, py+20, px+21, py+24, '#0413179e', 1);
     // A few large, deterministic casting marks replace identical glossy faces.
     // Colour remains dominant; no random noise or flickering material is added.
     if ((x * 3 + y) % 4 === 0) {
@@ -517,12 +522,14 @@
     ctx.fillStyle = '#081725'; rounded(ctx, 27, 55, 266, 526, 5); ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.rect(X, Y, 260, 520); ctx.clip();
     mechanism(ctx, phase, scene.event, phase);
+    // Keep the glass dark under bright ingots.
+    ctx.fillStyle = '#04172555'; ctx.fillRect(X, Y, 260, 520);
     // Shadow where the chamber disappears under the overhanging brass frame.
     var depth = ctx.createLinearGradient(X, 0, X + 260, 0);
     depth.addColorStop(0, 'rgba(0,6,12,.65)'); depth.addColorStop(.09, 'rgba(0,6,12,0)');
     depth.addColorStop(.91, 'rgba(0,6,12,0)'); depth.addColorStop(1, 'rgba(0,6,12,.65)');
     ctx.fillStyle = depth; ctx.fillRect(X, Y, 260, 520); ctx.restore();
-    ctx.strokeStyle = 'rgba(143,191,197,.085)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(143,191,197,.15)'; ctx.lineWidth = 1;
     for (var x = 0; x <= 10; x++) {
       ctx.beginPath(); ctx.moveTo(X + x * C + .5, Y); ctx.lineTo(X + x * C + .5, Y + 520); ctx.stroke();
     }
@@ -540,13 +547,13 @@
     if (s.piece) {
       var ghost = L.ghost(s);
       L.cells(ghost).forEach(function (cell) {
-        if (cell.y >= 0) block(ctx, cell.x, cell.y, ghost.kind, false, true);
+        if (cell.y >= 0) block(ctx, cell.x, cell.y, ghost.kind, cell.gear, true);
       });
       L.cells(s.piece).forEach(function (cell) {
         if (cell.y >= 0) block(ctx, cell.x, cell.y, s.piece.kind, cell.gear, false);
       });
     }
-    var shade = ctx.createLinearGradient(0, Y, 0, Y + 22);
+    var shade = ctx.createLinearGradient(0, Y, 0, Y + 11);
     shade.addColorStop(0, 'rgba(3,12,22,.6)'); shade.addColorStop(1, 'rgba(3,12,22,0)');
     ctx.fillStyle = shade; ctx.fillRect(X, Y, 260, 22);
     ctx.strokeStyle = '#496f7e'; ctx.lineWidth = 1;
@@ -583,6 +590,13 @@
       line(ctx, wx, wy + 14, wx, wy + 75, '#a39266', 1);
       line(ctx, wx + 2, wy + 14, wx + 2, wy + 75, '#314c55', 1);
     }
+    // The spawn strip lives above row zero. A whole row can be above
+    // the playfield for the first gravity interval, including its gear.
+    if (s.piece) {
+      L.cells(s.piece).forEach(function (cell) {
+        if (cell.y === -1) block(ctx, cell.x, -1, s.piece.kind, cell.gear, false);
+      });
+    }
     rivet(ctx, 24, 54); rivet(ctx, 296, 54); rivet(ctx, 24, 582); rivet(ctx, 296, 582);
   }
   function dock(ctx, s, phase, event) {
@@ -614,15 +628,19 @@
     }
     var next = s.queue[0];
     if (next) {
-      var preview = { kind: next, x: 0, y: 0, rot: 0, gear: false }, cells = L.cells(preview);
+      var preview = { kind: next, x: 0, y: 0, rot: 0, gear: (s.serial + 1) % 3 === 0 }, cells = L.cells(preview);
       var minX = Math.min.apply(null, cells.map(function (c) { return c.x; }));
       var maxX = Math.max.apply(null, cells.map(function (c) { return c.x; }));
       var minY = Math.min.apply(null, cells.map(function (c) { return c.y; }));
       var startX = 88 - (maxX - minX + 1) * 8;
       cells.forEach(function (cell) {
         var px = startX + (cell.x - minX) * 16, py = 622 + (cell.y - minY) * 16;
-        ctx.fillStyle = L.COLORS[next]; rounded(ctx, px, py, 14, 14, 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.24)'; rounded(ctx, px + 2, py + 2, 10, 2, 1); ctx.fill();
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.scale(.61, .61);
+        ctx.translate(-X, -Y);
+        block(ctx, 0, 0, next, cell.gear, false);
+        ctx.restore();
       });
     }
     var ready = s.cogs >= 3;
@@ -759,7 +777,7 @@
     }
     scene.cogs = s.cogs; scene.last = s.last;
     var bg = ctx.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, '#344548'); bg.addColorStop(.25, '#172b36');
+    bg.addColorStop(0, '#366360'); bg.addColorStop(.25, '#14343c');
     bg.addColorStop(.7, '#0b1b29'); bg.addColorStop(1, '#23434a');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
     // Brushed housing: fine deterministic grain, shallow pressed seams.
@@ -775,17 +793,17 @@
     cap.addColorStop(0, major ? (scene.event.rewind ? '#91ccd0' : '#dbc58b') : '#4a5147');
     cap.addColorStop(.15, major ? (scene.event.rewind ? '#365763' : '#6c5733') : '#303e3e');
     cap.addColorStop(1, major ? (scene.event.rewind ? '#173f50' : '#342b1c') : '#13242e');
-    ctx.fillStyle = cap; rounded(ctx, 20, 9, 280, 33, 5); ctx.fill();
-    line(ctx, 26, 10, 294, 10, major ? (scene.event.rewind ? '#b4f1f5' : '#ffe5a0') : '#9e9572', major ? 1.5 : .8);
-    ctx.fillStyle = '#e5d9b4'; ctx.font = 'bold 13px system-ui';
+    ctx.fillStyle = cap; rounded(ctx, 20, 5, 280, 24, 5); ctx.fill();
+    line(ctx, 26, 6, 294, 6, major ? (scene.event.rewind ? '#b4f1f5' : '#ffe5a0') : '#9e9572', major ? 1.5 : .8);
+    ctx.fillStyle = '#e5d9b4'; ctx.font = '700 13px Outfit,system-ui';
     var announcing = s.last && time < 1.45 && s.last !== 'LOCKED' && s.last !== 'READY';
     ctx.fillStyle = announcing ? '#ffdfa0' : '#e5d9b4';
-    ctx.font = announcing ? 'bold 12px system-ui' : 'bold 13px system-ui';
-    ctx.fillText(announcing ? s.last : 'CHRONO FOUNDRY', 33, 30, 178);
+    ctx.font = announcing ? '700 12px Outfit,system-ui' : '700 13px Outfit,system-ui';
+    ctx.fillText(announcing ? s.last : 'CHRONO FOUNDRY', 33, 21, 178);
     // The brass nameplate carries an explicit state, never unexplained meters.
-    line(ctx, 222, 17, 222, 34, '#526058', .8);
+    line(ctx, 222, 10, 222, 24, '#526058', .8);
     ctx.fillStyle = '#b5c7c6'; ctx.font = 'bold 10px system-ui';
-    ctx.fillText('LV ' + String(s.level).padStart(2, '0'), 238, 29);
+    ctx.fillText('LV ' + String(s.level).padStart(2, '0'), 238, 20);
     board(ctx, s, time, phase, scene); dock(ctx, s, phase, scene.event); feedback(ctx, scene, phase, s);
     ctx.restore();
   }

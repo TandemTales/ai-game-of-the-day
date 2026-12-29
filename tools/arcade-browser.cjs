@@ -25,6 +25,31 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'gearwell'(p,phone) {
+    const press=sel=>phone?p.tap(sel):p.click(sel);
+    await press('#mute');
+    assert.equal(await p.locator('#mute').getAttribute('aria-pressed'),'true');
+    await press('#start');
+    await p.waitForFunction(()=>GW.Game.getState().elapsed>0);
+    if (phone) await press('[data-action="drop"]'); else await p.keyboard.press('Space');
+    assert.equal(await p.evaluate(()=>GW.Game.getState().serial),2);
+    await press('#pause');
+    const snapshot=await p.evaluate(()=>JSON.stringify(GW.Game.getState()));
+    await p.keyboard.press('Space');
+    await p.waitForTimeout(250);
+    assert.equal(await p.evaluate(()=>GW.Game.getMode()),'paused');
+    assert.equal(await p.evaluate(()=>JSON.stringify(GW.Game.getState())),snapshot);
+    await press('#start');
+    await p.waitForFunction(()=>GW.Game.getMode()==='playing');
+    const piece=await p.evaluate(()=>GW.Game.getState().piece);
+    await p.keyboard.press('ArrowLeft');
+    assert.equal(await p.evaluate(()=>GW.Game.getState().piece.x),piece.x-1);
+    for (let i=0;i<24;i++) await p.keyboard.press('Space');
+    assert.equal(await p.evaluate(()=>GW.Game.getMode()),'end');
+    await press('#start');
+    assert.equal(await p.evaluate(()=>GW.Game.getState().score),0);
+    assert.equal(await p.evaluate(()=>GW.Game.getState().serial),1);
+  },
   async 'stormhook'(p,phone) {
     const press = sel=>phone?p.tap(sel):p.click(sel);
     await press('.sh-card--title .sh-btn--go');

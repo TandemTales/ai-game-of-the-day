@@ -2,7 +2,7 @@
 
 ## Concept
 
-Gearwell is a single-screen falling-block score attack inspired by the clarity and replayability of classic arcade puzzle games. A deterministic seven-piece bag feeds a 10×20 well. Every third piece carries one glowing gear cell; clearing the line containing that cell earns a cog. Three cogs buy one rewind of the last lock, restoring the board, piece, score, and bag so a player can correct a mistake. The cog cost persists. This gives a familiar line-clear game a visible risk/recovery decision without copying existing arcade IP. The art is drawn with Canvas; sound is synthesized with Web Audio; no runtime asset or font fetch is needed. Scripts use `window.GW` and work from `file://`.
+Gearwell is a single-screen falling-block score attack inspired by the clarity and replayability of classic arcade puzzle games. A deterministic seven-piece bag feeds a 10×20 well. Every third piece carries one glowing gear cell; clearing the line containing that cell earns a cog. Three cogs buy one rewind of the last lock, restoring the board, piece, score, and bag so a player can correct a mistake. The cog cost persists. This gives a familiar line-clear game a visible risk/recovery decision without copying existing arcade IP. Canvas renders the board and forge. Local art, a Blender-rendered clockwork owl and packaged typefaces accompany the cabinet. Sound is synthesized with Web Audio. Scripts use `window.GW` and work from `file://`.
 
 ## File ownership for polish nights
 
@@ -31,7 +31,7 @@ The other top-level game directories also matter: Lumen Pinnacle is already a pi
 - 10×20 board, deterministic seven-piece bags, legal rotation with simple wall kicks, ghost landing guide, gravity that accelerates each ten cleared lines, soft and hard drop, and top-out.
 - Single/double/triple/four-line scoring is 100/300/500/800 × level, plus a 50-point combo step; hard drops earn two points per row and soft drops one.
 - A gear cell earns a cog only when its row clears. Three cogs rewind the most recent lock. Rewind restores score and sequence from before that lock while preserving the three-cog cost.
-- Keyboard: arrows or WASD move and rotate, Space/Enter hard drop, U rewind. Touch buttons provide all required actions.
+- Keyboard: arrows or WASD move and rotate, Space/Enter hard drop, U rewind, P or Escape to pause or resume. Touch buttons provide all required actions.
 - Rank GET precedes a possible top-20 score POST. File playback skips leaderboard calls.
 
 ## Research notes

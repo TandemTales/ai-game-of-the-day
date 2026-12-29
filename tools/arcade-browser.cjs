@@ -25,6 +25,84 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'bayou-brawlers'(p,phone) {
+    const press=s=>phone?p.tap(s):p.click(s);
+    const play=()=>p.waitForFunction(()=>state.running && !state.loading);
+    await p.waitForFunction(()=>state.ready);
+    await press('#helpBtn');
+    await press('#closeGuide');
+    await press('#galleryTab');
+    await p.selectOption('#chapter','9');
+    assert.equal(await p.locator('#encounters button').count(),5);
+    await p.waitForSelector('#turntable.three,#turntable.flat');
+    await press('#returnToCrew');
+    await press('[title="Shunky Rooster"]');
+    await press('#characterDetail [data-motion=heavy]');
+    await press('#startBtn');
+    await play();
+    assert.equal(await p.evaluate(()=>state.player.charData.id),'shunky-rooster');
+    if (phone) {
+      // Start firing first, then steer with the other thumb.
+      const session=await p.context().newCDPSession(p);
+      const pt=async(s,id,f=.5)=>{
+        const b=await p.locator(s).boundingBox();
+        return {id,x:b.x+f*b.width,y:b.y+b.height/2};
+      };
+      const fire=await pt('[data-input=fast]',1), right=await pt('#directionPad',2,.84);
+      const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+      await touch('touchStart',[fire]);
+      await touch('touchStart',[fire,right]);
+      await p.waitForFunction(()=>input.fast && input.right && state.player.x>90);
+      await touch('touchEnd',[]);
+      await p.waitForFunction(()=>!input.fast && !input.right);
+      await press('#pauseBtn');
+    } else {
+      await p.keyboard.down('Shift');
+      await p.waitForFunction(()=>state.player.block);
+      await p.keyboard.press('p');
+      await p.keyboard.up('Shift');
+    }
+    await p.waitForSelector('#pauseOverlay.show');
+    const ticks=await p.evaluate(()=>state.ticks);
+    await press('#pauseHelp');
+    await press('#closeGuide');
+    assert.equal(await p.evaluate(()=>state.ticks),ticks);
+    await press('#resumeBtn');
+    if(phone) await press('#characterSheetTrigger');else await p.keyboard.press('c');
+    await p.waitForSelector('#characterSheetOverlay.show');
+    if(phone)await press('#closeCharacterSheetBtn');else await p.keyboard.press('Escape');
+    await p.evaluate(()=>addXp(state.player,xpToNext(1)));
+    await p.waitForFunction(()=>state.currentLevelUp && performance.now()>=state.currentLevelUp.unlockAt);
+    assert.equal(await p.locator('.levelup-choice').count(),3);
+    if (phone) await press('.levelup-choice:first-child');
+    else {await p.keyboard.press('ArrowRight');await p.keyboard.press('Enter');}
+    await p.waitForFunction(()=>!state.paused && state.player.choices.length===1);
+    await p.evaluate(()=>{state.levelIndex=4;addScore(1920);return advanceStage();});
+    await p.waitForSelector('#companionOverlay.show');
+    await press('#companionGrid button:first-child');
+    await play();
+    await p.reload({waitUntil:'domcontentloaded'});
+    await p.waitForFunction(()=>state.ready);
+    await press('#startBtn');
+    await press('#keepRun');
+    await press('#continueBtn');
+    await play();
+    assert.deepEqual(await p.evaluate(()=>[state.levelIndex,state.player.level,state.player.choices.length,
+      state.companions[0].charData.id,state.score]),[5,2,1,'billy-boxby',1920]);
+    await press('#pauseBtn');
+    await press('#practiceBtn');
+    assert.equal(await p.evaluate(()=>state.cheats.invincible),false);
+    await press('#practiceBtn');
+    await press('#pauseBtn');
+    await press('#skipBtn');
+    await p.waitForFunction(()=>state.levelIndex===6&&!state.loading);
+    assert.deepEqual(await p.evaluate(()=>[state.cheats.lockScoreToZero,state.score,checkpoint]),[true,0,null]);
+    await p.evaluate(()=>endGame(true));
+    assert.equal(await p.isVisible('#messageBtn'),false);
+    await press('#playAgain');
+    assert.equal(await p.isVisible('#startBtn'),true);
+    assert.equal(await p.isVisible('#continueBtn'),false);
+  },
   async 'emberfall-gauntlet'(p,phone) {
     const press=s=>phone?p.tap(s):p.click(s);
     await p.waitForSelector('#startBtn:enabled');

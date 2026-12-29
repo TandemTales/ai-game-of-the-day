@@ -152,8 +152,9 @@ class Model:
             bone = arm.edit_bones.new(name)
             bone.head = pivot
             bone.tail = Vector(pivot) + Vector((0, 40, 0))
-            if name != 'Root':
-                bone.parent = arm.edit_bones[self.parents[name]]
+        # A sculpt can insert a hock between an existing shin and foot.
+        for name, parent in self.parents.items():
+            arm.edit_bones[name].parent = arm.edit_bones[parent]
         bpy.ops.object.mode_set(mode='OBJECT')
         for obj in self.parts:
             obj.parent = rig
@@ -255,8 +256,11 @@ class Model:
             if ao and not mat['emit'] and not mat.get('transparent'):
                 rgb = mat.diffuse_color[:3]
                 values = []
+                dye = data.color_attributes.get('Dye')
                 lip = mat.get('lip')
                 for vertex in data.vertices:
+                    if dye:
+                        rgb = dye.data[vertex.index].color[:3]
                     factor = ao(vertex)
                     if lip is not None:
                         normal = sorted(abs(c) for c in vertex.normal)
@@ -268,6 +272,9 @@ class Model:
                 attr.data.foreach_set('color',values)
             else:
                 attr.data.foreach_set('color',list(mat.diffuse_color)*len(data.vertices))
+            if data.color_attributes.get('Dye'):
+                data.color_attributes.remove(data.color_attributes['Dye'])
+                data.color_attributes.active_color = attr
             if not mat.get('transparent'):
                 data.materials[0] = light if mat['emit'] else neutral
             else:

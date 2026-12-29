@@ -25,6 +25,54 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'bastion-builder'(p,phone) {
+    const press = s=>phone ? p.tap(s) : p.click(s);
+    await press('#overlay');
+    await p.waitForFunction(()=>running);
+    await press('#finishTurnBtn');
+    assert.equal(await p.evaluate(()=>breachUntil>state.time && running && breach.length>0),true);
+    await press('#howToBtn');
+    const time = await p.evaluate(()=>buildTimer);
+    await p.waitForTimeout(150);
+    assert.equal(await p.evaluate(()=>buildTimer),time);
+    await press('#howTo .tap');
+    await p.waitForFunction(t=>buildTimer<t,time);
+    await press('[data-type="patch"]');
+    await p.evaluate(()=>burnCell(3,3));
+    const pt = await p.evaluate(()=>{
+      const {x,y}=canvas.getBoundingClientRect();
+      return {x:x+3.5*tile,y:y+3.5*tile};
+    });
+    if (phone) {
+      const cdp = await p.context().newCDPSession(p);
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt]});
+      await p.waitForFunction(()=>hasWallAt(3,3));
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await cdp.detach();
+    } else await p.mouse.click(pt.x,pt.y);
+    assert.deepEqual(await p.evaluate(()=>[state.bricks,hasWallAt(3,3),isCellBurned(3,3)]),[58,true,false]);
+    await press('#undoBtn');
+    assert.deepEqual(await p.evaluate(()=>[state.bricks,hasWallAt(3,3),isCellBurned(3,3)]),[60,false,true]);
+    assert.deepEqual(await p.evaluate(()=>{
+      for(let x=6;x<=14;x++)for(let y=3;y<=11;y++){
+        if ((x===6||x===14||y===3||y===11) && (x!==6 || y!==3)){
+          currentPiece=[[0,0]];placeWall(x,y);
+        }
+      }
+      checkFort();
+      const open=!isKeepEnclosed();
+      placeWall(6,3);placeCannon(7,4);placeCannon(15,4);checkFort();
+      return [open,isKeepEnclosed(),...cannons.map(c=>c.enclosed)];
+    }),[true,true,true,false]);
+    await press('#finishTurnBtn');
+    await p.waitForFunction(()=>state.phase==='battle');
+    await press('#howToBtn');
+    const fleet = await p.evaluate(()=>ships.length);
+    await p.waitForTimeout(1100);
+    assert.equal(await p.evaluate(()=>ships.length),fleet);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(n=>ships.length>n,fleet);
+  },
   async 'aurora-tower-defense'(p,phone) {
     const press = async (selector,options={})=>phone?p.tap(selector,options):p.click(selector,options);
     await press('#overlay');

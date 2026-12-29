@@ -1,0 +1,65 @@
+@import "../src/arcade-type.css";
+:root {--gold:#f5b759;--teal:#fef2d6}
+body {background:linear-gradient(#11253408,#35251b22), url(assets/sky-harbor.webp) center/cover fixed; font:500 16px Outfit,system-ui}
+.title {font:700 clamp(18px,2.1vw,28px) Georgia,serif;color:#fff0c8;letter-spacing:0;background:none;-webkit-text-fill-color:currentColor}
+.topbar {background:linear-gradient(#113c44,#092533);border-bottom:2px solid #e0a958;padding:7px 12px}
+.back-btn, .tool {font:700 14px Outfit,system-ui;color:#fff4d1;text-decoration:none;cursor:pointer;border:1px solid #efc78988; background:linear-gradient(#255363,#123547);border-radius:7px;box-shadow:inset 0 1px #fdf0be33,0 3px 0 #081f31}
+.back-btn:hover,.tool:hover {filter:brightness(1.18)}
+.hud {gap:20px;border-radius:0 0 12px 12px;background:#142d39fa;color:#fff2cf;padding:2px 16px 5px;box-shadow:0 4px 10px #39240b44}
+.hud .hud-item {align-items:center;gap:5px}
+.hud .hud-emoji {display:none}
+.hud .hud-label {color:#bce1df;font-size:13px}
+.hud .hud-value {font-size:17px;color:#fff2c4;font-weight:700}
+#timer {font-variant-numeric:tabular-nums}
+#currentPreview {background:#0b2228;border-radius:4px}
+#game {box-shadow:0 0 0 2px #f6d297,0 0 0 6px #422923,0 8px 32px #34210a8c;border-radius:5px;image-rendering:auto}
+.toolbar {width:min(820px,96vw);box-sizing:border-box;gap:9px;padding:8px 10px;background:#122e39f7; align-items:center;border:1px solid #ffe9a8;border-radius:10px;box-shadow:0 4px 18px #27171366;justify-content:center}
+.tool {min-width:0;box-sizing:border-box;flex:1;padding:6px;justify-content:center;min-height:42px}
+.patch-icon {width:16px;height:16px;background:url(assets/BB_block_small.png) center/cover;outline:1px solid #ffde94;border-radius:2px}
+.tool.selected {outline:2px solid #ffdc87;border-color:transparent;background:linear-gradient(#c1522d,#902f23)}
+#finishTurnBtn {background:linear-gradient(#ffc767,#f2a14a);color:#452519}
+.instructions {display:flex;justify-content:center;gap:18px;max-width:none;flex-basis:100%;font-size:14px;color:#ffebcb;line-height:1.22}
+#seal {font-weight:700;color:#ffad83}
+#seal.secure {color:#8cf7c1}
+.overlay {gap:12px;background:radial-gradient(ellipse,#062938eb 12%,#112537c4 44%,transparent 79%);cursor:pointer}
+.overlay h2 {color:#fff0cd;font:700 clamp(28px,4.6vw,59px)/1.02 Georgia,serif;text-shadow:0 4px 12px #021622}
+.overlay p {font-size:clamp(15px,1.3vw,19px);max-width:26em;color:#fff7e8;line-height:1.4}
+.overlay .tap {font-weight:700;font-size:16px;color:#402619;background:linear-gradient(#ffe097,#ffa04b);padding:10px 25px;border-radius:7px}
+#howTo {background:#071e29e6;box-sizing:border-box;padding:12px}
+#howTo h2 {font-size:25px}
+#howToContent {line-height:1.45;box-sizing:border-box;min-height:0;touch-action:pan-y}
+#howToContent p {font-size:16px;max-width:none}
+@media(max-width:780px) {
+  .hud {width:100%;justify-content:center;gap:6px 12px;flex-wrap:wrap;padding:5px;box-sizing:border-box}
+  .hud .hud-item {flex-direction:column;gap:1px}
+  .hud .hud-label {font-size:11px}
+  .hud .hud-value {font-size:13px}
+  #currentPreview {height:33px!important;width:33px!important}
+  #currentWrap .hud-label {display:none}
+  .topbar {gap:4px;padding:6px}
+  .topbar-actions {gap:4px}
+  .back-btn {font-size:12px;padding:7px}
+  .toolbar {bottom:8px;gap:7px;padding:7px}
+  .toolbar .tool {flex:1 1 26%;width:auto;min-height:40px;gap:5px;font-size:14px}
+  .toolbar .tool.action {flex-basis:40%}
+  .toolbar .tool img {width:20px;height:20px}
+  .instructions {display:grid;gap:3px;font-size:13px}
+  .overlay {background:radial-gradient(ellipse,#062938fb 20%,#142b3edb 60%,transparent)}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .title {font-size:16px}
+  .hud {gap:9px;padding:3px;width:auto;flex-wrap:nowrap}
+  .hud .hud-item {flex-direction:row;gap:4px}
+  .hud .hud-label,.hud .hud-value {font-size:12px}
+  .topbar,.back-btn {padding:4px 7px}
+  .toolbar {bottom:4px;width:92vw;padding:4px;gap:5px}
+  .toolbar .tool,.toolbar .tool.action {flex:1;min-height:29px;padding:3px}
+  .toolbar .tool img {width:18px;height:18px}
+  .instructions {display:flex;gap:12px;font-size:12px}
+  #currentPreview {height:28px!important;width:28px!important}
+  #currentWrap .hud-label {display:none}
+  .overlay {gap:5px;padding:6px}
+  .overlay h2 {font-size:23px}
+  .overlay p {font-size:14px;max-width:36em}
+  .overlay .tap {padding:6px 16px;font-size:14px}
+}

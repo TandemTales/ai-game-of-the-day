@@ -130,15 +130,16 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="harbor.css">
 </head>
 <body>
   <div class="topbar">
-    <a class="back-btn" href="../index.html">⟵ Back to Home</a>
+    <a class="back-btn" href="../index.html">← Arcade</a>
     <div class="title">
       Bastion Builder
     </div>
     <div class="topbar-actions">
-      <button class="back-btn" id="howToBtn" type="button">Instructions</button>
+      <button class="back-btn" id="howToBtn" type="button">Guide</button>
       <button class="back-btn" id="muteBtn" type="button" aria-pressed="false">🔇 Mute</button>
     </div>
   </div>
@@ -155,11 +156,11 @@
 
   <div class="game-wrap">
     <canvas id="game"></canvas>
-    <div class="overlay show" id="overlay">
+    <div class="overlay show" id="overlay" tabindex="0" role="button">
       <h2>Rebuild the Bastion</h2>
-      <p>Defend the keep against incoming ships.</p>
-      <p>Mobile: tap to rotate, long press to place. Desktop: click to place, press R to rotate.</p>
-      <p class="tap">Tap to start · Pinch zoom is disabled</p>
+      <p>Surround the keep and your cannons with walls before time runs out. Diagonal gaps let ships through.</p>
+      <p>Aim for two enclosed cannons on wave one. Use Patch to fill single gaps.</p>
+      <p class="tap">Start building</p>
     </div>
     <div class="overlay" id="howTo">
       <h2>How to Play</h2>
@@ -170,10 +171,11 @@
 
   <div class="toolbar" id="toolbar">
     <div class="tool selected" data-type="wall" data-cost="1"><img src="assets/BB_block_small.png" alt="wall"><div>Wall 1</div></div>
+    <div class="tool" data-type="patch" title="Place one wall on an empty or burned tile for 2 bricks"><span class="patch-icon" aria-hidden="true"></span><div>Patch 2</div></div>
     <div class="tool" data-type="cannon" data-cost="6"><img src="assets/BB_cannon.png" alt="cannon"><div>Cannon 6</div></div>
     <div class="tool action" id="undoBtn"><div>↩ Undo</div></div>
     <div class="tool action" id="finishTurnBtn"><div>Finish Turn</div></div>
-    <div class="instructions">Mobile: tap to rotate, long press to place<br>Desktop: click to place, press R to rotate</div>
+    <div class="instructions"><span id="seal" role="status">Enclose the keep and cannons</span><span id="keys"></span></div>
   </div>
 
   <script>
@@ -295,13 +297,13 @@
     // Grid and sizing
     // Expand the board footprint by 50% (per dimension) to give more build space
     let COLS = 21, ROWS = 15, tile = 48; // computed on resize
-    let pixelRatio = Math.max(1, Math.floor(window.devicePixelRatio || 1));
+    const pixelRatio = Math.min(2, Math.max(1,window.devicePixelRatio || 1));
 
     // Assets
     const assets = {
-      grass: 'assets/BB_tile_grass.png',
+      grass: 'assets/courtyard.webp',
       wall: 'assets/BB_block_small.png',
-      castle: 'assets/BB_fortress01.png',
+      castle: 'assets/keep.webp',
       cannon: 'assets/BB_cannon.png',
       shipLeft: 'assets/BB_ship02_left.png',
       shipRight: 'assets/BB_ship02_right.png',
@@ -374,12 +376,13 @@
     const LONG_PRESS_ANIM_MS = 200;
 
     function canLongPress(){
-      return state.phase==='build' && ((selectedTool==='wall' && currentPiece) || selectedTool==='cannon');
+      return state.phase==='build' && ((selectedTool==='wall' && currentPiece) || selectedTool==='cannon' || selectedTool==='patch');
     }
 
     // Determine if a placement is currently possible at the hover/anchor position
     function canPlaceAtHover(){
       if (!hoverCell) return false;
+      if (selectedTool==='patch') return canPatch(hoverCell.gx,hoverCell.gy);
       if (selectedTool === 'wall'){
         if (!currentPiece) return false;
         const anchor = centeredAnchorForPiece(currentPiece, hoverCell.gx, hoverCell.gy);
@@ -393,25 +396,25 @@
 
     function genPiece(bricks){
       if(bricks<=0) return null;
-      let piece, attempts=0;
-      do{
-        piece = PIECES[Math.floor(Math.random()*PIECES.length)].map(p=>p.slice());
-      } while(piece.length>bricks && attempts++<10);
-      return piece;
+      const affordable = PIECES.filter(piece=>piece.length<=bricks);
+      return affordable[Math.floor(Math.random()*affordable.length)].map(p=>p.slice());
     }
 
     function drawCurrentPreview(){
       if(!currentPreviewCtx) return;
       currentPreviewCtx.clearRect(0,0,currentPreviewCanvas.width,currentPreviewCanvas.height);
       if(!currentPiece || !Images.wall) return;
-      const s = currentPreviewCanvas.width/4;
+      const bounds = pieceBounds(currentPiece);
+      const s = currentPreviewCanvas.width/Math.max(3,bounds.w,bounds.h);
+      const ox = (currentPreviewCanvas.width-s*bounds.w)/2;
+      const oy = (currentPreviewCanvas.height-s*bounds.h)/2;
       for(const [dx,dy] of currentPiece){
-        currentPreviewCtx.drawImage(Images.wall, dx*s, dy*s, s, s);
+        currentPreviewCtx.drawImage(Images.wall, ox+dx*s, oy+dy*s, s, s);
       }
     }
 
     function advancePiece(){
-      currentPiece = nextPiece;
+      currentPiece = nextPiece && nextPiece.length<=state.bricks ? nextPiece : genPiece(state.bricks);
       nextPiece = genPiece(state.bricks);
       drawCurrentPreview();
     }
@@ -422,7 +425,7 @@
       drawCurrentPreview();
     }
 
-    const BASE_BUILD_TIME = 18; // seconds per build phase (waves 2+)
+    const BASE_BUILD_TIME = 30; // seconds per build phase (waves 2+)
     const BASE_FIRST_BUILD_TIME = 110; // target 120s on desktop (adds extra PC time)
     const MAX_WAVES = 8;
     // Mobile time scaling: triple phase durations on mobile only
@@ -431,6 +434,8 @@
     ) || (
       typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches
     );
+    const seal = document.getElementById('seal');
+    document.getElementById('keys').textContent = IS_MOBILE ? 'Hold to place · Tap to rotate' : 'Click to place · R to rotate · Z to undo';
     const TIME_FACTOR = IS_MOBILE ? 3 : 1;
     const EXTRA_PC_BUILD_TIME = IS_MOBILE ? 0 : 10; // add 10s per placement phase on desktop
     const BUILD_TIME = BASE_BUILD_TIME + EXTRA_PC_BUILD_TIME;
@@ -498,7 +503,7 @@
     const KEEP_SIZE = 3; // 3x3 center keep
     let keepRect = { x: Math.floor(COLS/2) - 1, y: Math.floor(ROWS/2) - 1, w: KEEP_SIZE, h: KEEP_SIZE };
     // Visual size of the keep sprite in tiles (was 2 tiles). Increase to fill more of the 3x3 area.
-    const KEEP_DRAW_TILES = 2.7;
+    const KEEP_DRAW_TILES = 3;
 
     // UI selection
     let selectedTool = 'wall';
@@ -517,6 +522,7 @@
       const cannonEl = toolbar.querySelector('.tool[data-type="cannon"] > div:last-child');
       const wallCost = toolbar.querySelector('.tool[data-type="wall"]').dataset.cost || '1';
       const cannonCost = toolbar.querySelector('.tool[data-type="cannon"]').dataset.cost || '6';
+      toolbar.querySelector('[data-type="patch"] > div').innerHTML='<u>P</u>atch 2';
       if (wallEl) wallEl.innerHTML = '<u>W</u>all ' + wallCost;
       if (cannonEl) cannonEl.innerHTML = '<u>C</u>annon ' + cannonCost;
     }
@@ -547,14 +553,19 @@
 
     if (finishTurnBtn) {
       finishTurnBtn.addEventListener('click', ()=>{
-        if(state.phase !== 'build' || spawning) return;
+        if(!running || state.phase !== 'build' || spawning) return;
+        if (!isKeepEnclosed()) {
+          breachUntil = state.time+5;
+          seal.textContent = 'Close the red breach before finishing';
+          return;
+        }
         buildTimer = 0;
         startBattle();
       });
     }
 
     function undoLast(){
-      if(state.phase !== 'build' || placementHistory.length === 0) return;
+      if(!running || state.phase !== 'build' || placementHistory.length === 0) return;
       const act = placementHistory.pop();
       if(act.type === 'wall'){
         for(const cell of act.cells){
@@ -564,8 +575,9 @@
             setOccupiedCell(cell.gx, cell.gy, false);
           }
         }
+        if (act.burned) burnCell(act.cells[0].gx,act.cells[0].gy);
         state.bricks += act.cost;
-        state.placedWalls = Math.max(0, state.placedWalls - act.cost);
+        state.placedWalls = Math.max(0, state.placedWalls - act.cells.length);
       } else if(act.type === 'cannon'){
         const idx = cannons.findIndex(c=>c.gx===act.gx && c.gy===act.gy);
         if(idx>=0){
@@ -575,6 +587,7 @@
         state.bricks += 6;
       }
       // Restore piece queue
+      checkFort();
       currentPiece = act.prevCurrentPiece ? act.prevCurrentPiece.map(p=>p.slice()) : null;
       nextPiece = act.prevNextPiece ? act.prevNextPiece.map(p=>p.slice()) : null;
       drawCurrentPreview();
@@ -587,11 +600,12 @@
       howToContent.innerHTML = `
         <p>Bastion Builder, built for touch and desktop. Each round has two phases:</p>
         <ul>
-          <li><strong>Build:</strong> Spend bricks to place randomly shaped <em>wall pieces</em> (1-4) and <em>cannons</em> (6). Protect the keep.</li>
-          <li><strong>Defend:</strong> Ships sail in and fire at your defenses. Cannons auto-fire at ships.</li>
+          <li><strong>Build:</strong> Spend bricks to place randomly shaped <em>wall pieces</em> (1-4) and <em>cannons</em> (6). Surround the keep completely before time expires. Even a diagonal gap breaks the seal. Use Finish Turn to reveal a breach.</li>
+          <li><strong>Patch (2 bricks):</strong> Place one wall in a tight space or on scorched ground. This also puts out the fire. The next wall piece stays in the queue.</li>
+          <li><strong>Defend:</strong> Ships sail in and fire at your defenses. Only cannons with all four cells inside a closed wall fire. A mint circle means the cannon is ready.</li>
         </ul>
-        <p>Score points by destroying ships and surviving waves. The game ends when the keep is destroyed, or you clear all ${MAX_WAVES} waves.</p>
-        <p><strong>Stages 4 &amp; 8:</strong> A boss man-o-war arrives after the fleet. Its blazing volleys leave permanent fire and melt cannons, so protect your core defenses. Each time it returns, it brings 50% more hull plating.</p>
+        <p>Aim for at least two cannons on wave one. Expand outward as the fleet grows. Between waves the crew restores up to 24 keep health and brings 60 fresh bricks. The game ends when the keep is destroyed, or you clear all ${MAX_WAVES} waves.</p>
+        <p><strong>Stages 4 &amp; 8:</strong> A boss man-o-war arrives after the fleet. Its blazing volleys leave fires and melt cannons, so protect your core defenses. Each time it returns, it brings 50% more hull plating.</p>
         <p>Tips: Place cannons behind walls. Repair damage during the next build phase. On desktop, click to place pieces and press <kbd>R</kbd> to rotate them. On mobile, long press to place and tap to rotate. The current piece is shown in the HUD.</p>
       `;
     }
@@ -600,8 +614,16 @@
     howTo.addEventListener('click', ()=> closePanel(howTo));
 
     function setOverlayMode(on){ const gw = document.querySelector('.game-wrap'); if(gw) gw.style.zIndex = on ? '30' : ''; }
-    function openPanel(panelEl){ setOverlayMode(true); panelEl.classList.add('show'); running = false; }
-    function closePanel(panelEl){ panelEl.classList.remove('show'); setOverlayMode(false); if(state.phase==='battle') running = true; }
+    let resumeAfterGuide = false;
+    function openPanel(panelEl){
+      if (panelEl.classList.contains('show')) return;
+      resumeAfterGuide=running; running=false;
+      setOverlayMode(true); panelEl.classList.add('show');
+    }
+    function closePanel(panelEl){
+      panelEl.classList.remove('show'); setOverlayMode(overlay.classList.contains('show'));
+      last=performance.now(); running=resumeAfterGuide;
+    }
 
     function resize(){
       const availW = window.innerWidth;
@@ -614,7 +636,16 @@
       const reservedToolbar = toolbarH + toolbarBottomOffset + (IS_MOBILE ? 0 : desktopGap);
       root.style.setProperty('--toolbar-h', reservedToolbar + 'px');
       const availH = window.innerHeight - topH - hudH - reservedToolbar;
-      tile = Math.floor(Math.min(availW / COLS, availH / ROWS));
+      const oldTile = tile;
+      tile = Math.max(8,Math.floor(Math.min((availW-16) / COLS, (availH-12) / ROWS)));
+      if (tile!==oldTile) {
+        for (const obj of [...ships,...bullets]){
+          obj.x *= tile/oldTile; obj.y *= tile/oldTile;
+          if (obj.orbitRadius) obj.orbitRadius *= tile/oldTile;
+          if (obj.distanceLeft) obj.distanceLeft *= tile/oldTile;
+        }
+        hoverCell = null;
+      }
       const w = COLS*tile, h = ROWS*tile;
       canvas.style.width = w+'px'; canvas.style.height = h+'px';
       canvas.width = w*pixelRatio; canvas.height = h*pixelRatio;
@@ -812,6 +843,11 @@
       return true;
     }
 
+    function canPatch(gx,gy){
+      return state.bricks>=2 && gx>=0 && gx<COLS && gy>=0 && gy<ROWS &&
+        !inKeep(gx,gy) && !occupancy[gy][gx];
+    }
+
     function placeCannon(gx, gy){
       const cost = 6;
       if (!canPlaceCannon(gx, gy)) return false;
@@ -821,7 +857,17 @@
     }
 
     // Compute enclosed cells via flood fill from the map edges, treating ONLY walls as blockers
+    let breach = [], breachUntil = -1;
+    function checkFort(){
+      computeEnclosedMask();
+      const count = cannons.filter(c=>c.enclosed).length;
+      const secure = isKeepEnclosed();
+      seal.classList.toggle('secure',secure);
+      seal.textContent = (secure ? 'Keep sealed' : 'Keep exposed')+' · '+count+'/'+cannons.length+' cannons ready';
+      breachUntil=-1;
+    }
     function computeEnclosedMask(){
+      const parent = Array.from({length:ROWS},()=>Array(COLS).fill(null));
       // Initialize grids
       const blocked = Array.from({length: ROWS}, ()=>Array(COLS).fill(false));
       const reachable = Array.from({length: ROWS}, ()=>Array(COLS).fill(false));
@@ -846,6 +892,7 @@
           const nx=x+dx, ny=y+dy;
           if(nx<0||ny<0||nx>=COLS||ny>=ROWS) continue;
           if(blocked[ny][nx] || reachable[ny][nx]) continue;
+          parent[ny][nx]=[x,y];
           reachable[ny][nx] = true;
           q.push([nx,ny]);
         }
@@ -859,6 +906,11 @@
         }
       }
       enclosedMask = enclosed;
+      breach = [];
+      if (!isKeepEnclosed()){
+        let step = [keepRect.x+1,keepRect.y+1];
+        while(step) { breach.push(step); step=parent[step[1]][step[0]]; }
+      }
       // mark cannons: require their full 2x2 footprint to be enclosed
       for(const c of cannons){
         let ok = true;
@@ -933,7 +985,7 @@
     }
 
     function finalizePlacement(){
-      if(state.phase !== 'build' || !hoverCell) return;
+      if(!running || state.phase !== 'build' || !hoverCell) return;
       let placed = false;
       // Snapshot piece queue pre-placement for Undo
       const prevCur = currentPiece ? currentPiece.map(p=>p.slice()) : null;
@@ -948,6 +1000,17 @@
           placementHistory.push({ type:'wall', cells, cost: cells.length, prevCurrentPiece: prevCur, prevNextPiece: prevNext });
         }
       }
+      else if(selectedTool==='patch'){
+        const {gx,gy}=hoverCell;
+        if (!canPatch(gx,gy)) return;
+        const burned=burnedCells.delete(gx+','+gy);
+        walls.push({gx,gy,hp:60,placedAt:state.time});
+        setOccupiedCell(gx,gy,true);
+        state.bricks-=2;
+        state.placedWalls++;
+        placementHistory.push({type:'wall',cells:[{gx,gy}],cost:2,burned,prevCurrentPiece:prevCur,prevNextPiece:prevNext});
+        placed=true;
+      }
       else {
         const anchor = bestCannonAnchorForPointer();
         placed = placeCannon(anchor.gx, anchor.gy);
@@ -956,10 +1019,11 @@
         }
       }
       if(placed){
+        checkFort();
         if(selectedTool==='wall'){
           advancePiece();
         } else {
-          if(currentPiece && currentPiece.length > state.bricks) currentPiece = null;
+          if(currentPiece && currentPiece.length > state.bricks) currentPiece = genPiece(state.bricks);
           if(nextPiece && nextPiece.length > state.bricks){ nextPiece = genPiece(state.bricks); }
           drawCurrentPreview();
         }
@@ -1078,7 +1142,7 @@
             draw();
             drawCurrentPreview();
           }
-        } else if(selectedTool==='cannon' && longPressReady && !touchMoved){
+        } else if((selectedTool==='cannon' || selectedTool==='patch') && longPressReady && !touchMoved){
           finalizePlacement();
           longPressReady = false;
           longPressAnimating = false;
@@ -1087,15 +1151,31 @@
       e.preventDefault();
     }
     canvas.addEventListener('touchend', endTouch, {passive:false});
-    canvas.addEventListener('touchcancel', endTouch, {passive:false});
+    canvas.addEventListener('touchcancel', ()=>{
+      clearTimeout(longPressTimeout);
+      longPressAnimating=longPressReady=false;
+      hoverCell=null;
+    });
+    for(const el of [overlay,...toolbar.querySelectorAll('.tool')]){
+      el.tabIndex=0;
+      el.setAttribute('role','button');
+      el.addEventListener('keydown',e=>{
+        if(e.code==='Space' || e.code==='Enter'){
+          e.preventDefault();
+          if(!e.repeat && el.getAttribute('aria-disabled')!=='true') el.click();
+        }
+      });
+    }
 
     overlay.addEventListener('click', start);
     overlay.addEventListener('touchstart', (e)=>{ e.preventDefault(); start(); }, {passive:false});
 
     window.addEventListener('keydown', (e)=>{
       const k = (e.key || '').toLowerCase();
+      if (k==='escape' && howTo.classList.contains('show')) closePanel(howTo);
+      if (!running || e.ctrlKey || e.metaKey || e.altKey) return;
       // Rotate current wall piece (desktop tip already mentions R)
-      if(state.phase==='build' && selectedTool==='wall' && k==='r'){
+      if(state.phase==='build' && selectedTool==='wall' && currentPiece && k==='r'){
         currentPiece = rotatePiece(currentPiece);
         draw();
         drawCurrentPreview();
@@ -1104,6 +1184,8 @@
       if (!IS_MOBILE){
         if (k==='w'){
           selectTool('wall');
+        } else if (k==='p'){
+          selectTool('patch');
         } else if (k==='c'){
           selectTool('cannon');
         } else if (k==='z'){
@@ -1120,16 +1202,16 @@
     }
 
     function updateHUD(){
-      hudBricks.textContent = state.bricks;
+      hudBricks.textContent = overlay.classList.contains('show') && !gameOverHandled ? 60 : state.bricks;
       hudKeep.textContent = state.keepHP;
       hudWave.textContent = state.wave;
       hudScore.textContent = computeScore();
       hudPhase.textContent = state.phase === 'build' ? 'Build' : 'Defend';
       if (hudTimer) {
-        hudTimer.textContent = state.phase === 'build' ? formatTime(buildTimer) : '—';
+        hudTimer.textContent = state.phase === 'build' ? formatTime(overlay.classList.contains('show') && !gameOverHandled ? FIRST_BUILD_TIME*TIME_FACTOR : buildTimer) : '—';
       }
       if (finishTurnBtn) {
-        const canFinish = state.phase === 'build' && !spawning;
+        const canFinish = state.phase === 'build' && !spawning && !overlay.classList.contains('show');
         finishTurnBtn.style.opacity = canFinish ? '' : '0.5';
         finishTurnBtn.style.pointerEvents = canFinish ? '' : 'none';
         finishTurnBtn.setAttribute('aria-disabled', canFinish ? 'false' : 'true');
@@ -1137,22 +1219,24 @@
     }
 
     function drawBackground(){
-      if (!Images.grass) return;
-      // Water backdrop
-      const grad = ctx.createLinearGradient(0, 0, 0, ROWS*tile);
-      grad.addColorStop(0, '#0a2a3f'); grad.addColorStop(1, '#0b1f2e');
-      ctx.fillStyle = grad; ctx.fillRect(0,0,COLS*tile, ROWS*tile);
-      // Grass grid
-      for(let y=0;y<ROWS;y++){
-        for(let x=0;x<COLS;x++){
-          ctx.drawImage(Images.grass, x*tile, y*tile, tile, tile);
-        }
+      if (!Images.grass || !Images.castle) return;
+      ctx.drawImage(Images.grass,0,0,COLS*tile,ROWS*tile);
+      const building = state.phase==='build';
+      ctx.fillStyle='#123b3d31'; ctx.fillRect(0,0,COLS*tile,ROWS*tile);
+      if(building) {
+        ctx.beginPath();
+        for(let x=1;x<COLS;x++){ctx.moveTo(x*tile,0);ctx.lineTo(x*tile,ROWS*tile);}
+        for(let y=1;y<ROWS;y++){ctx.moveTo(0,y*tile);ctx.lineTo(COLS*tile,y*tile);}
+        ctx.lineWidth=1;ctx.strokeStyle='#18383066';ctx.stroke();
       }
       // Keep
       const keepSizePx = tile * KEEP_DRAW_TILES;
       const kx = keepRect.x*tile + (keepRect.w*tile - keepSizePx)/2;
       const ky = keepRect.y*tile + (keepRect.h*tile - keepSizePx)/2;
+      ctx.save();
+      ctx.shadowBlur=tile*.28; ctx.shadowColor='#301c13ba';ctx.shadowOffsetY=tile*.15;
       ctx.drawImage(Images.castle, kx, ky, keepSizePx, keepSizePx);
+      ctx.restore();
     }
 
     function drawWalls(){
@@ -1217,6 +1301,9 @@
         const cy = y + tile;
         ctx.save();
         ctx.translate(cx, cy);
+        ctx.beginPath(); ctx.arc(0,0,tile*.9,0,Math.PI*2);
+        ctx.fillStyle='#422b21ab'; ctx.fill();
+        ctx.lineWidth=tile*.09; ctx.strokeStyle=c.enclosed?'#81ffdf':'#ff7555';ctx.stroke();
         ctx.rotate(baseAngle - Math.PI/2);
         ctx.drawImage(Images.cannon, -tile, -tile, tile*2, tile*2);
         ctx.restore();
@@ -1232,7 +1319,14 @@
         const rightSprite = Images[rightKey];
         const sprite = movingLeft ? (leftSprite || rightSprite) : (rightSprite || leftSprite);
         if(!sprite) continue;
-        ctx.drawImage(sprite, s.x - size/2, s.y - size/2, size, size*0.67);
+        ctx.save();
+        ctx.shadowColor='#28180599';ctx.shadowBlur=tile*.3;ctx.shadowOffsetY=tile*.45;
+        ctx.drawImage(sprite, s.x - size/2, s.y - size*.335, size, size*.67);
+        ctx.restore();
+        if (s.hp < s.maxHp || s.isBoss) {
+          ctx.fillStyle='#30151c'; ctx.fillRect(s.x-tile,s.y-size*.36,2*tile,4);
+          ctx.fillStyle=s.isBoss?'#ffb459':'#ff7474';ctx.fillRect(s.x-tile,s.y-size*.36,2*tile*s.hp/s.maxHp,3);
+        }
       }
     }
     function drawBullets(){
@@ -1282,20 +1376,21 @@
 
     function drawPreview(){
       if(state.phase!=='build' || !hoverCell) return;
-      if(selectedTool==='wall'){
-        if(!currentPiece) return;
-        const anchor = centeredAnchorForPiece(currentPiece, hoverCell.gx, hoverCell.gy);
-        const valid = canPlacePiece(anchor.gx, anchor.gy, currentPiece);
+      if(selectedTool==='wall' || selectedTool==='patch'){
+        const piece=selectedTool==='patch' ? [[0,0]] : currentPiece;
+        if(!piece) return;
+        const anchor = centeredAnchorForPiece(piece, hoverCell.gx, hoverCell.gy);
+        const valid = canPlaceAtHover();
         const imgAlpha = valid ? 0.85 : 0.45;
         const fillCol = valid ? 'rgba(50,205,50,0.22)' : 'rgba(255,64,64,0.22)';
         const strokeCol = valid ? 'rgba(50,205,50,0.95)' : 'rgba(255,64,64,0.95)';
         const lw = Math.max(2, Math.floor(tile * 0.08));
         const ringR = tile * (1 + longPressAnimProgress);
-        const b = pieceBounds(currentPiece);
+        const b = pieceBounds(piece);
         const ringCx = (anchor.gx + b.minX + b.w/2) * tile;
         const ringCy = (anchor.gy + b.minY + b.h/2) * tile;
 
-        for(const [dx,dy] of currentPiece){
+        for(const [dx,dy] of piece){
           const x = (anchor.gx+dx)*tile;
           const y = (anchor.gy+dy)*tile;
           const cx = x + tile/2;
@@ -1359,8 +1454,15 @@
     function draw(){
       ctx.clearRect(0,0,canvas.width, canvas.height);
       drawBackground();
-      // Highlight enclosed cells during defend phase
-      if(state.phase==='battle') drawEnclosedOverlay();
+      drawEnclosedOverlay();
+      if (state.phase==='build' && state.time<breachUntil && breach.length){
+        ctx.save(); ctx.beginPath();
+        for(const [x,y] of breach) ctx.lineTo((x+.5)*tile,(y+.5)*tile);
+        ctx.strokeStyle='#5c1118';ctx.lineWidth=tile*.22;ctx.stroke();
+        ctx.setLineDash([tile*.32,tile*.16]);ctx.lineDashOffset=-state.time*tile;
+        ctx.strokeStyle='#ff6a55';ctx.lineWidth=tile*.14;ctx.stroke();
+        ctx.restore();
+      }
       drawWalls();
       drawBurned();
       drawCannons();
@@ -1404,9 +1506,8 @@
         const spd = baseSpd * (type.speedMultiplier || 1);
         let hpMultiplier = type.hpMultiplier || 1;
         if(type.isBoss){
-          const bossOccurrences = Math.max(0, state.wave - 5);
-          const extraFactor = 1 + 0.5 * (bossOccurrences + 1);
-          hpMultiplier *= extraFactor;
+          const returns = STAGE_DEFINITIONS.slice(0,stageIndex).filter(stage=>stage.boss).length;
+          hpMultiplier *= 1 + .5 * returns;
         } else {
           // Toughen up the standard fleet by 50%
           hpMultiplier *= 1.5;
@@ -1444,7 +1545,7 @@
 
       function computeSpawn(){
         const side = Math.floor(Math.random()*4);
-        let x,y; const target = gridToPx(keepRect.x+keepRect.w/2, keepRect.y+keepRect.h/2);
+        let x,y; const target = gridToPx(keepRect.x+(keepRect.w-1)/2, keepRect.y+(keepRect.h-1)/2);
         const pad = tile*0.5;
         if(side===0){ x = -pad; y = Math.random()*ROWS*tile; }
         else if(side===1){ x = COLS*tile+pad; y = Math.random()*ROWS*tile; }
@@ -1456,22 +1557,22 @@
 
       function spawnNext(){
         if(!spawning){
-          if(spawnTimer){ clearTimeout(spawnTimer); spawnTimer=null; }
+          spawnTimer=null;
           return;
         }
         if(queueIndex >= spawnQueue.length){
-          if(spawnTimer){ clearTimeout(spawnTimer); spawnTimer=null; }
+          spawnTimer=null;
           spawning=false;
           return;
         }
         const entry = spawnQueue[queueIndex++];
         if(entry.pause){
-          spawnTimer = setTimeout(spawnNext, entry.duration);
+          spawnTimer = { step:spawnNext, left:entry.duration/1000 };
           return;
         }
         const type = ENEMY_SHIP_TYPES[entry.type] || ENEMY_SHIP_TYPES.basic;
         spawnShipOfType(type, computeSpawn());
-        spawnTimer = setTimeout(spawnNext, delay);
+        spawnTimer = { step:spawnNext, left:delay/1000 };
       }
 
       // Spawn first immediately so the battle phase starts as soon as enemies appear
@@ -1479,20 +1580,51 @@
     }
 
     function aimCannons(dt){
+      if(!ships.length){
+        for (const c of cannons) c.cd=Math.max(0,c.cd-dt);
+        return;
+      }
+      // Resolve a volley together so an entire battery does not waste
+      // its salvo on the same nearly defeated ship.
+      const incoming = new Map();
       for(const c of cannons){
-        c.cd = Math.max(0, c.cd - dt);
-        if(c.cd>0 || ships.length===0) continue;
+        c.cd = c.cd>0 ? c.cd-dt : 0;
+        if(c.cd>0) continue;
         // Only cannons inside enclosed regions may fire
         if(!c.enclosed) continue;
         // target nearest ship; cannon center is middle of its 2x2 footprint
         const px = c.gx*tile + tile, py = c.gy*tile + tile;
-        let best=null, bestD=1e9; for(const s of ships){ const d = Math.hypot(s.x-px, s.y-py); if(d<bestD){ best=s; bestD=d; } }
-        if(best && bestD < tile*8){ const dx=best.x-px, dy=best.y-py; const L=Math.hypot(dx,dy)||1; c.angle = Math.atan2(dy,dx); bullets.push({ x:px, y:py, vx:dx/L, vy:dy/L, spd: 260, dmg: 34, owner:'cannon' }); c.cd = 0.6; }
+        let best=null, bestD=Infinity;
+        for(const s of ships){
+          if ((incoming.get(s)||0)>=s.hp) continue;
+          const d = Math.hypot(s.x-px, s.y-py);
+          if(d<bestD){ best=s; bestD=d; }
+        }
+        if(best && bestD < tile*8){
+          // Lead the shot by its flight time. Use the same circular path as
+          // shipsAct for close targets so a fast orbit cannot evade forever.
+          incoming.set(best,(incoming.get(best)||0)+34);
+          const speed = 260, flight = bestD / (speed*tile/40);
+          let x = best.x, y = best.y;
+          if (best.mode==='orbit' && best.orbitRadius) {
+            const turn = best.orbitDir*best.spd*.85*tile/40*flight/best.orbitRadius;
+            const pivot = gridToPx(keepRect.x+1,keepRect.y+1);
+            x = pivot.x + Math.cos(best.orbitAngle+turn)*best.orbitRadius;
+            y = pivot.y + Math.sin(best.orbitAngle+turn)*best.orbitRadius;
+          } else {
+            const lead = best.spd*tile/40*flight;
+            x += best.vx*lead; y += best.vy*lead;
+          }
+          c.angle = Math.atan2(y-py,x-px);
+          bullets.push({x:px,y:py,vx:Math.cos(c.angle),vy:Math.sin(c.angle),spd:speed,dmg:34,owner:'cannon'});
+          // Preserve fractional frames when a battery fires continuously.
+          c.cd = .4 + Math.min(0,c.cd);
+        }
       }
     }
 
     function shipsAct(dt){
-      const keepCenter = gridToPx(keepRect.x+keepRect.w/2, keepRect.y+keepRect.h/2);
+      const keepCenter = gridToPx(keepRect.x+(keepRect.w-1)/2, keepRect.y+(keepRect.h-1)/2);
       const orbitTriggerRadius = tile * 4.5;
       const keepFireRange = tile * 6.75;
       const wallPriorityRange = tile * 5.5;
@@ -1515,7 +1647,7 @@
 
         if(s.mode === 'orbit'){
           const radius = s.orbitRadius || Math.max(tile * 3.2, keepDist);
-          const tangentialSpeed = s.spd * 0.85;
+          const tangentialSpeed = s.spd * 0.85 * tile/40;
           const angularStep = (tangentialSpeed / radius) * dt;
           s.orbitAngle = (s.orbitAngle ?? Math.atan2(s.y - keepCenter.y, s.x - keepCenter.x)) + angularStep * s.orbitDir;
           const cosA = Math.cos(s.orbitAngle);
@@ -1530,8 +1662,8 @@
           s.vx = keepDx / dirLen;
           s.vy = keepDy / dirLen;
           const speedMul = overWall ? 0.25 : (keepDist <= orbitTriggerRadius ? 0.6 : 1);
-          s.x += s.vx * s.spd * dt * speedMul;
-          s.y += s.vy * s.spd * dt * speedMul;
+          s.x += s.vx * s.spd * dt * speedMul * tile/40;
+          s.y += s.vy * s.spd * dt * speedMul * tile/40;
           keepDist = Math.hypot(keepCenter.x - s.x, keepCenter.y - s.y) || keepDist;
         }
 
@@ -1579,7 +1711,7 @@
             const nextCd = (1.6 + Math.random()*1.2) * ENEMY_FIRE_RATE_MULT * fireCdMul;
             s.cd = nextCd;
             if(s.isBoss && s.fireballCd<=0){
-              bullets.push({ x:s.x, y:s.y, vx, vy, spd: 200, dmg: 26, owner:'ship', variant:'fireball' });
+              bullets.push({ x:s.x, y:s.y, vx, vy, spd: 200, dmg: 26, owner:'ship', variant:'fireball', distanceLeft:td });
               const slowMul = s.fireballRateMultiplier || 1.5;
               s.fireballCd = nextCd * slowMul;
             }
@@ -1590,7 +1722,7 @@
       }
     }
 
-    function moveBullets(dt){ for(const b of bullets){ b.x += b.vx*b.spd*dt; b.y += b.vy*b.spd*dt; } }
+    function moveBullets(dt){ for(const b of bullets){ b.x += b.vx*b.spd*dt*tile/40; b.y += b.vy*b.spd*dt*tile/40; } }
 
     function handleCollisions(){
       // bullet vs ships / walls / keep
@@ -1599,7 +1731,7 @@
         // out of bounds
         if(b.x < -40 || b.y < -40 || b.x > COLS*tile+40 || b.y > ROWS*tile+40){ b.dead=true; continue; }
         if(b.owner==='cannon'){
-          for(const s of ships){ if(Math.hypot(s.x-b.x, s.y-b.y) < cannonHitRadius){ s.hp -= b.dmg; b.dead = true; if(s.hp<=0){ s.dead = true; state.kills++; } break; } }
+          for(const s of ships){ if(!s.dead && Math.hypot(s.x-b.x, s.y-b.y) < cannonHitRadius){ s.hp -= b.dmg; b.dead = true; if(s.hp<=0){ s.dead = true; state.kills++; } break; } }
         } else { // ship bullet
           const isFireball = b.variant === 'fireball';
           // walls
@@ -1632,7 +1764,7 @@
             }
           }
           if(!b.dead){ // keep
-            const kc = gridToPx(keepRect.x+keepRect.w/2, keepRect.y+keepRect.h/2);
+            const kc = gridToPx(keepRect.x+(keepRect.w-1)/2, keepRect.y+(keepRect.h-1)/2);
             if(Math.hypot(kc.x-b.x, kc.y-b.y) < tile*1.2){
               state.keepHP = Math.max(0, state.keepHP - b.dmg);
               if(isFireball){
@@ -1646,7 +1778,8 @@
               if(state.keepHP<=0) gameOver('destroyed');
             }
           }
-          if(isFireball && !b.dead){
+          // Missed fireballs travel to their target zone before igniting turf.
+          if(isFireball && !b.dead && (b.distanceLeft-=b.spd*dt*tile/40)<=0){
             const { gx, gy } = worldToGrid(b.x, b.y);
             burnCell(gx, gy, { enforceSpacing: true });
             b.dead = true;
@@ -1669,7 +1802,7 @@
 
     function startBuild(){
       // Ensure any pending spawns are cancelled before starting build
-      if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
+      spawnTimer=null;
       spawning=false;
       state.phase = 'build';
       buildTimer = ((state.wave === 1) ? FIRST_BUILD_TIME : BUILD_TIME) * TIME_FACTOR;
@@ -1681,16 +1814,18 @@
       // clear undo history for the new build phase
       placementHistory.length = 0;
       resetOccupancy();
+      checkFort();
       updateHUD();
       updateUndoBtnState();
     }
     function startBattle(){
       // Begin spawning; phase flips to 'battle' (Attack) on first enemy spawn
-      if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
+      spawnTimer=null;
       // Compute which cells (and cannons) are enclosed before battle
       computeEnclosedMask();
       // If the keep is not enclosed at the end of the build phase, end the game
       if(!isKeepEnclosed()){ gameOver('not_enclosed'); return; }
+      seal.textContent='Defending · '+cannons.filter(c=>c.enclosed).length+' cannons ready';
       spawning = true; spawnWave(); updateHUD();
       updateUndoBtnState();
     }
@@ -1700,6 +1835,7 @@
         buildTimer -= dt;
         if(buildTimer<=0){ if(!spawning){ startBattle(); } }
       } else if(state.phase==='battle'){
+        if (spawnTimer && (spawnTimer.left-=dt)<=0) spawnTimer.step();
         // When all ships killed, no bullets, and no more spawns, next wave
         waveDoneCheck += dt;
         if(waveDoneCheck>0.5){
@@ -1707,6 +1843,7 @@
           if(!spawning && ships.length===0 && bullets.length===0){
             state.wave++;
             if(state.wave > MAX_WAVES){ victory(); return; }
+            state.keepHP=Math.min(KEEP_MAX_HP,state.keepHP+24);
             startBuild();
           }
         }
@@ -1740,7 +1877,8 @@
         gameOverHandled=true; running=false;
         const title = (reason === 'not_enclosed') ? 'Keep Not Enclosed' : 'Keep Destroyed';
         overlay.querySelector('h2').textContent = title;
-        overlay.querySelector('p').textContent = 'Tap to try again.';
+        overlay.querySelector('p').textContent = reason === 'not_enclosed' ? 'The timer expired with a gap in the wall.' : 'The fleet broke through.';
+        overlay.querySelector('.tap').textContent = 'Try again';
         setOverlayMode(true); overlay.classList.add('show');
         maybeSubmitLeaderboard(false).catch(console.error);
       }
@@ -1749,17 +1887,25 @@
 
     let last=0, dt=0;
     function loop(ts){ if(!running){ requestAnimationFrame(loop); return; } dt = Math.min(0.033, (ts-last)/1000 || 0.016); last=ts;
-      state.time += dt; aimCannons(dt); shipsAct(dt); moveBullets(dt); handleCollisions(); updatePhase(dt); updateHUD(); draw(); requestAnimationFrame(loop); }
+      state.time += dt; aimCannons(dt); shipsAct(dt); moveBullets(dt); handleCollisions(); if(running) updatePhase(dt); updateHUD(); draw(); requestAnimationFrame(loop); }
 
-    async function start(){ overlay.classList.remove('show'); setOverlayMode(false);
+    const artReady = Promise.all(Object.entries(assets).map(async ([key,src])=>{
+      Images[key] = await loadImg(src);
+    }));
+    artReady.then(draw);
+    async function start(){
+      if (running || !overlay.classList.contains('show')) return;
       ensureSoundtrack();
-      if(!Images.grass){ const entries = Object.entries(assets); for(const [k,src] of entries){ Images[k] = await loadImg(src); } }
+      await artReady;
+      if (!overlay.classList.contains('show') || howTo.classList.contains('show')) return;
+      overlay.classList.remove('show'); setOverlayMode(false);
+      selectTool('wall'); hoverCell=null;
       // Reset state for a new run
-      if(spawnTimer){ clearTimeout(spawnTimer); spawnTimer=null; }
+      spawnTimer=null;
       state.bricks = 60; state.keepHP = KEEP_MAX_HP; state.wave = 1; state.kills = 0; state.placedWalls=0; walls.length=0; cannons.length=0; ships.length=0; bullets.length=0; placementHistory.length=0; gameOverHandled=false; buildTimer = BUILD_TIME * TIME_FACTOR; spawning=false; waveDoneCheck=0; selectedTool='wall';
       clearBurnedCells();
       resetOccupancy();
-      startBuild(); running = true;
+      last=performance.now(); startBuild(); running = true;
     }
 
     window.addEventListener('resize', ()=>{ setTopbarHeight(); setHudHeight(); resize(); draw(); });

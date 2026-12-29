@@ -22,7 +22,7 @@
     {
       id: 2, name: 'The Dune Lip', par: 3, tee: point(188, 227), cup: point(540, 223),
       stamp: point(432, 196), requirement: 'Clear the lip',
-      hint: 'Switch to Chip and carry the pale dune lip. The far slope feeds the ball toward the green.',
+      hint: 'Chip over the pale dune lip. The far slope feeds the ball toward the green.',
       land: [ground(78, 170, 195, 122), ground(159, 129, 222, 183), ground(306, 147, 218, 156, 'sand'),
         ground(412, 136, 181, 161), ground(516, 162, 132, 116), ground(131, 279, 127, 39, 'quay')],
       rails: [rail(310, 147, 15, 156, 'lip', 10)],
@@ -230,4 +230,44 @@
       homeQuay: ground(505, 162, 148, 53, 'quay')
     }
   ];
+
+  // Tilly sets up for a dry opening stroke. Incoming water level and the
+  // pilot's channel can change the target, club and speed at the same tee.
+  // The golfer can change all three, for example to chase a stamp.
+  TL.opening = function opening(h,lie){
+    const aim=(target,power,club='putt',spin=false)=>({target,power,club,spin});
+    const center=r=>({x:r.x+r.w/2,y:r.y+r.h/2});
+    function deck(){
+      const p=center(h.deck);
+      return {x:p.x+lie.level*h.deck.dx,y:p.y+lie.level*h.deck.dy};
+    }
+    switch(h.id){
+      case 1:return aim({x:298,y:106},54);
+      case 2:return aim(h.cup,54,'chip');
+      case 3:return aim(h.paddle,lie.level ? 31 : 35);
+      case 4:return lie.level ? aim(h.paddle,12) : aim(h.cup,56);
+      case 5:return aim(center(h.ramp),70);
+      case 6:return lie.level ? aim(deck(),56,'chip') : aim(h.paddle,21);
+      case 7:return aim(center(h.spinGreen),53,'chip',true);
+      case 8:return aim(h.paddle,19);
+      case 9:return aim({x:255,y:114},86);
+      case 10:return aim(h.paddle,19);
+      case 11:return aim(h.paddle,lie.level ? 25 : 22);
+      case 12:return aim(h.paddle,31);
+      case 13:return aim({x:179,y:center(h.causeway.lanes[lie.level]).y},14);
+      case 14:return aim({x:center(h.shallow).x,y:h.tee.y},81,'skip');
+      case 15:{
+        const berth=deck();
+        // At high tide the raft will settle southwest of the nest. Land
+        // towards the north rail to keep a line past the ropes.
+        if (lie.level) berth.y-=22;
+        return aim(berth,lie.level ? 68 : 45,'chip');
+      }
+      case 16:return aim({x:center(h.crossCurrent).x,y:h.tee.y},54);
+      case 17:return aim(h.splitLocks[0],54);
+      case 18:return aim({x:h.tipDeck.x+30,y:h.tipDeck.y+24},40,'chip');
+      case 19:return aim(h.pilotDocks.north.paddle,20);
+      case 20:return aim(center(h.staircase[0]),34,'chip');
+    }
+  };
 })();

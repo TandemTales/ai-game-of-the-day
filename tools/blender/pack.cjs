@@ -2,7 +2,7 @@
 // Quantization is supported natively by the bundled GLTFLoader.
 const {NodeIO} = require('@gltf-transform/core');
 const {ALL_EXTENSIONS} = require('@gltf-transform/extensions');
-const {quantize, weld, dedup, prune, simplify, simplifyPrimitive} = require('@gltf-transform/functions');
+const {textureCompress, quantize, weld, dedup, prune, simplify, simplifyPrimitive} = require('@gltf-transform/functions');
 (async () => {
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
   const files = process.argv.slice(2);
@@ -12,6 +12,8 @@ const {quantize, weld, dedup, prune, simplify, simplifyPrimitive} = require('@gl
   // ship. Keep these materials full resolution while simplifying fittings.
   const keep = optimize && files[0]?.startsWith('--keep=')
     ? new Set(files.shift().slice(7).split(',')) : null;
+  const textile = files[0] === '--textile';
+  if (textile) files.shift();
   for (const file of files) {
     const doc = await io.read(file);
     const {statSync} = require('node:fs');
@@ -34,6 +36,12 @@ const {quantize, weld, dedup, prune, simplify, simplifyPrimitive} = require('@gl
         }
         if (matched.size!==keep.size) throw Error('Unknown material in --keep for '+file);
       }
+    }
+    // The opaque wool and feather swatches are packed losslessly in
+    // the .blend. They have no alpha and use colour texture sampling.
+    if (textile) {
+      await doc.transform(textureCompress({ encoder:require('sharp'),
+        slots:/^baseColorTexture$/, targetFormat:'jpeg', quality:88 }));
     }
     await doc.transform(quantize({quantizePosition:14}), prune());
     if (!doc.getRoot().listAnimations().length || !doc.getRoot().listSkins().length)

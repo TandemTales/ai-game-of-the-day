@@ -3,10 +3,10 @@ const path = require('path');
 const vm = require('vm');
 const routes = require('../tools/turntide-routes.cjs');
 const context = vm.createContext({ window: {} });
-for (const moduleName of ['course', 'links', 'journal']) {
+for (const moduleName of ['course', 'links', 'caddie', 'journal']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../turntide-links/assets/js', moduleName + '.js'), 'utf8'), context);
 }
-const { holes, Links, Journal } = context.window.TL;
+const { holes, Links, Journal, Caddie } = context.window.TL;
 const narrows = holes.slice(16);
 test('a completed hole gives an ace precedence and names the gross score against par', () => {
   const parSix = { par: 6 };
@@ -622,4 +622,50 @@ test('score floor applies before the stamp bonus; invalid or locked saves return
   expect(Journal.enter(fresh, 4)).toBe(false);
   expect(Journal.restore({ version: 88 })).toEqual(fresh);
   expect(Journal.restore({ version: 1, holeId: 4, lie: { x: -50, level: 1 } }).lie).toEqual(fresh.lie);
+});
+
+test.each(holes.map(hole=>[hole.id,hole.name,hole]))(
+  '%i %s has a dry starting setup from either tide and entrance', (_,name,hole) => {
+    for (const level of [0,1]) {
+      for (const dock of hole.staircase ? ['north','south'] : ['north']) {
+        const lie=Links.start(hole,level,dock);
+        const {target,power,club,spin}=Caddie.read(hole,lie);
+        const angle=Math.atan2(target.y-lie.y,target.x-lie.x)*180/Math.PI;
+        expect(Number.isFinite(angle)).toBe(true);
+        expect(power>=1 && power<=100).toBe(true);
+        if (club==='skip') expect(Links.canSkip(hole,lie)).toBe(true);
+        const result=Links.shoot(hole,lie,{angle,power,club,spin:spin?'back':'none'});
+        expect(result.state).toMatchObject({strokes:1,holed:false,marked:hole.id===16});
+        expect(Links.surface(hole,result.state,result.state.level)).not.toBe('water');
+      }
+    }
+  });
+
+// Start with the caddie’s bearing. A power-only adjustment has to be
+// enough for a useful follow-up on either tide, without a penalty drop.
+const approaches = [
+  [68,'cup'], [38,'cup'], [52,'cup',74,'cup'], [56,'passage',63,'passage'],
+  [48,'cup'], [45,'barge',59,'cup'], [63,'cup'], [44,'islet',19,'poolFed'],
+  [50,'cup'], [56,'raceReturn',20,'raceReversed'], [51,'deckLaunch',4,'beamRide'], [28,'cup',24,'hoistUp'],
+  [85,'causewayCross'], [37,'cup'], [41,'raftApproach',68,'raftApproach'], [88,'leeReturn'],
+  [20,'splitEast'], [15,'deckTip'], [57,'pilotBerth'], [39,'stair2']
+];
+test.each(holes.map(h=>[h.id,h]))('hole %i offers a playable second shot', (id,hole) => {
+  for (const level of [0,1]) for (const dock of hole.staircase ? ['north','south'] : ['north']) {
+    const row = approaches[id-1];
+    const [power,cue] = level && row.length>2 ? row.slice(2) : row;
+    const lie = Links.start(hole,level,dock);
+    let previous, spin;
+    function stroke(state, strength) {
+      const plan = Caddie.read(hole,state,previous);
+      const angle = Math.atan2(plan.target.y-state.y,plan.target.x-state.x)*180/Math.PI;
+      previous = plan.club;
+      if (plan.spin) spin='back';
+      return Links.shoot(hole,state,{angle,club:previous,power:strength ?? plan.power,spin});
+    }
+    const next=stroke(stroke(lie).state,power);
+    expect(next.state.strokes).toBe(2);
+    if (cue==='islet') expect(Caddie.within(next.state,hole.islet)).toBe(true);
+    else expect(next.events).toContain(cue);
+  }
 });

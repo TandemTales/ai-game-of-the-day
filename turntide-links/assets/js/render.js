@@ -5,7 +5,6 @@
   const W = 720, H = 450, TAU = Math.PI * 2;
   const impactFrames = 23;
   const ink = '#243f36', cream = '#ffedbc', brass = '#e9b957';
-  const charts = new WeakMap();
 
   function polygon(ctx, color, points, edge, weight = 1) {
     ctx.beginPath();
@@ -55,552 +54,151 @@
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
 
-  function water(ctx, seed, mill) {
-    const tint = ctx.createLinearGradient(0, 0, W * .72, H);
-    tint.addColorStop(0, mill ? '#52696f' : '#416c6d');
-    tint.addColorStop(.54, mill ? '#426c70' : '#367a78');
-    tint.addColorStop(1, mill ? '#2c4a53' : '#235751');
-    ctx.fillStyle = tint;
-    ctx.fillRect(0, 0, W, H);
-    // Thin soundings follow wave trains. Sparse flecks cross the engraved bands.
-    for (let i = -5; i < 36; i++) {
-      ctx.beginPath();
-      for (let x = -10; x <= W + 10; x += 5) {
-        const y = i * 15 + 6 * Math.sin(x * .016 + i * .19 + seed) + 2 * Math.sin(x * .048 - i * .33);
-        if (x === -10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = i % 4 ? '#d4f4cd14' : '#d4f4cd28';
-      ctx.lineWidth = .9; ctx.stroke();
-    }
-    const random = noise(seed * 17 + 501);
-    for (let i = 0; i < 370; i++) {
-      const x = random() * W, y = random() * H, len = 2 + random() * 12;
-      line(ctx, i % 8 ? '#e4f8d02e' : '#dff4c976', [x, y + 1, x + len * .35, y, x + len, y + .6]);
-    }
-  }
-  function lighthouse(ctx, x, y, variant) {
-    ctx.save(); ctx.translate(x, y);
-    const dark = '#334d46', brick = '#b95e43', sun = '#ecdca0';
-    // A low hexagonal stone footing, with the west face in shadow.
-    oval(ctx, 0, 2, 32, 9, '#153d3d65');
-    polygon(ctx, '#708c7a', [-29,-1,-16,-9,15,-9,27,-2,18,5,-15,6], dark);
-    polygon(ctx, '#475f53', [-29,-1,-15,4,18,3,27,-2,25,4,13,9,-12,10,-28,4]);
-    if (variant === 0 || variant === 2) {
-      polygon(ctx, '#a7a78a', [-12,-4,-7,-43,6,-46,13,-3,2,1], dark);
-      polygon(ctx, sun, [-7,-43,5,-44,10,-4,-4,-2], dark, .8);
-      polygon(ctx, brick, [-10,-26,8,-28,9,-20,-10,-18]);
-      polygon(ctx, '#5c4840', [-12,-26,-7,-27,-7,-18,-10,-18]);
-      polygon(ctx, dark, [-10,-45,0,-50,10,-46,10,-43,-9,-42]);
-      ctx.fillStyle = '#f8d47b'; ctx.fillRect(-6,-55,12,10);
-      ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.strokeRect(-6,-55,12,10);
-      line(ctx, dark, [0,-54,0,-46], 1.5);
-      polygon(ctx, brick, [-11,-55,0,-64,11,-55], dark, 1.5);
-      line(ctx, dark, [0,-63,0,-67], 1.5);
-      ctx.fillStyle = dark; ctx.fillRect(-1,-12,4,10);
-    } else {
-      polygon(ctx, '#d7c390', [-22,-20,7,-25,23,-15,22,-2,-6,2,-22,-7], dark, 1.3);
-      polygon(ctx, '#a9996a', [7,-25,23,-15,22,-2,7,-10], dark);
-      polygon(ctx, brick, [-25,-18,-14,-34,14,-38,8,-23], dark, 1.5);
-      polygon(ctx, '#713f33', [14,-38,27,-17,8,-23], dark);
-      for (const wx of [-15,-7,1]) {
-        line(ctx, '#fbe1a2', [wx,-16,wx,-10], 4);
-        line(ctx, dark, [wx,-16,wx,-11], 2);
-      }
-      ctx.fillStyle = dark; ctx.fillRect(14,-13,4,9);
-      line(ctx, dark, [-16,-33,-16,-48], 1.5);
-      polygon(ctx, brass, [-16,-47,-6,-45,-16,-42]);
-    }
-    ctx.restore();
-  }
-  function pine(ctx,x,y,size) {
-    ctx.fillStyle='#574f3d';ctx.fillRect(x-size*.045,y-size*.4,size*.09,size*.4);
-    for(let i=0;i<3;i++){
-      const h=size*(.62-i*.09), bottom=y-size*(.12+i*.21),w=size*(.33-i*.055);
-      polygon(ctx,'#36574c',[x,bottom-h,x+w,bottom-1,x+2,bottom-3,x-2,bottom,x-w,bottom-3]);
-      polygon(ctx,'#66846a',[x,bottom-h,x-2,bottom-8,x-w,bottom-3]);
-    }
-  }
-  function harborIsland(ctx,x,y,variant) {
-    ctx.save();ctx.translate(x,y);
-    // A small rocky village takes its silhouette from the local harbor, leaving
-    // the charted fairway unobstructed.
-    const coast=[-91,-18,-76,-26,-55,-25,-40,-31,-13,-24,8,-23,24,-14,48,-10,47,-2,34,6,12,7,-4,12,-20,9,-33,14,-63,11,-81,5,-92,5];
-    ctx.save();ctx.translate(-1,6);polygon(ctx,'#c6d4b373',coast);ctx.restore();
-    ctx.save();ctx.translate(0,4);polygon(ctx,'#354b41',coast,'#354b41',3);ctx.restore();
-    polygon(ctx,'#879575',coast,'#495a49',1.6);
-    polygon(ctx,'#a3ac7c',[-87,-18,-54,-22,-37,-28,-11,-22,8,-20,29,-10,13,-7,-24,-6,-51,1,-87,-2]);
-    for(let i=0;i<22;i++){
-      const xx=-85+i*5.8, yy=8+4*Math.sin(i*.61);
-      line(ctx,'#c4c3a2',[xx,yy-3,xx-2,yy+1],1.2);
-    }
-    for(const [px,py,s] of [[-68,-12,26],[-58,-15,32],[-49,-14,36],[-39,-12,28],[-77,-8,18],[-31,-11,22]]) pine(ctx,px,py,s);
-    const cottage = (xx,yy) => {
-      ctx.save();ctx.translate(xx,yy);
-      polygon(ctx,'#d9c79b',[-11,-8,4,-10,10,-5,10,2,-3,4,-11,0],'#54604c');
-      polygon(ctx,'#b16e50',[-13,-8,-6,-16,7,-17,4,-9,-2,-6],ink);
-      polygon(ctx,'#834e3d',[7,-17,13,-6,4,-8],ink);
-      for (let wx=-7;wx<5;wx+=5) line(ctx,ink,[wx,-5,wx,-2],2);
-      ctx.restore();
-    };
-    cottage(-31,-3);cottage(-54,3);
-    // Timber pier, piles, handrails, and a pair of little tied fishing skiffs.
-    polygon(ctx,'#c6a075',[17,3,49,-2,54,0,22,6],ink,1.2);
-    for(const xx of [24,36,47]) line(ctx,'#4c5243',[xx,4-(xx-24)*.15,xx,10-(xx-24)*.15],2);
-    for(const [xx,yy] of [[30,12],[44,10]]) {
-      polygon(ctx,'#753e32',[xx-6,yy,xx+4,yy-2,xx+8,yy-1,xx+4,yy+2,xx-4,yy+3]);
-      line(ctx,'#ecc995',[xx-4,yy,xx+4,yy-1]);
-    }
-    ctx.restore();lighthouse(ctx,x+3,y-3,variant);
-  }
-  function ferry(ctx, x, y, direction) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(direction, 1); ctx.rotate(-.09);
-    line(ctx, '#e0e7bc86', [-71,4,-52,6,-37,5], 2);
-    line(ctx, '#e0e7bc80', [-49,-1,-40,1,-30,0], 1.5);
-    oval(ctx, 0, 4, 37, 9, '#204b47a6');
-    polygon(ctx, '#233e3c', [-34,-2,-21,3,20,2,35,-3,28,5,16,8,-23,8,-33,4]);
-    polygon(ctx, '#d9c486', [-34,-3,-20,-9,17,-10,36,-4,21,2,-20,3], '#233e3c', 1.2);
-    polygon(ctx, '#ac503a', [-17,-10,-9,-15,15,-14,24,-8,20,-4,-16,-3], '#32483d');
-    polygon(ctx, '#f0dfac', [-18,-9,8,-11,19,-7,17,-3,-16,-2], '#374942');
-    for (let i = -13; i <= 11; i += 6) {
-      ctx.fillStyle = '#4b7370'; ctx.fillRect(i,-8,3.6,3);
-    }
-    polygon(ctx, '#eee4ba', [-18,-10,-9,-16,14,-16,20,-11,10,-9]);
-    polygon(ctx, '#ad523a', [-4,-16,-4,-23,1,-24,3,-16], '#34493d');
-    line(ctx, '#293e35', [11,-15,11,-27], 1.2);
-    polygon(ctx, '#e4b24e', [11,-26,20,-24,11,-22]);
-    ctx.restore();
+  const {Stage, Sound} = TL;
+  const {sin:S,cos:C,placement} = Sound;
+  const swings={putt:0,chip:1,skip:2};
+  let clock=0;
+  function halo(ctx,x,y,w,h,ink){
+    ctx.save();
+    ctx.translate(x,y);ctx.scale(w,h);
+    const g=ctx.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,ink);g.addColorStop(.48,ink);g.addColorStop(1,ink.slice(0,7)+'00');
+    oval(ctx,0,0,1,1,g);ctx.restore();
   }
 
-  function reeds(ctx,x,y,scale,seed) {
-    const random=noise(seed);
-    ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
-    for(let i=0;i<12;i++) {
-      const root=(random()-.5)*23, height=7+random()*21, bend=2+random()*8;
-      const stem=i%3 ? '#58684e' : '#b7aa73';
-      polygon(ctx,stem,[root-1.6,0,root+1,-height*.6,root+bend,-height,root+2.6,-height*.42,root+1,0]);
-      if(i%4===0) line(ctx,'#794f45',[root+bend-1,-height+3,root+bend+1,-height-2],2.5);
-    }
+  function structure(ctx,lot){
+    const {name,x,y,scale}=lot;
+    const shot=Stage.source(name,'deck',clock*6);
+    Stage.prepare(name);
+    const width=scale*shot.span;
+    const center=y-shot.base*C*scale;
+    const r=width*(name==='chapel' ? .238 : .31);
+    ctx.save();
+    ctx.translate(x+5,y+2);
+    ctx.rotate(.32);
+    halo(ctx,r*.34,0,r*1.32,.76*r,'#26491665');
+    halo(ctx,1,-2,r,r*.7,'#16301791');
     ctx.restore();
+    return Stage.paint(ctx,shot,x,center,width);
   }
-
-  function wader(ctx,x,y,scale,direction) {
-    ctx.save(); ctx.translate(x,y); ctx.scale(scale*direction,scale);
-    oval(ctx,1,1,14,2,'#2a45554f');
-    line(ctx,'#4c4548',[-4,-12,-5,-5,-7,0,-3,0],1.7);
-    line(ctx,'#63504a',[1,-12,3,-8,1,-1,6,-1],1.6);
-    // The tucked neck runs behind the folded wing, ending in a long ochre bill.
-    line(ctx,'#576971',[3,-12,10,-16,8,-24,13,-30,17,-30],4.8);
-    line(ctx,'#ede6cd',[3,-13,8,-16,6.6,-24,12,-30,17,-30],3.1);
-    polygon(ctx,'#f6ecd2',[-14,-12,-7,-18,0,-19,7,-16,4,-11,-4,-9], '#687675',1);
-    polygon(ctx,'#bec9bc',[-14,-12,-7,-16,1,-17,-3,-13,-9,-11]);
-    polygon(ctx,'#ac794e',[16,-31.5,27,-30,16,-28.7]);
-    oval(ctx,15,-30.6,.85,.85,'#393b40');
-    ctx.restore();
-  }
-
-  function flatsBank(ctx,hole) {
-    const random=noise(hole.id*1887);
-    const sky=ctx.createLinearGradient(0,0,0,H);
-    sky.addColorStop(0,'#c9969b'); sky.addColorStop(.085,'#f4ceab');
-    sky.addColorStop(.12,'#aeb2ad'); sky.addColorStop(.28,'#789ba3');
-    sky.addColorStop(.7,'#4f828d'); sky.addColorStop(1,'#396674');
-    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-    const sunX=[537,163,487,244][hole.id-13];
-    oval(ctx,sunX,34,13,13,'#ffe2ae');
-    const shore=[];
-    for(let x=-8;x<=W+8;x+=8) {
-      const y=43+4*Math.sin(x*.013+hole.id)+3*Math.sin(x*.037)+2*random();
-      shore.push(x,y);
-    }
-    polygon(ctx,'#878c88',[-8,55,...shore,W+8,55]);
-    for (let i=0;i<360;i++) {
-      const y=52+random()*H, x=random()*W;
-      const glint=Math.abs(x-sunX-Math.sin(y*.08)*8)<(y*.23+18)*random();
-      const len=3+random()*(glint?42:15);
-      line(ctx,glint?'#f9d99d80':'#c2dbd332',[x,y,x+len*.45,y-.8,x+len,y],glint?1.5:1);
-    }
-    // Tidal channels cut through the copper sedges on the margins of the chart.
-    for (const [bankY,depth,direction] of [[53,14,1],[H-3,28,-1]]) {
-      const edge=[];
-      for(let x=-10;x<W+12;x+=9) {
-        const p=x*.018+hole.id, y=bankY+direction*(depth*.48*Math.sin(p)+4*Math.sin(p*3.1));
-        edge.push(x,y);
-      }
-      const back=direction===1?46:H+2;
-      line(ctx,'#d2c4a361',edge,direction===1?4:10);
-      polygon(ctx,direction===1?'#777b68':'#7c755b',[-10,back,...edge,W+12,back]);
-      for(let i=0;i<edge.length;i+=2) {
-        const x=edge[i],y=edge[i+1];
-        if(random()>.48) reeds(ctx,x,y,direction===1?.21+random()*.23:.65+random()*.75,Math.floor(random()*10000));
-      }
-    }
-    const blindX=hole.id%2?109:602;
-    ctx.save();ctx.translate(blindX,64);
-    for(const x of [-17,-2,14]) line(ctx,'#574e49',[x,-10,x,4],2);
-    polygon(ctx,'#af9578',[-20,-23,6,-26,19,-21,18,-9,-7,-6,-20,-11],'#5e5c54');
-    polygon(ctx,'#726c60',[6,-26,19,-21,18,-9,6,-14]);
-    polygon(ctx,'#665a54',[-23,-22,-12,-32,10,-33,21,-21,7,-24,-8,-20],'#595354');
-    line(ctx,'#3f4746',[-16,-17,-2,-16,4,-17],3.3);
-    line(ctx,'#cfbe9a',[-17,-14,-2,-13,4,-14],1.6);
-    for (const x of [-26,-36,-46]) line(ctx,'#665d50',[x,-6+(x+26)*.09,x,2],1.3);
-    line(ctx,'#b7a781',[-48,-6,-20,-10],2.8);
-    ctx.restore();
-    const nearX=hole.id%2?74:652;
-    wader(ctx,nearX,H-10,.95,hole.id%2?1:-1);
-    wader(ctx,nearX+17,H-13,.53,hole.id%2?1:-1);
-    ferry(ctx,hole.id%2?601:124,H-27,hole.id%2?1:-1);
-    for(let i=0;i<5;i++) {
-      const x=319+i*13,y=23-7*Math.sin(i*.81+hole.id);
-      line(ctx,'#625d62',[x-5,y-2,x-2,y-2,x,y,x+2,y-3,x+5,y-4],1.4);
-    }
-  }
-  function harbor(ctx, hole) {
-    const blocked = hole.land.concat(hole.deck || [], hole.sandbar || []);
-    const safe = r => blocked.every(b => !overlap(r,b));
-    const marks = [[86,76],[W-82,79],[72,H-25],[W-72,H-20]];
-    const landmark = marks.find(([x,y]) => safe({x:x-34,y:y-68,w:68,h:80}));
-    if (landmark) {
-      const [x,y]=landmark;
-      if(safe({x:x-93,y:y-70,w:152,h:90})) harborIsland(ctx,x,y,(hole.id-1)%4);
-      else lighthouse(ctx,x,y,(hole.id-1)%4);
-      blocked.push({x:landmark[0]-34,y:landmark[1]-68,w:68,h:80});
-    }
-    const berths = [[557,H-23],[135,H-26],[W-85,48],[110,45]];
-    const berth = berths.find(([x,y]) => safe({x:x-70,y:y-27,w:140,h:40}));
-    if (berth) ferry(ctx, ...berth, hole.id % 2 ? 1 : -1);
-    for (let i = 0; i < 3; i++) {
-      const x = 155 + i * 14, y = 36 + Math.sin(i * 1.7) * 8;
-      if (safe({x:x-6,y:y-3,w:12,h:5})) line(ctx, '#ebead3bd', [x-5,y-2,x-2,y-2,x,y,x+2,y-2,x+5,y-3], 1.5);
-    }
-  }
-
-  function appleTree(ctx, x, y, scale, seed) {
-    const random = noise(seed);
-    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
-    oval(ctx, 4, 1, 14, 4, '#454b383e');
-    polygon(ctx, '#674c36', [-3,0,-1,-11,-7,-16,-5,-18,1,-13,6,-20,8,-18,3,-10,3,0]);
-    line(ctx, '#b18355', [-1,-1,0,-9,-4,-14], 1.3);
-    // Pruned apple trees have a broad open crown and heavy, low fruiting limbs.
-    for (const [cx,cy,r] of [[-7,-15,8],[8,-16,8],[1,-23,9],[-6,-21,5]]) {
-      oval(ctx, cx,cy,r+1,r*.84, '#4a573a');
-      oval(ctx, cx-1,cy-2,r,r*.74, '#829240');
-      oval(ctx, cx-3,cy-3,r*.62,r*.48, '#a6a74a');
-    }
-    for (let i=0;i<12;i++) {
-      const xx = -11+random()*22, yy = -24+random()*12;
-      oval(ctx,xx,yy,1.7,2.1,'#8b4431');
-      oval(ctx,xx-.4,yy-.7,1.3,1.3,i%3?'#d9703e':'#f5ad54');
-    }
-    ctx.restore();
-  }
-
-  function ciderHouse(ctx, x, y) {
-    ctx.save(); ctx.translate(x,y);
-    oval(ctx,4,1,46,9,'#45503b48');
-    polygon(ctx,'#cfac77',[-34,-24,8,-31,34,-17,34,0,-6,7,-34,-4],ink,1.6);
-    polygon(ctx,'#e8c58c',[-34,-24,-17,-42,9,-28,9,3,-6,7,-34,-4],ink,1.5);
-    polygon(ctx,'#9b4934',[-38,-22,-17,-48,25,-51,41,-25,7,-19,-17,-42],ink,1.7);
-    polygon(ctx,'#c66541',[-17,-48,24,-52,42,-27,8,-20],ink,1.5);
-    for(let i=0;i<5;i++) line(ctx,'#dd8a58',[-12+i*7,-45-i,6+i*7,-24-i],1.1);
-    polygon(ctx,'#51483b',[-24,-16,-12,-19,-12,3,-24,0]);
-    for(const xx of [-5,2,16,25]) {
-      const yy = xx<8 ? -15+(xx+5)*.3 : -16-(xx-16)*.15;
-      line(ctx,'#f1daa0',[xx,yy,xx,yy+6],4);
-      line(ctx,'#566759',[xx,yy,xx,yy+5],2.4);
-    }
-    line(ctx,'#604a39',[-29,-5,-29,-18,-19,-20],1.4);
-    polygon(ctx,'#67503b',[16,-47,16,-62,21,-63,22,-48],ink);
-    line(ctx,'#f2c88a',[15,-62,22,-64],2);
-    ctx.restore();
-  }
-
-  function orchardLanding(ctx,hole) {
-    // Near bank, seen from the ferry. The farther edge is the only playable shore.
-    const east = hole.id%2===0;
-    ctx.save(); ctx.translate(east ? W-225 : 0,H-71);
-    const coastline = [-10,10,19,1,48,-2,73,3,96,-2,122,0,136,5,149,7,151,14,175,15,176,22,191,23,191,28,208,28,210,36,229,40,240,57,248,75,-10,75];
-    if(east) { ctx.translate(225,0); ctx.scale(-1,1); }
-    ctx.save(); ctx.translate(0,-4); polygon(ctx,'#ced7b875',coastline); ctx.restore();
-    polygon(ctx,'#64755e',coastline, '#3e6157',2);
-    ctx.save(); ctx.translate(0,5); polygon(ctx,'#bda46d',coastline,'#d5be87',2); ctx.restore();
-    for(let row=0;row<3;row++) {
-      const yy=19+row*16;
-      const edge=[-6,yy+2,62,yy-6,103,yy-4,124,yy+3,142,yy+5,155,yy+12,228,yy+25];
-      line(ctx,'#786d50',edge,5.5); line(ctx,'#d7bf87',edge,2.1);
-      for(let i=0;i<8;i++) {
-        const x=3+i*19+row*3;
-        const y=yy + (x<97 ? -5+Math.abs(x-64)*.085 : (x-97)*.24-3);
-        line(ctx,'#8a815f',[x,y,x-1,y+3],1.1);
-      }
-    }
-    for(const [x,y,s] of [[-5,16,1.05],[28,18,.93],[68,14,.98],[106,17,.94],[142,24,.84],
-                           [2,50,1.47],[45,46,1.32],[92,46,1.31],[132,56,1.22],[171,63,1.07],
-                           [12,82,1.65],[72,80,1.5],[121,83,1.42]]) {
-      if(hole.barge && x>104 && y<45) continue;
-      appleTree(ctx,x,y,s,37*x+y+hole.id*91);
-    }
-    if(hole.barge) {
-      // Dockside shear legs and sling alongside the lighter's fruit crates.
-      const x=150,y=14;
-      polygon(ctx,'#b99364',[x-30,y+3,x+6,y-4,x+21,y+4,x-18,y+12],ink,1.2);
-      for(const dx of [-16,13]) line(ctx,'#5b5141',[x+dx,y+5,x-7,y-35],4.2);
-      line(ctx,'#d4a96a',[x-15,y+4,x-7,y-33,x+21,y-26],2);
-      line(ctx,'#545343',[x-7,y-35,x+23,y-27,x+23,y-9],1.7);
-      polygon(ctx,'#ba8750',[x+16,y-8,x+30,y-9,x+28,y-1,x+18,y],ink,1.2);
-      for(const dx of [-14,-1,10]) fruitCargo(ctx,x+dx,y+6-dx*.17);
-    }
-    ctx.restore();
-  }
-
-  function orchardBank(ctx, hole) {
-    const phase = (hole.id-5)*.9;
-    // Dry-stone banks and fruit rows beyond the canal frame the playable island.
-    const edge = x => 37+14*Math.cos(x*.009+phase)+10*Math.sin(x*.021-phase);
-    for(const [offset,color] of [[17,'#b5d4ba70'],[12,'#384f46'],[9,'#8d8f6c'],[3,'#e0c08a'],[0,'#a2a065']]) {
-      const points = [-5,-2];
-      for(let x=-5;x<=W+10;x+=9) points.push(x,edge(x)+offset);
-      points.push(W+10,-2);
-      polygon(ctx,color,points);
-    }
-    for(let x=0;x<W;x+=11) {
-      const y=edge(x);
-      line(ctx,'#566b586d',[x,y+5,x+2,y+10],1.2);
-      if(x%3) line(ctx,'#edd5a0',[x+1,y+4,x+8,edge(x+8)+4],1.3);
-    }
-    const cottageX = [558,145,603,152][hole.id-5] || 150;
-    for(let row=0;row<2;row++) for(let i=0;i<23;i++) {
-      const x = -20+i*36+row*17;
-      if(Math.abs(x-cottageX)<49) continue;
-      const y=edge(x)-18+row*13;
-      appleTree(ctx,x,y,row ? .74 : .55, 841+i*71+row*30+hole.id);
-    }
-    ctx.save(); ctx.translate(cottageX,edge(cottageX)+1); ctx.scale(.73,.73);
-    ciderHouse(ctx,0,0); ctx.restore();
-    const quayX = cottageX+11, quayY = edge(cottageX)+12;
-    polygon(ctx,'#bc9660',[quayX,quayY-6,quayX+8,quayY-7,quayX+25,quayY+8,quayX+15,quayY+10],ink,1.4);
-    for(let i=0;i<4;i++) line(ctx,'#735d46',[quayX+3+i*3,quayY-3+i*3,quayX+10+i*3,quayY-5+i*3],1);
-    orchardLanding(ctx,hole);
-    ferry(ctx, hole.id%2 ? 559 : 150, H-24, hole.id%2 ? 1 : -1);
-  }
-  function millhouse(ctx, x, y, scale) {
-    ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
-    const soot = '#383d3b', brick = '#ae6b50', slate = '#57616a';
-    // A brick tide mill: sawtooth rooflights, tall arched windows and a belt house.
-    polygon(ctx,'#91867a',[-88,2,-63,-6,50,-8,88,-1,72,8,-63,11],soot,1.3);
-    polygon(ctx,'#85513e',[41,-8,39,-56,47,-56,51,-8],soot,1.6);
-    polygon(ctx,'#bb7b55',[39,-56,43,-56,45,-9,41,-8]);
-    for(const yy of [-54,-49,-28]) line(ctx,'#d59868',[39,yy,47,yy-1],2);
-    polygon(ctx,'#373d40',[36,-58,49,-59,49,-54,37,-53],soot);
-    const bays=4;
-    polygon(ctx,brick,[-67,-24,28,-30,46,-17,46,-2,-47,6,-67,-1],soot,1.6);
-    polygon(ctx,'#815240',[28,-30,46,-17,46,-2,29,-9],soot,1.3);
-    for(let i=0;i<bays;i++) {
-      const ox=-68+i*24, oy=-24-i*1.55;
-      polygon(ctx,slate,[ox,oy,ox+8,oy-12,ox+29,oy-13,ox+24,oy-2],soot,1.6);
-      polygon(ctx,'#b3c4b6',[ox+8,oy-12,ox+9,oy-2,ox+1,oy],soot,1.1);
-      line(ctx,'#a5a79b',[ox+9,oy-11,ox+27,oy-12],1.2);
-    }
-    for(let i=0;i<8;i++) {
-      const xx=-62+i*11.5, yy=-15-i*.7;
-      ctx.fillStyle='#d8ae7c';ctx.fillRect(xx-1,yy-2,7,13);
-      ctx.fillStyle='#415252';ctx.fillRect(xx,yy,5,10);
-      line(ctx,'#ddbc88',[xx+2.5,yy,xx+2.5,yy+10],.8);
-      line(ctx,'#d6ac7b',[xx,yy+4,xx+5,yy+4],1);
-    }
-    polygon(ctx,'#e2bb8b',[46,-18,58,-26,78,-19,78,-4,55,0,46,-3],soot,1.5);
-    polygon(ctx,'#93553f',[42,-16,56,-31,75,-32,83,-20,60,-16,55,-23],soot,1.5);
-    ctx.fillStyle=soot;ctx.fillRect(61,-14,9,10);
-    // The little external drive wheel identifies the building seen from all four greens.
-    oval(ctx,-45,1,13,12,'#724b34',soot,2);
-    oval(ctx,-45,1,9,8,'#344643','#c99561',1.7);
-    for(let i=0;i<8;i++) {
-      const angle=i*TAU/8;
-      line(ctx,'#d6a36d',[-45,1,-45+11*Math.cos(angle),1+10*Math.sin(angle)],1.9);
-    }
-    oval(ctx,-45,1,3,2.5,'#e3c389',soot,1);
-    ctx.restore();
-  }
-
-  function millBank(ctx,hole) {
-    const phase=(hole.id-9)*.8;
-    const bank = x => 46 + 6*Math.sin(x/95+phase) + 3*Math.cos(x/28);
-    const distant=[];
-    for(let x=-4;x<=W+12;x+=8) distant.push(x,bank(x));
-    polygon(ctx,'#385557',[-4,-2,...distant,W+12,-2]);
-    const quay=[-10,0,...distant,W+10,0];
-    ctx.save();ctx.translate(0,7);polygon(ctx,'#9daead',quay);ctx.restore();
-    ctx.save();ctx.translate(0,4);polygon(ctx,'#4c5051',quay);ctx.restore();
-    polygon(ctx,'#a28e70',quay);
-    const ridge=[-5,0];
-    for(let x=-5;x<=W+12;x+=9) ridge.push(x,bank(x)-28+Math.sin(x*.038)*3);
-    ridge.push(W+12,0);
-    polygon(ctx,'#65776c',ridge);
-    for(let x=-9;x<W+24;x+=19) pine(ctx,x,bank(x)-23,19+8*Math.sin(x+phase));
-    for(let x=8;x<W+24;x+=33) pine(ctx,x,bank(x)-18,20+9*Math.sin(x+phase));
-    const random=noise(119+hole.id);
-    for(let i=0;i<320;i++) {
-      const x=random()*W,y=bank(x)-random()*19;
-      line(ctx,i%3 ? '#685d4d52' : '#d3bf8c78',[x,y,x+2+random()*3,y-.3],.75);
-    }
-    for(let x=0;x<W;x+=26) {
-      const yy=bank(x);
-      line(ctx,'#6d685c',[x,yy-2,x,yy+3],1.7);
-      line(ctx,'#dcc3a0',[x+3,yy-1,x+23,bank(x+23)-1],1.6);
-    }
-    // A riveted headrace pipe runs between the works and a brick pump station.
-    for(let x=6;x<W;x+=47) {
-      const yy=bank(x)-15;
-      line(ctx,'#585549',[x,yy+11,x,yy-4,x+7,yy-4,x+9,yy+10],2.2);
-    }
-    const pipe=[];
-    for(let x=-4;x<=W+15;x+=12) pipe.push(x,bank(x)-17);
-    line(ctx,'#494b48',pipe,6);line(ctx,'#af9a72',pipe,2.7);
-    const millX=[146,546,167,356][hole.id-9];
-    millhouse(ctx,millX,bank(millX)-2,.94);
-    if(hole.hoist) {
-      // The feeder mill occupies the opposite bank from the isolated hoist pier.
-      polygon(ctx,'#4a5654',[-8,204,35,190,71,193,99,184,158,192,194,202,217,221,197,231,142,235,88,228,29,234,-8,229],ink,2);
-      polygon(ctx,'#a19474',[-8,201,35,187,71,190,99,181,158,189,194,199,217,215,196,223,143,227,87,221,29,227,-8,223]);
-      for(let x=6;x<=194;x+=13) line(ctx,'#c1b297',[x,225-5*Math.sin(x*.05),x-2,229-5*Math.sin(x*.05)],1.6);
-      millhouse(ctx,101,207,1.13);
-      for(const yy of [239,246]) line(ctx,'#b6c7b265',[18,yy,64,yy-3,101,yy-2,137,yy+1,192,yy-3],1.1);
-    }
-    // Cargo crane on the near wharf, seen from the ferry opposite the mill.
-    const nearX=millX<W/2 ? W-100 : 100;
-    ctx.save();ctx.translate(nearX,H-16);
-    polygon(ctx,'#565957',[-100,13,-59,-10,28,-16,101,9,105,25,-104,25],'#304748',2.4);
-    polygon(ctx,'#a08a69',[-100,12,-55,-15,25,-21,103,7,52,12,-61,18],'#52564e',1.8);
-    for(let i=0;i<12;i++){
-      const xx=-77+i*14,yy=xx<35?13-xx*.044:11-(xx-35)*.09;
-      line(ctx,'#454b49',[xx,yy+5,xx,yy+12],3.5);
-      line(ctx,'#ceb38c',[xx-1,yy+4,xx-1,yy+6],2.8);
-    }
-    for(let i=0;i<5;i++) {
-      const xx=-54+i*2, yy=1-i*2;
-      polygon(ctx,'#8f6746',[xx-7,yy,xx+15,yy-5,xx+24,yy-3,xx,yy+3],ink,.8);
-      line(ctx,'#d4ad77',[xx-5,yy,xx+15,yy-4],1);
-    }
-    polygon(ctx,'#be9b70',[-42,-2,-8,-9,15,-4,-19,5],ink,1.1);
-    line(ctx,'#584e43',[-28,0,-20,-37,18,-45,16,-24],3.8);
-    line(ctx,'#c28d5f',[-27,0,-20,-35,18,-45,-17,-26,-27,0],2);
-    line(ctx,'#ddbc89',[18,-44,18,-24],1.3);
-    polygon(ctx,'#86583f',[10,-24,23,-27,29,-24,29,-17,16,-13,10,-16],ink,1.4);
-    for(let i=0;i<4;i++) {
-      const xx=27+i*10, yy=-1+i*.6;
-      oval(ctx,xx,yy,6,3.2,'#8a684b',ink,1.3);
-      oval(ctx,xx,yy-.7,3.5,1.3,null,'#d6b27e',1.2);
-    }
-    ctx.restore();
-    ferry(ctx,millX<W/2 ? 120 : 600,H-21,millX<W/2 ? -1 : 1);
-  }
-
-  function shoreEdges(land) {
-    const xs=[...new Set(land.flatMap(r=>[r.x,r.x+r.w]))].sort((a,b)=>a-b);
-    const ys=[...new Set(land.flatMap(r=>[r.y,r.y+r.h]))].sort((a,b)=>a-b);
-    const inside=(x,y)=>land.some(r=>x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h);
-    const edges=[];
-    for(const y of ys) for(let i=1;i<xs.length;i++){
-      const x=xs[i-1],w=xs[i]-x;
-      const a=inside(x+w/2,y-1),b=inside(x+w/2,y+1);
-      if(a!==b) edges.push({x,y,len:w,vx:1,vy:0,nx:0,ny:a?1:-1});
-    }
-    for(const x of xs) for(let i=1;i<ys.length;i++){
-      const y=ys[i-1],h=ys[i]-y;
-      const a=inside(x-1,y+h/2),b=inside(x+1,y+h/2);
-      if(a!==b) edges.push({x,y,len:h,vx:0,vy:1,nx:a?1:-1,ny:0});
-    }
-    return edges;
-  }
-  function coastalShelf(ctx,edges,seed) {
-    const random=noise(seed+427);
-    for(const e of edges){
-      const at=(d,n)=>[e.x+e.vx*d+e.nx*n,e.y+e.vy*d+e.ny*n];
-      const facing=e.ny===1||e.nx===1;
-      const len=e.len,pts=[],surf=[];
-      for(let i=0;i<=len;i+=3){
-        const face=at(i,7+(2+3*random())*Math.sin(i*.16)+random()*2);
-        pts.push(...face);
-        surf.push(...at(i,13+Math.sin(i*.15)*2+Math.sin(i*.47)*1.2));
-      }
-      if(pts.length>2) {
-        polygon(ctx,facing?'#5c7261':'#9fa579',[...at(0,0),...pts,...at(len,0)]);
-        line(ctx,'#d1d5a694',surf,.9);
-      }
-      for(let i=0;i<len;i+=7+random()*8){
-        const n=2+random()*4;
-        line(ctx,facing?'#bdba8a':'#c5c294',[...at(i,n),...at(i+3,n-2)],1.4);
-        if(random()<.15){
-          const [x,y]=at(i,13+random()*4);
-          polygon(ctx,'#687e6f',[x-4,y,x-1,y-2,x+3,y-1,x+5,y+1,x+1,y+2],null);
-          line(ctx,'#d5d4ab',[x-4,y,x-1,y-2,x+2,y-1],.8);
-        }
+  function skyGlints(ctx,hole){
+    const random=noise(185+hole.id);
+    for(let i=0;i<93;i++){
+      const x=127+random()*445;
+      const y=i<60?396+random()*53:random()*62;
+      const k=Math.pow(.5+.5*Math.sin(clock*2.7+random()*TAU),4)*random();
+      if(k<.13)continue;
+      const r=.56+k*1.9;
+      line(ctx,'#cffbffe8',[x-r,y,x+r,y],r*.49);
+      if(k>.49){
+        halo(ctx,x,y,r*2.9,r*2.9,'#fffce635');
+        line(ctx,'#fff8d8',[x,y-.91*r,x,y+.91*r],r*.4);
       }
     }
   }
-  function fairway(ctx, hole) {
-    const land = hole.land, all = rects(land);
-    const edges=shoreEdges(land);coastalShelf(ctx,edges,hole.id);
-    if(hole.island==='Orchard Steps') terraceWalls(ctx,edges,hole);
-    for (const [grow,offset,color] of [[2,4,'#405d4f'],[0,3,'#819172'],[0,1,'#c2b97d']]) {
-      wash(ctx, rects(land,grow,offset), color);
-    }
-    const grass = ctx.createLinearGradient(0,50,0,H);
-    if (hole.island === 'Orchard Steps') {
-      grass.addColorStop(0,'#c3ae6f'); grass.addColorStop(.54,'#bec17c'); grass.addColorStop(1,'#aab36a');
-    } else if(hole.island === 'Tinwhistle Mill') {
-      grass.addColorStop(0,'#a4ae8b'); grass.addColorStop(.54,'#b4c190'); grass.addColorStop(1,'#8d9e78');
-    } else if(hole.island === 'Glassbird Flats') {
-      grass.addColorStop(0,'#c1bc8a'); grass.addColorStop(.52,'#b8c69b'); grass.addColorStop(1,'#94ab8b');
-    } else if(hole.island === 'Homecoming Narrows') {
-      grass.addColorStop(0,'#c9b089'); grass.addColorStop(.55,'#b3b887'); grass.addColorStop(1,'#929e78');
-    } else {
-      grass.addColorStop(0,'#9da95d'); grass.addColorStop(.54,'#a9ba66'); grass.addColorStop(1,'#8fa359');
-    }
-    wash(ctx, all, grass);
-    ctx.save(); ctx.clip(all);
-    for (let x = -H; x < W+H; x += 33) {
-      ctx.beginPath();ctx.moveTo(x,0);
-      ctx.bezierCurveTo(x+48,135,x-151,271,x-132,H);
-      ctx.lineTo(x-116,H);ctx.bezierCurveTo(x-133,271,x+66,135,x+16,0);
-      ctx.closePath();ctx.fillStyle='#f5e69a26';ctx.fill();
-    }
-    const random = noise(hole.id * 724 + 13);
-    for (let i = 0; i < 1600; i++) {
-      const x = random()*W, y = random()*H, long = 1 + random()*2.6;
-      line(ctx,i%4 ? '#63784436':'#eee7a445',[x,y,x+long,y-.7],.9);
-    }
-    const green = ctx.createRadialGradient(hole.cup.x,hole.cup.y,4,hole.cup.x,hole.cup.y,69);
-    green.addColorStop(0,'#a4bf80'); green.addColorStop(.73,'#a1b976'); green.addColorStop(1,'#b6c57700');
-    oval(ctx,hole.cup.x,hole.cup.y,73,59,green);
-    ctx.save();ctx.translate(hole.cup.x,hole.cup.y);ctx.rotate(-.19);
-    oval(ctx,0,0,51,29,null,'#71895585',.8);
-    oval(ctx,0,0,47,26,null,'#d2d78c9c',.85);
-    ctx.restore();
-    for(const e of edges) {
-      for(let d=2;d<e.len;d+=2+random()*4){
-        const x=e.x+d*e.vx-e.nx*(1+random()*3),y=e.y+d*e.vy-e.ny*(1+random()*3);
-        line(ctx,random()>.5?'#727f4f':'#d8c880',[x,y,x+1.1,y-1.8],1);
+  function ferry(ctx,x,y,width,dir=1){
+    Stage.prepare('peregrine');
+    const shot=Stage.source('peregrine','deck',clock*6);
+    ctx.save();
+    ctx.translate(x,y);ctx.scale(dir*width/130,width/130);
+    const f=clock*4, swell=Math.sin(f*.51);
+    ctx.translate(0,1.24*swell);
+    ctx.rotate(-.012*Math.cos(f*.51));
+    halo(ctx,3,16,71,15,'#063e39ac');
+    halo(ctx,0,14,67,12,'#062539bf');
+    for(let side of [1,-1]){
+      for(let j=0;j<4;j++){
+        ctx.beginPath();
+        ctx.moveTo(53,12.1);
+        const end=-46-j*11-(f*3.1)%11;
+        ctx.quadraticCurveTo(18,12+side*20,end,12+side*(12+j*2.1)+Math.sin(f+j));
+        ctx.strokeStyle=j===0?'#f5ffffde':'#b6fff68c';ctx.lineWidth=j===0?1.83:.83;ctx.stroke();
+      }
+      for(let j=0;j<26;j++){
+        const t=((j*.618+clock*.51)%1);
+        const u=8-t*90;
+        const v=12+side*(10+5*Math.sin(j)*t);
+        oval(ctx,u,v,.58+Math.cos(j)**2,.74,'#eaffffab');
       }
     }
-    for (let i=0;i<land.length;i++) {
-      const r=land[i];
-      if(r.kind==='turf')continue;
+    const driver=Stage.paint(ctx,shot,0,0,130);
+    // A thin line at the actual waterline and a fan of spray just behind
+    // the paddle keep the hull set into the sound as the wheel turns.
+    for(let j=0;j<23;j++){
+      const t=(j/23+clock*.82)%1;
+      oval(ctx,-12-t*68,18+8*Math.sin(t*2.6)+Math.cos(j)*2.9,1+t,.78,'#bfffffc1');
+    }
+    for(let j=0;j<5;j++){
+      const t=(j*.2+clock*.37)%1;
+      halo(ctx,-4-20*t,-17-25*t,2+6*t,3+7*t,'#f2f5ed'+
+        Math.floor(78*(1-t)).toString(16).padStart(2,'0'));
+    }
+    ctx.restore();
+    return driver;
+  }
+
+  function player(ctx,state,view,scale,cup){
+    Stage.prepare('tilly');
+    if(state.holed||view.swing>=25)return;
+    // Aim in the horizontal plane, undoing chart foreshortening. The
+    // offline camera is quantised to 16 headings. Reproject its own
+    // contact point rather than letting angular error move the ball.
+    const heading=view.angle*Math.PI/180;
+    const azimuth=Math.atan2(Math.sin(heading)/S,Math.cos(heading));
+    const p=swings[view.club]*25+Math.min(24,view.swing||0);
+    const shot=Stage.source('tilly','club',p,azimuth);
+    const a=Stage.ready('tilly')?azimuth:Math.round(azimuth*16/TAU)*TAU/16;
+    const s=.138+.019*(scale-1);
+    const x=state.x-s*(30*Math.cos(a)-211.4*Math.sin(a));
+    const y=state.y-s*(S*(30*Math.sin(a)+211.4*Math.cos(a))+228*C);
+    const shadeY=y+245.26*C*s;
+    ctx.save();
+    if(view.swing>17)ctx.globalAlpha=Math.max(0,(25-view.swing)/8);
+    if(Math.hypot(cup.x-x,cup.y-y)<187*s)ctx.globalAlpha*=.54;
+    halo(ctx,x+6,shadeY+2,153*s,83*s,'#254a31a1');
+    for(const sign of [-1,1]){
+      halo(ctx,x+sign*49*Math.cos(a)*s,shadeY+sign*49*Math.sin(a)*S*s,57*s,39*s,'#26250c8a');
+    }
+    const driver=Stage.paint(ctx,shot,x,y,s*shot.span);
+    ctx.restore();
+    return driver;
+  }
+
+  // A minimal survey remains playable during first paint, even with
+  // unavailable textures. Exact rails, hazard patches and water boundaries.
+  function chartPlan(ctx,hole){
+    ctx.fillStyle='#066d86';ctx.fillRect(0,0,W,H);
+    for(const r of [...hole.land,...(hole.chutes||[]),...hole.rails]){
+      const ink={turf:'#91ce40',quay:'#edc994',sand:'#ffda75',bank:'#ec9a1b',lip:'#af7829',
+        wall:'#ae5c27',wheel:'#844229',water:'#066d86'};
+      ctx.fillStyle=ink[r.kind];ctx.fillRect(r.x,r.y,r.w,r.h);
+    }
+  }
+  function voyage(ctx,hole,state,view,canvas){
+    clock=Stage.motion.matches?0:(view.time??performance.now())/1000;
+    const {lot,chapel}=placement(hole);
+    const backing=Stage.plate(ctx,hole,clock);
+    if(!backing)chartPlan(ctx,hole);
+    if(backing!==canvas.dataset.terrain)canvas.dataset.terrain=backing||'chart';
+    skyGlints(ctx,hole);
+    structure(ctx,lot);
+    if(chapel)structure(ctx,chapel);
+    if(!hole.staircase){
+      // A channel across the foot of the chart. Fade at the rocky
+      // headlands rather than driving through the shore at each side.
+      const phase=(clock/37+.46+hole.id*.039)%1;
+      const x=148+phase*426;
       ctx.save();
-      // Later rectangles own an overlap, including turf that reclaims a dune.
-      for(const cover of land.slice(i+1)) {
-        if(!overlap(r,cover))continue;
-        const exposed=new Path2D();
-        exposed.rect(0,0,W,H);exposed.rect(cover.x,cover.y,cover.w,cover.h);
-        ctx.clip(exposed,'evenodd');
-      }
-      if (r.kind === 'sand') sandy(ctx,r);
-      if (r.kind === 'quay') stone(ctx,r);
+      ctx.globalAlpha=Stage.motion.matches?1:Math.min(1,9*phase,9*(1-phase));
+      ferry(ctx,Stage.motion.matches?387:x,410+3*Math.sin(phase*5),114);
       ctx.restore();
     }
-    if (hole.slope) duneFace(ctx,hole.slope);
-    ctx.restore();
+    if(hole.slope)duneFace(ctx,hole.slope);
+    if(hole.doglegGate)ternhookCut(ctx,hole);
+    if(hole.nest)rookery(ctx,hole);
+    if(hole.spinGreen||hole.ramp)orchardFeatures(ctx,hole);
+    if(hole.wheel)wheelFrame(ctx,hole);
   }
-
   const duneArrows=[[-.20,-.28],[.13,.24]];
   function duneFace(ctx,slope) {
     const {x,y,w,h,dx,dy} = slope;
@@ -638,43 +236,40 @@
     ctx.restore();
   }
 
-  function terraceWalls(ctx,edges,hole) {
-    for(const e of edges) {
-      if(e.ny!==1) continue;
-      const {x,y,len}=e;
-      // Steeper terraces cast deeper walls on Windfall Return's high green.
-      const height=hole.ramp ? (x>350 ? 12 : 6) : 7;
-      const masonry=ctx.createLinearGradient(x,y,x,y+height);
-      masonry.addColorStop(0,'#c0a27a'); masonry.addColorStop(.67,'#94825f'); masonry.addColorStop(1,'#615f49');
-      ctx.fillStyle=masonry;ctx.fillRect(x,y,len,height);
-      for(let column=3;column<len;column+=13) {
-        line(ctx,'#725f49',[x+column,y+3,x+column-2,y+height],1.1);
-        line(ctx,'#b7a27b',[x+column+1,y+3,x+column-1,y+height],.8);
-      }
-      if(height>8) line(ctx,'#816f54',[x,y+7,x+len,y+7],1.2);
-      line(ctx,'#d2bb8a',[x,y+1,x+len,y+1],1.4);
-    }
-  }
   function sandy(ctx,r) {
-    ctx.save(); ctx.clip(rects([r]));
-    ctx.fillStyle = '#d9c58c'; ctx.fillRect(r.x,r.y,r.w,r.h);
-    const random = noise(Math.round(r.x+r.y)*8);
-    for (let i=0;i<r.w*r.h/44;i++) {
+    ctx.save();ctx.clip(rects([r]));
+    const fill=ctx.createLinearGradient(r.x,r.y,r.x+14,r.y+r.h);
+    fill.addColorStop(0,'#ecc271');fill.addColorStop(.12,'#ffe39a');
+    fill.addColorStop(.72,'#ffdf9a');fill.addColorStop(1,'#e5ad58');
+    ctx.fillStyle=fill;ctx.fillRect(r.x,r.y,r.w,r.h);
+    const random=noise(Math.round(r.x+r.y)*8);
+    for(let i=0;i<r.w*r.h/25;i++){
       const x=r.x+random()*r.w, y=r.y+random()*r.h;
-      line(ctx,i%3?'#a896654e':'#efe0ab',[x,y,x+1.8,y-.5]);
+      line(ctx,i%3?'#b2672245':'#fff6d0b9',[x,y,x+1.8,y-.5]);
     }
-    for (let i=0;i<4;i++) {
-      line(ctx,'#ac986037',[r.x,r.y+r.h*.2+i*3,r.x+r.w*.35,r.y+r.h*.16+i*3,r.x+r.w,r.y+r.h*.24+i*3]);
+    for(let i=0;i<4;i++){
+      line(ctx,'#e9954e49',[r.x,r.y+r.h*.2+i*3,r.x+r.w*.35,r.y+r.h*.16+i*3,r.x+r.w,r.y+r.h*.24+i*3]);
     }
     ctx.restore();
   }
   function stone(ctx,r) {
-    ctx.save(); ctx.clip(rects([r]));
-    ctx.fillStyle = '#aca891'; ctx.fillRect(r.x,r.y,r.w,r.h);
-    for (let y=r.y,i=0;y<r.y+r.h;y+=10,i++) {
-      line(ctx,'#717b695e',[r.x,y,r.x+r.w,y],1);
-      line(ctx,'#d9c79f',[r.x,y+1,r.x+r.w,y+1],.7);
-      for (let x=r.x+(i%2)*12;x<r.x+r.w;x+=25) line(ctx,'#757e6a91',[x,y,x,y+10],1);
+    ctx.save();ctx.clip(rects([r]));
+    ctx.fillStyle='#7b603d';ctx.fillRect(r.x,r.y,r.w,r.h);
+    const random=noise(Math.round(r.x+r.y)*13);
+    const n=Math.max(2,Math.round(r.h/12)),h=r.h/n,w=r.w/Math.max(2,Math.round(r.w/21));
+    for(let i=0;i<n;i++){
+      const y=r.y+h*i;
+      for(let x=r.x-(i%2)*.5*w;x<r.x+r.w;x+=w){
+        const paint=ctx.createLinearGradient(x,y,x+.1*w,y+h);
+        paint.addColorStop(0,'#fff6c8');paint.addColorStop(.22,'#ffedbd');
+        paint.addColorStop(.81,random()>.46?'#f5d9a4':'#e9ce95');paint.addColorStop(1,'#b58552');
+        ctx.beginPath();ctx.roundRect(x+.24,y+.24,w-.48,h-.48,1.63);ctx.fillStyle=paint;ctx.fill();
+        line(ctx,'#fffbdcde',[x+1,y+1,x+w-1,y+1],1.04);
+        for(let j=0;j<6;j++){
+          const a=x+random()*w,b=y+random()*h;
+          oval(ctx,a,b,.43,.54,j%2?'#ad86516e':'#fff8e6');
+        }
+      }
     }
     ctx.restore();
   }
@@ -752,19 +347,6 @@
     }
   }
 
-  function fruitCargo(ctx,x,y) {
-    ctx.save(); ctx.translate(x,y);
-    polygon(ctx,'#91683e',[-9,-3,5,-5,10,-2,10,4,-4,6,-9,3],ink,1.1);
-    polygon(ctx,'#664a35',[-9,-3,5,-5,10,-2,-4,1],ink,.8);
-    for(const [xx,yy] of [[-4,-3],[1,-4],[5,-3],[-1,-1]]) {
-      oval(ctx,xx,yy,2.6,2.5,'#a8422f');
-      oval(ctx,xx-.7,yy-.6,1.5,1.4,'#e88243');
-    }
-    line(ctx,'#edc38a',[-8,-1,-4,1,9,-1],1.4);
-    line(ctx,'#644c39',[-5,2,-5,5],1.3);
-    ctx.restore();
-  }
-
   function lighterBerth(ctx,x,y,w,h) {
     // Short rope returns join the end pairs. Keep the open water visible between them.
     for(const px of [x-5,x+w+5]) {
@@ -782,36 +364,64 @@
     }
   }
 
-  function ciderLighter(ctx,d,level) {
-    lighterBerth(ctx,d.x,d.y,d.w,d.h);
-    lighterBerth(ctx,d.x+d.dx,d.y+d.dy,d.w,d.h);
+  function landing(ctx,name,d,level) {
+    const {w,h}=d;
+    const x=d.x+d.dx*level, y=d.y+d.dy*level;
+    const cx=x+w/2, cy=y+h/2;
+    Stage.prepare(name);
+    const flags=name!=='pontoon';
+    const shot=Stage.source(name,'deck',clock*6);
+    const beam=flags?223:231;
+    const width=shot.span*w/664;
+    const height=shot.span*h/(beam*S);
+    const lip=h*(name==='lighter'?.34:name==='raft'?.104:.258);
+    // The deck's centre follows the ball throughout the tide transfer.
+    // Foam, shadows and the hull can move below it without moving the lie.
+    const front=y+h+lip-1;
+    halo(ctx,cx+3,cy+lip,w*.69,h*.88,'#0b4a439f');
+    halo(ctx,cx,front-3,w*.63,h*.41,'#002c36b5');
+    for(let i=0;i<15;i++){
+      const f=(i*.617+clock*.077)%1;
+      const u=x+w*(.08+f*.84), v=front+1.03*Math.sin(f*10+clock*3+i*8);
+      line(ctx,i%3?'#d7fffec5':'#78ead199',[u-1.2,v,u+3,v-.3],1.39);
+    }
+    const driver=Stage.paint(ctx,shot,cx,cy,width,height);
+    if(!driver){
+      ctx.fillStyle='#984f2a';ctx.fillRect(x,y+2,w,h+3);
+      ctx.fillStyle='#f7bb6a';ctx.fillRect(x,y,w,h);
+      ctx.strokeStyle=ink;ctx.lineWidth=1.6;ctx.strokeRect(x,y,w,h);
+    }
+    // Brass corner plates mark the four exact limits of the flat surface.
+    // The sheer of the barge, lashings and life rings are all cosmetic.
+    for(const a of [-1,1])for(const b of [-1,1]){
+      const u=cx+w*.5*a,v=cy+h*.5*b;
+      const angle=[u-a*9,v,u,v,u,v-b*7];
+      line(ctx,'#452e2499',angle,3.08);line(ctx,'#ffe9ab',angle,1.38);
+    }
+  }
+  function movingCraft(ctx,hole,level) {
+    const d=hole.deck;
     const cx=d.x+d.w/2,cy=d.y+d.h/2;
-    line(ctx,'#283f3c',[cx,cy,cx+d.dx,cy+d.dy],3.6,[6,7]);
-    line(ctx,'#f2d29b',[cx,cy,cx+d.dx,cy+d.dy],1.8,[6,7]);
-    ctx.save();ctx.translate(d.x+d.dx*level,d.y+d.dy*level);
-    const w=d.w,h=d.h;
-    // The lighter's raised bow and red boot stripe wrap around the landing deck.
-    ctx.fillStyle='#6c6654'; ctx.fillRect(0,0,w,h);
-    const hull=[0,5,7,1,w-23,1,w-7,5,w-1,14,w-1,h-11,w-12,h-2,w-31,h,6,h,0,h-5];
-    polygon(ctx,'#303d3c',hull,ink,2.3);
-    polygon(ctx,'#ac5037',[3,h-11,w-29,h-11,w-9,h-18,w-3,h-24,w-3,h-14,w-13,h-6,w-31,h-3,4,h-3],ink,1);
-    const deck=[4,7,10,4,w-26,4,w-11,8,w-5,15,w-5,h-23,w-13,h-16,w-31,h-10,5,h-10];
-    polygon(ctx,'#bd965f',deck,'#eed29e',2.1);
-    ctx.save();ctx.clip();
-    for(let yy=9;yy<h-10;yy+=7) line(ctx,'#875e3f',[4,yy,w-28,yy,w-7,yy-5],1);
-    ctx.restore();
-    // A derrick on the stern quarter stands above two stacked loads of apples.
-    ctx.save();ctx.translate(19,9);ctx.scale(1.28,1.28);
-    fruitCargo(ctx,0,3); fruitCargo(ctx,10,9); fruitCargo(ctx,4,-2); ctx.restore();
-    line(ctx,'#45463a',[5,21,11,0,28,3],3.8);
-    line(ctx,'#e5bd7e',[6,20,11,1,28,3],1.5);
-    line(ctx,'#6d5741',[28,3,28,9],1.6);
-    fruitCargo(ctx,w-30,h-13);
-    // Foredeck, bollard and an outboard rubbing strake give the bow its profile.
-    polygon(ctx,'#edc791',[w-22,6,w-11,10,w-6,16,w-6,h-24,w-16,h-19],ink,1.3);
-    oval(ctx,w-12,h*.36,3.5,2,'#4c5344');
-    line(ctx,'#eee2b5',[8,h-9,w-31,h-9,w-13,h-15,w-4,h-24],1.6);
-    ctx.restore();
+    const type=hole.reedRaft?'raft':hole.barge?'lighter':'pontoon';
+    for(const stop of [0,1]){
+      const x=d.x+stop*d.dx, y=d.y+stop*d.dy;
+      if(hole.barge||hole.beam)lighterBerth(ctx,x,y,d.w,d.h);
+      if(hole.reedRaft){
+        oval(ctx,x+d.w/2,y+d.h/2,d.w*.42,d.h*.33,null,'#d1efcf',1.4);
+        for(const side of [-1,1])depthPole(ctx,x+d.w/2+side*(d.w/2+2),y+d.h*(.5+side*.27),false);
+      }
+      const alpha=Math.min(1,Math.abs(stop-level)*1.5);
+      if(!alpha)continue;
+      ctx.save();ctx.globalAlpha*=alpha;
+      const edge=[x,y,x+d.w,y,x+d.w,y+d.h,x,y+d.h,x,y];
+      line(ctx,'#08434855',edge,2.88,[5,5]);
+      line(ctx,'#fff3c1a1',edge,1.33,[5,5]);
+      ctx.restore();
+    }
+    const route=[cx,cy,cx+d.dx,cy+d.dy];
+    line(ctx,'#163235cf',route,3.31,[5,6]);
+    line(ctx,'#ffe0a1eb',route,1.66,[5,6]);
+    landing(ctx,type,d,level);
   }
 
   function tidalIslet(ctx,r,level) {
@@ -1065,174 +675,6 @@
     oval(ctx,cx,carY+r.h*.5,21,13,'#8b9b78','#65735d',1.6);
   }
 
-  function barrier(ctx,r) {
-    const {x,y,w,h} = r;
-    const bank = r.kind === 'bank';
-    if(r.kind==='lip') {
-      // The narrow scarp stops a putt along its full face; the open sand
-      // on its eastern side leads down to the green.
-      const face=[], crown=[], toe=[];
-      const shade=ctx.createLinearGradient(x-12,y,x+w,y);
-      shade.addColorStop(0,'#5c613d00');shade.addColorStop(.52,'#6b644d65');shade.addColorStop(1,'#79674e60');
-      ctx.fillStyle=shade;ctx.fillRect(x-12,y,w+12,h);
-      for(let v=0;v<=h;v+=3) {
-        const ridge=x+w*(.56+.13*Math.sin(v*.13)+.05*Math.cos(v*.31));
-        face.push(x+1.1*Math.sin(v*.29),y+v);
-        crown.push(ridge,y+v);
-        toe.push(x+w-.7*Math.cos(v*.21),y+v);
-      }
-      const band=(left,right,fill)=>{
-        const points=left.slice();
-        for(let i=right.length-2;i>=0;i-=2) points.push(right[i],right[i+1]);
-        polygon(ctx,fill,points);
-      };
-      band(face,crown,'#946e49');band(crown,toe,'#ecce88');
-      line(ctx,'#776243',face,1.7);line(ctx,'#fff1b5',crown,2.2);
-      for(let i=4;i<crown.length-4;i+=6) {
-        const u=crown[i], v=crown[i+1];
-        line(ctx,'#c9a16a',[x+1,v+4,u-2,v+1,u,v-1],1.3);
-      }
-      for(const [v,scale] of [[8,.55],[22,.33],[h-15,.29],[h-3,.55]]) reeds(ctx,x+w*.55,y+v,scale,Math.round(v*11));
-      return;
-    }
-    if(r.kind==='wall'&&w>30&&h>55){
-      // The bellhouse occupies its actual collision footprint. A copper roof,
-      // open belfry and pull-rope make the obstacle identifiable from above.
-      ctx.save();ctx.translate(x,y);
-      ctx.fillStyle='#384b3e67';ctx.fillRect(4,5,w,h);
-      ctx.fillStyle='#e2ca8f';ctx.fillRect(0,0,w,h);
-      ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.strokeRect(0,0,w,h);
-      polygon(ctx,'#a5553f',[1,10,w*.45,1,w-1,10,w-1,h-14,w*.45,h-22,1,h-12],ink);
-      polygon(ctx,'#ce7952',[1,10,w*.45,1,w*.45,h-22,1,h-12],ink);
-      for(let yy=17;yy<h-22;yy+=6){
-        line(ctx,'#edaa72',[2,yy,w*.44,yy-8],.8);
-        line(ctx,'#7f4636',[w*.46,yy-7,w-2,yy+1],.9);
-      }
-      line(ctx,'#f0ba79',[w*.45,2,w*.45,h-23],1.7);
-      for(let i=0;i<4;i++){
-        const xx=4+i*(w-8)/4;
-        line(ctx,ink,[xx,h-9,xx,h-3],3);
-      }
-      const xx=w*.46, yy=h*.48;
-      polygon(ctx,'#ecce8e',[xx-9,yy-16,xx+2,yy-20,xx+12,yy-15,xx+12,yy+2,xx-1,yy+6,xx-9,yy+1],ink,1.8);
-      polygon(ctx,'#354e43',[xx-6,yy-13,xx,yy-15,xx+1,yy+2,xx-6,yy]);
-      polygon(ctx,'#3c5045',[xx+4,yy-16,xx+9,yy-14,xx+10,yy,xx+5,yy+1]);
-      polygon(ctx,'#e3b35b',[xx-5,yy-2,xx-4,yy-7,xx-2,yy-9,xx,yy-3,xx+1,yy-1]);
-      polygon(ctx,'#647a65',[xx-12,yy-16,xx-1,yy-31,xx+15,yy-16,xx+3,yy-12],ink,1.5);
-      line(ctx,'#e6cc90',[xx-1,yy-30,xx+3,yy-13],1.2);
-      line(ctx,ink,[xx-1,yy-31,xx-1,yy-36],1.4);
-      ctx.restore();
-      return;
-    }
-    ctx.fillStyle = '#394b3757'; ctx.fillRect(x+2,y+3,w+1,h+1);
-    ctx.fillStyle = bank ? '#a66f46' : '#637468';
-    ctx.fillRect(x,y,w,h);
-    ctx.lineWidth = 1.7; ctx.strokeStyle = '#394d3e'; ctx.strokeRect(x,y,w,h);
-    ctx.save(); ctx.clip(rects([r]));
-    const horizontal = w >= h, long = horizontal ? w : h;
-    for (let d=4;d<long;d+=13) {
-      if (horizontal) line(ctx,'#405c49',[x+d,y+1,x+d-2,y+h],1);
-      else line(ctx,'#405c49',[x+1,y+d,x+w,y+d-2],1);
-    }
-    if (bank) line(ctx,'#f3da87',horizontal?[x,y+h/2,x+w,y+h/2]:[x+w/2,y,x+w/2,y+h],2.1);
-    ctx.restore();
-    line(ctx,'#c9caab',[x,y+h,x,y,x+w,y],1.3);
-  }
-  function harborStation(ctx,x,y,scale) {
-    ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
-    // A copper clock tower and a glass-roofed passenger hall face the water.
-    polygon(ctx,'#383c4b',[-75,3,-69,-2,62,-4,73,2,63,8,-67,9]);
-    for(const px of [-58,-33,8,34,55]) line(ctx,'#423e49',[px,5,px,13],3);
-    polygon(ctx,'#b67e68',[-58,-2,-58,-19,39,-19,50,-14,50,0,38,3]);
-    polygon(ctx,'#534f5e',[-64,-18,-54,-29,36,-30,52,-18,42,-15]);
-    polygon(ctx,'#a3b2ad',[-58,-20,-52,-26,34,-27,43,-20]);
-    for(let i=-45;i<38;i+=10) line(ctx,'#625c69',[i-4,-19,i,-27],1.5);
-    for(let i=-53;i<40;i+=10){
-      polygon(ctx,'#ffe2a0',[i,-3,i,-13,i+3,-16,i+7,-13,i+7,-3],'#62545a',1);
-      line(ctx,'#9c7866',[i+3.5,-4,i+3.5,-14],.8);
-    }
-    polygon(ctx,'#c89373',[-21,-2,-21,-49,-1,-49,-1,0], '#574654',1.4);
-    polygon(ctx,'#976962',[-1,-49,5,-46,5,-2,-1,0]);
-    polygon(ctx,'#525263',[-26,-48,-13,-66,-10,-70,1,-52,5,-48,-8,-45], '#554d5d',1.1);
-    line(ctx,'#66525c',[-11,-67,-11,-77],1.6);
-    polygon(ctx,'#bd624f',[-10,-76,2,-74,-10,-70]);
-    oval(ctx,-11,-37,6.6,6.2,'#ffe8ab','#655462',1.3);
-    line(ctx,'#5c5360',[-14,-39,-11,-37,-9,-41],1.2);
-    polygon(ctx,'#594956',[-16,0,-16,-14,-12,-18,-7,-15,-7,0]);
-    for(const px of [-47,30,57]) {
-      line(ctx,'#564d58',[px,5,px,-7],1.8); oval(ctx,px,-9,2.8,3.3,'#ffdd91','#71585b',1);
-    }
-    ctx.restore();
-  }
-
-  function narrowsHarbor(ctx,hole) {
-    const sky=ctx.createLinearGradient(0,0,0,H);
-    sky.addColorStop(0,'#9291a5'); sky.addColorStop(.09,'#edb397');
-    sky.addColorStop(.16,'#a79b9b'); sky.addColorStop(.31,'#668386');
-    sky.addColorStop(.65,'#467275'); sky.addColorStop(1,'#374e60');
-    ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
-    const sunX=[443,536,228,130][hole.id-17];
-    const halo=ctx.createRadialGradient(sunX,39,5,sunX,39,120);
-    halo.addColorStop(0,'#ffdda89c');halo.addColorStop(1,'#ffdcb000');
-    oval(ctx,sunX,39,120,120,halo); oval(ctx,sunX,39,12,12,'#ffe4ae');
-    for(const [baseline,amplitude,color] of [[45,10,'#978995'],[54,7,'#757481'],[60,3,'#5c6571']]) {
-      const ridge=[-4,66];
-      for(let x=-4;x<=W+5;x+=10) {
-        ridge.push(x,baseline-Math.abs(Math.sin(x*.014+hole.id)*amplitude)-Math.cos(x*.032+baseline)*amplitude*.36);
-      }
-      polygon(ctx,color,[...ridge,W+4,65]);
-    }
-    const random=noise(1420+hole.id);
-    for(let i=0;i<550;i++) {
-      const y=65+random()*(H-65),x=random()*W;
-      const bright=Math.abs(x-sunX-Math.sin(y*.085)*8)<random()*(y*.16+6);
-      const len=3+random()*(bright?30:19);
-      line(ctx,bright?'#edc6a36e':'#d9d5bd30',[x,y,x+len*.39,y-.65,x+len,y+.1],bright?1.5:.85);
-    }
-    const stationX=[114,548,118,567][hole.id-17];
-    const stationScale=hole.id===20?1.03:.70;
-    for(let n=0;n<9;n++) {
-      const x=stationX+(random()-.5)*170,y=74+random()*58;
-      line(ctx,'#e3af8655',[x,y,x+4+random()*16,y],1.6);
-    }
-    harborStation(ctx,stationX,65,stationScale);
-    // Riveted breakwater in the foreground frames the playing water.
-    for(const [x,sign] of [[0,1],[W,-1]]) {
-      ctx.save();ctx.translate(x,H);ctx.scale(sign,1);
-      polygon(ctx,'#364650',[-3,-36,22,-31,57,-29,97,-13,147,-10,165,3,-3,3]);
-      line(ctx,'#bc9d88',[0,-37,22,-32,57,-30,98,-14,146,-11],2);
-      for(let i=0;i<5;i++){
-        const px=12+i*20, py=-31+i*3.8;
-        line(ctx,'#8c7e7c',[px,py,px+2,py+9,px+16,py+11],1);
-      }
-      line(ctx,'#323943',[34,-30,34,-49],3);oval(ctx,34,-53,3.5,5,'#ffd58c','#5e545a',1);
-      ctx.restore();
-    }
-  }
-
-  function staticChart(hole,density) {
-    const layer = document.createElement('canvas');
-    layer.width = W*density; layer.height = H*density;
-    const ctx = layer.getContext('2d');
-    ctx.scale(density,density); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    const mill=hole.island === 'Tinwhistle Mill';
-    const flats=hole.island === 'Glassbird Flats';
-    const narrows=hole.island === 'Homecoming Narrows';
-    if(narrows) narrowsHarbor(ctx,hole);
-    else if(flats) flatsBank(ctx,hole);
-    else water(ctx,hole.id,mill);
-    if (hole.island === 'Orchard Steps') orchardBank(ctx,hole);
-    else if(mill) millBank(ctx,hole);
-    else if(!flats && !narrows) harbor(ctx,hole);
-    fairway(ctx,hole);
-    if(hole.doglegGate) ternhookCut(ctx,hole);
-    if(hole.nest) rookery(ctx,hole);
-    if (hole.island === 'Orchard Steps') orchardFeatures(ctx,hole);
-    for (const r of hole.rails) if(r.kind!=='wheel') barrier(ctx,r);
-    if(hole.wheel) wheelFrame(ctx,hole);
-    return layer;
-  }
-
   function depthPole(ctx,x,y,raised) {
     const height=raised?26:9;
     oval(ctx,x,y+1,5,2.5,'#35596580');
@@ -1243,7 +685,7 @@
   }
 
   function soundingPlate(ctx,anchorX,anchorY,side,label,scale,deep,contacts,labels) {
-    ctx.save();ctx.font='bold 12px Georgia, serif';
+    ctx.save();ctx.font='700 12px Outfit, system-ui';
     const w=ctx.measureText(label).width/2+7;
     const y=anchorY+side*(6+10*scale);
     // The plaque sits outside the playing surface. Slide it along its edge
@@ -1380,86 +822,80 @@
     }
   }
 
-  function reedFerry(ctx,d,level) {
-    const cx=d.x+d.w/2, cy=d.y+d.h/2;
-    line(ctx,'#dde3c7a6',[cx,cy,cx+d.dx,cy+d.dy],1.7,[5,6]);
-    for(const berth of [0,1]) {
-      const xx=cx+d.dx*berth, yy=cy+d.dy*berth;
-      oval(ctx,xx,yy,d.w*.42,d.h*.33,null,'#bfd6c4',1.4);
-      for(const side of [-1,1]) depthPole(ctx,xx+side*(d.w/2+2),yy+side*d.h*.27,false);
-    }
-    const x=d.x+d.dx*level,y=d.y+d.dy*level;
-    oval(ctx,x+d.w/2+2,y+d.h*.65,d.w*.55,d.h*.42,'#36555b9c');
-    polygon(ctx,'#866b4c',[x,y+5,x+d.w-2,y+2,x+d.w,y+d.h-6,x+d.w-5,y+d.h,x+2,y+d.h-3],ink,1.7);
-    for(let i=0;i<8;i++) {
-      const yy=y+4+i*(d.h-8)/7, offset=i%3;
-      line(ctx,'#745f42',[x+2+offset,yy+1,x+d.w-4+offset,yy-1],4.9);
-      line(ctx,i%2?'#d4bb7c':'#dbc895',[x+1+offset,yy,x+d.w-4+offset,yy-2],3.4);
-      line(ctx,'#a78c57',[x+12+i%3*9,yy,x+14+i%3*9,yy-1],1.5);
-    }
-    for (const f of [.16,.77]) {
-      const xx=x+d.w*f;
-      line(ctx,'#635347',[xx+4,y+2,xx,y+d.h-2],5.8);
-      line(ctx,'#dac8a0',[xx+4,y+2,xx,y+d.h-2],3);
-      line(ctx,'#795843',[xx+4,y+2,xx,y+d.h-2],2,[2,3]);
-    }
-    // A tied ferry pole distinguishes the working raft from the timber lift.
-    line(ctx,'#675241',[x+9,y+3,x+d.w-19,y+12],2.8);
-  }
-
   function bellCurrent(ctx,hole,level) {
     const r=hole.crossCurrent;
     const a=r.outlets[0],b=r.outlets[1];
     const dest={x:a.x+(b.x-a.x)*level,y:a.y+(b.y-a.y)*level};
     const mx=r.x+r.w*.57,my=r.y+r.h*.5;
     const theta=Math.atan2(dest.y-my,dest.x-mx);
-    // The streaked patch is the water that will catch a shot. Beyond it the
-    // buoys chart the trip across deep water to the bell platform.
-    wash(ctx,rects([r]),'#598b96');
+    // The green patch is the only water that catches a shot.
     ctx.save();ctx.clip(rects([r]));
-    for(let j=-5;j<=5;j++) {
-      const yy=my+j*12;
-      line(ctx,j%2?'#aecfc9':'#7fabb0',[r.x-3,yy+16,mx-16,yy+10,mx+17,yy-6,r.x+r.w+3,yy-18],2.2);
+    const band=ctx.createLinearGradient(r.x,r.y+r.h,r.x+r.w,r.y);
+    band.addColorStop(0,'#0fb988aa');band.addColorStop(.48,'#05c1adcc');band.addColorStop(1,'#15ffbebd');
+    wash(ctx,rects([r]),band);
+    ctx.translate(mx,my);ctx.rotate(theta);
+    for(let j=-5;j<=5;j++){
+      const v=j*11.5;
+      for(let i=0;i<4;i++){
+        const u=((i*43+clock*24+111+j*23)%172)-90;
+        const y=v+1.6*Math.sin(u*.23+clock*2+j);
+        line(ctx,j%2?'#d7ffebb6':'#00efdcc4',[u,y,u+6,y-1.2,u+21,y-.63,u+27,y-2.41],1.4);
+        oval(ctx,u+30,y-2.35,.92,.8,'#deffff');
+      }
     }
-    for(const [x,y] of [[mx-19,my+12],[mx+10,my-3]]) {
-      ctx.save();ctx.translate(x,y);ctx.rotate(theta);
-      line(ctx,'#375d68',[-7,-5,0,0,-7,5],5);
-      line(ctx,'#e6e8c6',[-7,-5,0,0,-7,5],2.3);ctx.restore();
+    for(const x of [-18,1,19]){
+      const arrow=[x-4,-6,x+3,0,x-4,6];
+      line(ctx,'#085361',arrow,5.8);line(ctx,'#fffee1',arrow,3.27);
     }
     ctx.restore();
+    ctx.lineWidth=2;ctx.strokeStyle='#9fffead6';ctx.strokeRect(r.x,r.y,r.w,r.h);
     const endX=r.x+r.w, endY=my+(endX-mx)*Math.tan(theta);
-    line(ctx,'#d4ddc8',[endX,endY,dest.x,dest.y],1.7,[4,5]);
+    line(ctx,'#f1fdcb',[endX,endY,dest.x,dest.y],1.75,[5,5]);
     for(const f of [.25,.65]) {
       const x=endX+(dest.x-endX)*f,y=endY+(dest.y-endY)*f;
-      oval(ctx,x,y+5,5,1.8,'#356374');oval(ctx,x,y+2,3,2.7,'#ede6be','#536965',1.3);
+      oval(ctx,x,y+2,5,2.4,'#1d6175','#c0f1e4',.67);
+      oval(ctx,x,y,3,2.55,'#ffffce','#d13a19',1.34);
     }
-    oval(ctx,dest.x,dest.y,10,6,null,'#6b6249',2);
-    // Ring buoy is moored against the platform's seaward edge, clear of the lie.
-    const x=hole.land.find(g=>g.x<=a.x&&g.x+g.w>=a.x&&g.y<=a.y&&g.y+g.h>=a.y).x+56;
-    const y=a.y-9;
-    oval(ctx,x,y+3,13,5,'#42585466');
-    polygon(ctx,'#a65643',[x-12,y-1,x-9,y-7,x+7,y-8,x+12,y-3,x+8,y+1,x-5,y+3],'#4f4d47',1.4);
-    line(ctx,'#4e5350',[x-7,y-6,x-4,y-27,x+5,y-28,x+8,y-7],3);
-    line(ctx,'#e8b55f',[x-3,y-16,x-2,y-22,x+2,y-22,x+4,y-15],3.5);
-    line(ctx,'#f8d884',[x-4,y-14,x+4,y-14],2.1);
-    oval(ctx,x,y-12,1.5,1.8,'#73533a');
-    polygon(ctx,'#cf7755',[x-7,y-28,x,y-34,x+7,y-29,x+6,y-26,x-6,y-25],'#65554a');
+    oval(ctx,dest.x,dest.y,10,6,null,'#834a20',2);
+    const x=r.berth.x+r.berth.w+14,y=a.y+5;
+    const scale=.107;
+    Stage.prepare('buoy');
+    const shot=Stage.source('buoy','deck',clock*6);
+    halo(ctx,x,y+1,27,16,'#065261ba');
+    oval(ctx,x,y,17.5,11.5,null,'#beffed',1.69);
+    if(!Stage.paint(ctx,shot,x,y-shot.base*C*scale+Math.cos(clock*3)*.74,shot.span*scale)){
+      oval(ctx,x,y-4,13,11,'#f83520','#fff3cd',3);
+    }
   }
 
   function harborPlate(ctx,x,y,mark,active) {
     ctx.save();ctx.translate(x,y);
-    oval(ctx,0,2,11,10,'#323d4890');
-    oval(ctx,0,0,10.5,10,active?'#f7d98f':'#d8d0af','#34484b',2);
-    ctx.font='bold 15px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#334449';ctx.fillText(mark,0,.5);
+    halo(ctx,1.8,2,16,17,'#133832ba');
+    const brass=ctx.createLinearGradient(0,-11,0,11);
+    brass.addColorStop(0,'#fff6a7');brass.addColorStop(.47,'#ffc54e');
+    brass.addColorStop(.63,'#9c4c0b');brass.addColorStop(1,'#ffca56');
+    oval(ctx,0,0,11.31,11.31,brass,'#472e14',1.38);
+    oval(ctx,0,.11,8.99,8.99,active?'#006356':'#fff2cd','#815022',.94);
+    ctx.font='900 13.5px Outfit, system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle=active?'#ffffd4':'#14353c';ctx.fillText(mark,0,.36);
     ctx.restore();
   }
   function dockLever(ctx,p,worked) {
-    oval(ctx,p.x,p.y+2,13,8,'#4147487a');
-    oval(ctx,p.x,p.y,11,8.5,'#e7be75','#4a4746',1.6);
-    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(worked?.62:-.53);
-    polygon(ctx,worked?'#357c64':'#ba4d3c',[-4,4,-5,-15,5,-15,4,4],'#3e4948',1.8);
-    line(ctx,cream,[-3,-11,3,-11],3);oval(ctx,0,1,2,2,brass);ctx.restore();
+    Stage.prepare('paddle');
+    const {x,y}=p, scale=.086;
+    const shot=Stage.source('paddle','deck',Number(worked)*12);
+    const dark=worked?'#004838':'#7a2715';
+    // A contact radius of 13 chart units in the simulation. Keep the hit area
+    // centred on the spindle even when the handle is tipped over.
+    halo(ctx,x+3,y+2,22,13,'#0f3427a0');
+    oval(ctx,x,y,13,13,dark,'#18332c',1.26);
+    oval(ctx,x,y,12.53,12.53,null,worked?'#52ffcf':'#ffed8d',1.74);
+    const center=y-shot.base*C*scale;
+    if(!Stage.paint(ctx,shot,x,center,shot.span*scale)){
+      ctx.save();ctx.translate(x,y);ctx.rotate(worked?.62:-.53);
+      polygon(ctx,'#e93821',[-4,4,-5,-15,5,-15,4,4],ink,1.8);
+      line(ctx,cream,[-3,-11,3,-11],3);oval(ctx,0,1,2,2,brass);ctx.restore();
+    }
   }
   function sillBridge(ctx,r,raised,opposing) {
     const {x,y,w,h}=r;
@@ -1538,7 +974,7 @@
       const open=state.dock===side, north=side==='north';
       pilotBerth(ctx,dock.berth,open);
       dockLever(ctx,dock.paddle,open);
-      harborPlate(ctx,dock.paddle.x+20,dock.paddle.y-11,north?'N':'S',open);
+      harborPlate(ctx,dock.paddle.x+23,dock.paddle.y-15,north?'N':'S',open);
       harborPlate(ctx,dock.berth.x+dock.berth.w-6,dock.berth.y-13,north?'N':'S',open);
       if(dock.gate) {
         const g=dock.gate,cx=g.x+g.w*.5;
@@ -1548,35 +984,58 @@
       }
     }
   }
-  function homewardStair(ctx,hole,state,ferryStep) {
+  function homewardStair(ctx,hole,state,ferryStep,labels) {
     const dock=state.dock==='south'?'south':'north';
     const stage=Math.floor(ferryStep);
     for(const [side,tee] of Object.entries(hole.channelTees)) {
-      harborPlate(ctx,tee.x+24,tee.y-20,side==='south'?'S':'N',side===dock);
+      harborPlate(ctx,tee.x-26,tee.y-16,side==='south'?'S':'N',side===dock);
     }
     for(const [i,r] of hole.staircase.entries()) {
-      stone(ctx,r);
-      // Lock masonry, mitre gates and steps connect the landing to its chamber.
-      polygon(ctx,'#67646a',[r.x,r.y+r.h,r.x+r.w,r.y+r.h,r.x+r.w-3,r.y+r.h+6,r.x+3,r.y+r.h+7]);
-      line(ctx,'#d2be99',[r.x,r.y+r.h,r.x+r.w,r.y+r.h],2);
       const open=stage>i, active=stage===i;
       const cx=r.x+r.w*.5, base=r.y+r.h+8;
-      for(const sign of [-1,1]) {
+      halo(ctx,cx,base-7,r.w*.79,26,'#123b4799');
+      for(let side of [-1,1]){
+        for(let j=0;j<5;j++){
+          const t=(j*.2+clock*.27)%1;
+          const x=cx+side*(17+t*(r.w*.5-17)),y=base+1.4*Math.sin(t*TAU);
+          line(ctx,'#bbffffb9',[x-2,y,x+3.4,y+.2],1.38);
+        }
+      }
+      // Carved masonry in front of the lock. The mitre gates open
+      // below the playing surface, in the same order as the ferry.
+      polygon(ctx,'#613a28',[r.x,base-10,r.x+r.w,base-10,r.x+r.w-3,base,r.x+3,base]);
+      for(let k=0;k<8;k++){
+        const x=r.x+2+k*(r.w-4)/8;
+        ctx.fillStyle=k%2?'#ab7952':'#895835';
+        ctx.fillRect(x,base-7,(r.w-4)/8-1,6);
+      }
+      stone(ctx,r);
+      for(const sign of [-1,1]){
         const hinge=cx+sign*20;
-        line(ctx,'#35484c',[hinge,base,open?hinge-sign*4:cx,base+(open?15:7)],5);
-        line(ctx,'#b89975',[hinge,base-1,open?hinge-sign*4:cx,base+(open?14:6)],2);
+        const leaf=[hinge,base,open?hinge-sign*4:cx,base+(open?15:7)];
+        line(ctx,'#173335',leaf,7);
+        line(ctx,'#b8582d',leaf,5);
+        line(ctx,'#ffc962',leaf,1.55);
+        oval(ctx,hinge,base,3.9,3.41,'#c2752b','#603124',1.27);
+        oval(ctx,hinge,base-.7,2.46,1.97,'#ffdc65');
       }
       if(active) {
         const border=[r.x+2,r.y+2,r.x+r.w-2,r.y+2,r.x+r.w-2,r.y+r.h-2,r.x+2,r.y+r.h-2,r.x+2,r.y+2];
-        line(ctx,'#273f47',border,7);
-        line(ctx,'#fff0a8',border,3.5);
-        // The pilot's swallowtail marks just the next berth, above the playable face.
-        const px=cx-11,py=r.y;
-        line(ctx,'#2a424b',[px,py,px,py-34],4);
-        polygon(ctx,'#ffd66a',[px,py-34,px+30,py-33,px+19,py-25,px+29,py-17,px,py-19],'#33464c',2.5);
-        line(ctx,'#8c533c',[px+5,py-31,px+5,py-22],3);
+        line(ctx,'#714214',border,6.2);
+        line(ctx,'#ffb916',border,4.48);line(ctx,'#fff5bc',border,2);
       }
-      harborPlate(ctx,r.x+13,r.y+13,String(i+1),active);
+      // All three numbered signs are clear of their own landing area.
+      // Only the next one flies a swallowtail.
+      const px=cx+(i===0?16:-11),py=r.y-22;
+      line(ctx,'#532f18',[px,r.y+1,px,py-1],4.11);
+      line(ctx,'#ffc147',[px-.55,r.y,px-.55,py-1],1.96);
+      if(active){
+        const sway=Math.sin(clock*4)*1.85;
+        polygon(ctx,'#ffc22e',[px,py-9,px+30,py-8+sway,px+22,py,px+31,py+10+sway,px,py+8],'#7d451a',1.9);
+        line(ctx,'#fff3ac',[px,py-8,px+27,py-7+sway],1.46);
+      }
+      labels.push({x:px-14,y:py-15,w:active?47:28,h:35});
+      harborPlate(ctx,px,py,open?'✓':String(i+1),active||open);
     }
     // Take the northern boat around the outside of Fishmarket Steps. The
     // inside passage beside the first landing is narrower than its hull.
@@ -1593,8 +1052,7 @@
     const j=Math.min(Math.floor(t),path.length-2),f=t-j;
     const [ax,ay]=path[j], [bx,by]=path[j+1];
     const bxNow=ax+(bx-ax)*f,byNow=ay+(by-ay)*f;
-    ctx.save();ctx.translate(bxNow,byNow);ctx.scale(.72,.72);
-    ferry(ctx,0,0,1);ctx.restore();
+    ferry(ctx,bxNow,byNow,52,bx<ax?-1:1);
     if(ferryStep>=4) {
       line(ctx,'#5d5051',[605,277,608,262,614,250],2.6);
       line(ctx,cream,[605,276,608,261,614,249],1.2);
@@ -1604,20 +1062,20 @@
       }
     }
   }
-  function narrowsWorks(ctx,hole,state,ball) {
+  function narrowsWorks(ctx,hole,state,ball,labels) {
     if(hole.splitLocks) {
       const stage=ball?.splitStage??state.splitStage??0;
       hole.splitBridges.forEach((r,i)=>{
         sillBridge(ctx,r,i<stage,i===1);
         dockLever(ctx,hole.splitLocks[i],i<stage);
-        harborPlate(ctx,hole.splitLocks[i].x-11,hole.splitLocks[i].y-24,String(i+1),i<=stage);
+        harborPlate(ctx,hole.splitLocks[i].x-25,hole.splitLocks[i].y-20,String(i+1),i<=stage);
       });
     } else if(hole.tipDeck) {
       careeningDeck(ctx,hole,ball?.deckTilt??(state.tipped?1:0));
     } else if(hole.pilotDocks) {
       pilotsFork(ctx,hole,ball?.dock?ball:state);
     } else if(hole.staircase) {
-      homewardStair(ctx,hole,state,ball?.ferryStep??(state.holed?4:state.stairStage||0));
+      homewardStair(ctx,hole,state,ball?.ferryStep??(state.holed?4:state.stairStage||0),labels);
     }
   }
   function deckForecast(ctx,hole,motion,scale,labels) {
@@ -1631,7 +1089,7 @@
     line(ctx,paper,[to.x,to.y+direction*6*scale,to.x,labelY],3.3*scale);
     line(ctx,color,[to.x,to.y+direction*6*scale,to.x,labelY],1.6*scale);
     ctx.save();ctx.translate(to.x,labelY);ctx.scale(scale,scale);
-    ctx.font='bold 12px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='700 12px Outfit, system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
     const plaque=ctx.measureText(label).width/2+6;
     labels.push({x:to.x-plaque*scale,y:labelY-10*scale,w:2*plaque*scale,h:20*scale});
     polygon(ctx,'#fff0c9',[-plaque,-9,plaque,-9,plaque,9,-plaque,9],color,1.6);
@@ -1670,11 +1128,6 @@
     if(hole.crossCurrent) bellCurrent(ctx,hole,level);
     if(hole.race) millrace(ctx,hole.race,level);
     if(hole.hoist) hoistWorks(ctx,hole,level);
-    if(hole.beam) {
-      const d=hole.deck;
-      lighterBerth(ctx,d.x,d.y,d.w,d.h);
-      lighterBerth(ctx,d.x+d.dx,d.y+d.dy,d.w,d.h);
-    }
     if (hole.islet) tidalIslet(ctx,hole.islet,level);
     if (hole.sandbar) {
       const s = hole.sandbar;
@@ -1688,40 +1141,10 @@
         ctx.restore();
       }
     }
-    if (hole.reedRaft) reedFerry(ctx,hole.deck,level);
-    else if (hole.barge) ciderLighter(ctx,hole.deck,level);
-    else if (hole.deck) {
-      const d=hole.deck, x=d.x+d.dx*level,y=d.y+d.dy*level;
-      const cx = d.x+d.w/2, cy = d.y+d.h/2;
-      // Twin mooring lines make the travel direction visible before the paddle is struck.
-      line(ctx,'#e5d6acaa',[cx,cy,cx+d.dx,cy+d.dy],1.4,[2,4]);
-      const hull={x,y,w:d.w,h:d.h};
-      ctx.fillStyle='#25463e';ctx.fillRect(x,y+3,d.w,d.h);
-      ctx.fillStyle='#b38b55';ctx.fillRect(x,y,d.w,d.h);
-      ctx.strokeStyle='#493f31';ctx.lineWidth=2;ctx.strokeRect(x,y,d.w,d.h);
-      ctx.save();ctx.clip(rects([hull]));
-      for(let i=2;i<d.w;i+=7) {
-        line(ctx,'#ead49a',[x+i,y+1,x+i,y+d.h-2],1);
-        line(ctx,'#826744',[x+i+1.5,y+2,x+i+1.5,y+d.h-1],.9);
-      }
-      for(const yy of [y+3,y+d.h-3]) line(ctx,'#7b5e42',[x,yy,x+d.w,yy],2);
-      ctx.restore();
-      for(const xx of [x+3,x+d.w-3]) for(const yy of [y+3,y+d.h-3]) oval(ctx,xx,yy,2.5,2,cream,'#594a38');
-    }
+    if(hole.deck) movingCraft(ctx,hole,level);
     if(motion) deckForecast(ctx,hole,motion,scale,labels);
     if(hole.beam) headstock(ctx,hole);
-    if (hole.paddle) {
-      const {x,y}=hole.paddle;
-      oval(ctx,x,y+1,12,8,'#304e4299');
-      oval(ctx,x,y,9.5,8,'#e5c46a',ink,2);
-      ctx.save();ctx.translate(x,y);ctx.rotate(level ? .42 : -.42);
-      const handle=ctx.createLinearGradient(-5,0,5,0);
-      handle.addColorStop(0,'#8c4939');handle.addColorStop(.53,'#e0784c');handle.addColorStop(1,'#a34d38');
-      ctx.fillStyle=handle;ctx.fillRect(-4,-15,8,17);
-      ctx.strokeStyle=ink;ctx.lineWidth=1.8;ctx.strokeRect(-4,-15,8,17);
-      ctx.fillStyle=cream;ctx.fillRect(-3,-12,6,4);ctx.fillRect(-3,-4,6,3);
-      ctx.restore();
-    }
+    if(hole.paddle) dockLever(ctx,hole.paddle,level);
     if (Number.isFinite(hole.passageX)) {
       const x=hole.passageX;
       const lanes=hole.land.filter(r=>r.kind==='quay' && r.x<x && r.x+r.w>x);
@@ -1741,34 +1164,58 @@
   }
   function pin(ctx,cup,id,open) {
     const {x,y}=cup;
-    oval(ctx,x,y,7,4.8,open?'#233932':'#cfa555',open?'#e7de9c':'#695630',1.7);
-    if(!open)line(ctx,'#876e3d',[x-5,y+1,x+5,y-1],1.3);
-    line(ctx,'#334b3c52',[x+1,y,x+13,y+4],2.4);
-    line(ctx,'#3c4233',[x,y-1,x,y-30],3);
-    line(ctx,cream,[x-.6,y-2,x-.6,y-29],1);
-    polygon(ctx,'#ba583a',[x,y-30,x+10,y-31,x+18,y-28,x+15,y-18,x+7,y-21,x,y-19],ink,1.3);
-    ctx.font = 'bold 8px Georgia, serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillStyle='#fff3ca';ctx.fillText(String(id),x+8,y-25);
-    oval(ctx,x,y-31,1.8,1.8,brass);
+    const wave=Math.sin(clock*4)*2.1;
+    ctx.save();
+    ctx.translate(x,y);
+    halo(ctx,2,2,13,7,'#1838086c');
+    oval(ctx,0,0,8.5,5.8,open?'#072719':'#fdaf27',open?'#fffde3':'#93522b',1.6);
+    if(!open){
+      oval(ctx,0,-.7,7.9,4.25,'#ffcf53','#724017',1.1);
+      line(ctx,'#ffed8e',[-6,0,1,-2,6,-1],1.55);
+      for(const k of [-5,5])oval(ctx,k,.6,1.06,.84,'#945312');
+    }
+    line(ctx,'#2838205c',[0,0,25,12],2.4);
+    line(ctx,'#302e29',[0,-1,0,-38],3.2);
+    line(ctx,'#fff8df',[-.66,-2,-.66,-38],1.4);
+    for(let j=0;j<3;j++)line(ctx,'#b92d21',[-.45,-5-j*6,-.45,-7.5-j*6],1.8);
+    const corners=[0,-37,10,-39,20,-37,27,-37+wave,24,-21+wave,18,-21,8,-23,0,-21];
+    const colour=ctx.createLinearGradient(0,-29,26,-29);
+    for(const [stop,ink] of [[0,'#c71417'],[.31,'#ff5032'],[.68,'#e6121b'],[1,'#af0b11']])
+      colour.addColorStop(stop,ink);
+    polygon(ctx,colour,corners,'#55181b',1.4);
+    line(ctx,'#ffc18e',[1,-36,10,-38,21,-36,26,-36+wave],1.04);
+    ctx.fillStyle='#fffcee';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='900 11px Outfit, system-ui';ctx.fillText(String(id),11,-29);
+    oval(ctx,0,-39.2,2.56,2.56,'#f8af20','#803626',.79);
+    oval(ctx,-.7,-40,.94,.93,'#fff5b2');
+    ctx.restore();
   }
   function stamp(ctx,p,earned) {
-    const {x,y}=p;
-    ctx.save();ctx.translate(x,y);ctx.rotate(-.13);
-    oval(ctx,1,2,9,6,'#41563250');
-    const edge = earned ? '#708150' : '#83582e';
-    const points = [];
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.15);
+    halo(ctx,2,3,14,10,'#44380d63');
+    if(!earned)halo(ctx,0,0,16+Math.cos(clock*4)*2,16+Math.cos(clock*4)*2,'#fff99688');
+    const outer=earned?'#276842':'#833908';
+    const points=[];
     for(let i=0;i<8;i++){
-      const a=TAU*i/8+TAU/16;points.push(Math.cos(a)*8.8,Math.sin(a)*8.8);
+      const a=TAU*i/8+TAU/16;points.push(Math.cos(a)*10,Math.sin(a)*10);
     }
-    polygon(ctx,earned?'#a5aa69':'#f2c76b',points,edge,1.6);
-    if(earned)line(ctx,'#526a44',[-4,0,-1,3,4,-4],2);
+    ctx.translate(0,2);polygon(ctx,outer,points,outer,1.6);ctx.translate(0,-2);
+    const metal=ctx.createLinearGradient(-4,-9,4,9);
+    for(const [t,s] of [[0,'#fff2aa'],[.4,'#ffdc55'],[.71,'#f39815'],[1,'#ffdb38']])
+      metal.addColorStop(t,s);
+    polygon(ctx,earned?'#b5e68a':metal,points,outer,1.4);
+    oval(ctx,0,0,7.3,7.3,null,earned?'#2e774c':'#fffdbe',1);
+    if(earned)line(ctx,'#225935',[-4,0,-1,3,4,-4],2.2);
     else {
-      oval(ctx,0,0,5.8,5.8,null,'#a47940',.9);
-      polygon(ctx,'#986b34',[0,-4,1.3,-1.2,4,0,1.2,1.1,0,4,-1.2,1.1,-4,0,-1.2,-1.2]);
+      polygon(ctx,'#a3490d',[0,-6,1.7,-1.6,5.4,0,1.4,1.7,0,6,-1.6,1.5,-5.8,0,-1.4,-1.6]);
+      const shine=Math.sin(clock*3)*.5+.5;
+      ctx.globalAlpha=shine;
+      line(ctx,'#fff9de',[-10,-5,-4,-5],1.6);
+      line(ctx,'#fff9de',[-7,-9,-7,-1],1.6);
     }
     ctx.restore();
   }
-  function bankTarget(ctx,point,state,scale,label) {
+  function bankTarget(ctx,point,state,scale,label,wheel) {
     // Pin the bell above the rail. The small ring stays on the actual contact,
     // including a strike against either end of the rail.
     ctx.save();
@@ -1787,7 +1234,7 @@
     ctx.translate(0,top);
     if (label) {
       // The sea to the right stays clear even at the east end of this rail.
-      ctx.font='bold 16px Georgia, serif';
+      ctx.font='700 16px Outfit, system-ui';
       const end=ctx.measureText(label).width+26;
       polygon(ctx,ink,[6,-12,end-4,-12,end,-8,end,8,end-4,12,6,12],cream,1.5);
       ctx.textAlign='left';
@@ -1797,6 +1244,16 @@
     }
     oval(ctx,0,0,14,14,ink,ink,2);
     oval(ctx,0,0,13,13,null,cream,1.6);
+    if(wheel) {
+      for(let i=0;i<4;i++) {
+        line(ctx,cream,[-10,0,10,0],1.55);
+        ctx.rotate(Math.PI/4);
+      }
+      oval(ctx,0,0,7.7,7.7,null,'#ffce62',2);
+      oval(ctx,0,0,3,3,'#ffce62',ink,1);
+      ctx.restore();
+      return;
+    }
     oval(ctx,0,7,2,2,cream);
     polygon(ctx,'#ffce62',[-7,4,-5,1,-4,-4,-2,-6,2,-6,4,-4,5,1,7,4]);
     line(ctx,cream,[0,-8,0,-6],2);
@@ -1804,30 +1261,31 @@
     for (const side of [-1,1]) line(ctx,cream,[7*side,-6,9*side,-3,9*side,0],1.6);
     ctx.restore();
   }
-  function aim(ctx,state,view,scale) {
-    const a=view.angle*Math.PI/180;
-    const guide = view.guide;
-    let points;
-    if(view.bankContact) {
-      points=[];
-      for(const p of guide) points.push(p.x,p.y);
-      points.push(view.bankContact.x,view.bankContact.y);
-      line(ctx,ink,points,3.8*scale);
-      line(ctx,cream,points,2*scale,[6*scale,5*scale]);
-      bankTarget(ctx,view.bankContact,state,scale,view.bankLabel);
-      return;
+  function aim(ctx,hole,state,view,scale) {
+    const {guide,bankContact,touchdown}=view;
+    if(!guide?.length)return;
+    const lines=[];
+    for(const p of guide) lines.push(p.x,p.y-(p.z||0));
+    const target=bankContact||touchdown;
+    if(target)lines.push(target.x,target.y-(target.z||0));
+    if(lines.length<4)return;
+    ctx.save();
+    const unit = Math.min(1.68,scale);
+    // Project the airborne part of the real trajectory. Its quiet shadow
+    // is the straight line underneath, especially useful over a raised lip.
+    if(touchdown && view.club==='chip' && view.power>25) {
+      line(ctx,'#1937386b',[state.x,state.y,touchdown.x,touchdown.y],2*unit,[1*unit,4*unit]);
     }
-    if(guide && guide.length>1) {
-      points=[];
-      for(const p of guide) points.push(p.x,p.y-(p.z||0));
-    } else {
-      const len = 25+(view.power||0)*.75;
-      points=[state.x,state.y,state.x+Math.cos(a)*len,state.y+Math.sin(a)*len];
+    const track=bankContact?'#142b27':'#122c2bc4';
+    line(ctx,track,lines,3.8*unit);
+    ctx.lineDashOffset=-clock*13*unit;
+    line(ctx,'#fff3c0',lines,2.1*unit,[5.3*unit,5.8*unit]);
+    ctx.restore();
+    if(bankContact) bankTarget(ctx,bankContact,state,scale,view.bankLabel,hole.wheel);
+    else if(!touchdown) {
+      const n=lines.length;
+      oval(ctx,lines[n-2],lines[n-1],3.4*unit,3.4*unit,'#f7e6a6',ink,1.3*unit);
     }
-    line(ctx,'#264c408a',points,3.4);
-    line(ctx,'#ffefb3',points,2,[5,4]);
-    const n=points.length, x=points[n-2],y=points[n-1];
-    oval(ctx,x,y,3.4,3.4,'#f7e6a6',ink,1.3);
   }
   function shotTrail(ctx, samples, scale, opacity) {
     if (!samples || samples.length < 2) return;
@@ -1964,7 +1422,7 @@
     const exit=chartExit(state,hit.x,hitY);
     const x=exit?.x??hit.x, y=exit?.y??hitY;
     ctx.save();
-    ctx.font='bold '+14*scale+'px Georgia, serif';
+    ctx.font='700 '+14*scale+'px Outfit, system-ui';
     const text=exit ? view.carryLabel+' · off chart' : 'Carry '+view.carryLabel;
     // On the flats a chip can touch turf and splash within the same marker.
     // Keep both contacts at their real positions and name the outcome at the landing.
@@ -2022,7 +1480,7 @@
     const ring=Math.min(length,hit.kind==='beam'?8*scale:Math.max(13,9*scale));
     let leader=[x+ux*ring,y+uy*ring,endX,endY];
     if(exit) leader=[...exitArrow(ctx,exit,scale),endX,endY];
-    const panel=waterNote?'#723c2d':'#204943';
+    const panel=waterNote?'#9b290f':'#003b39';
     const clearSign=acrossCut && labels.length;
     if(clearSign) {
       // The leader can pass behind the painted shoal plaque as the ball's
@@ -2038,8 +1496,12 @@
     }
     line(ctx,'#fff4ce',leader,3.8*scale);line(ctx,panel,leader,1.8*scale);
     if(clearSign) ctx.restore();
-    ctx.fillStyle=panel;ctx.fillRect(box.x,box.y,w,h);
-    ctx.strokeStyle='#ffedbc';ctx.lineWidth=1.3*scale;ctx.strokeRect(box.x,box.y,w,h);
+    ctx.beginPath();ctx.roundRect(box.x,box.y,w,h,6*scale);
+    ctx.strokeStyle='#2c241692';ctx.lineWidth=3.47*scale;ctx.stroke();
+    const enamel=ctx.createLinearGradient(0,box.y,0,box.y+h);
+    enamel.addColorStop(0,waterNote?'#de5a23':'#03675b');enamel.addColorStop(.72,panel);
+    ctx.fillStyle=enamel;ctx.fill();
+    ctx.strokeStyle='#ffedbc';ctx.lineWidth=1.49*scale;ctx.stroke();
     ctx.fillStyle='#fff5d9';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(text,box.x+w/2,box.y+10.7*scale);
     if(waterNote) ctx.fillText(waterNote,box.x+w/2,box.y+27*scale);
@@ -2122,6 +1584,7 @@
   }
   TL.draw = function draw(canvas,hole,state,view) {
     const box = canvas.getBoundingClientRect();
+    if(box.width<1||box.height<1)return;
     const ratio = Math.min(window.devicePixelRatio||1,2);
     const width = Math.max(1,Math.round(box.width*ratio));
     const height = Math.max(1,Math.round(box.height*ratio));
@@ -2129,26 +1592,22 @@
       canvas.width=width;canvas.height=height;
     }
     const ctx=canvas.getContext('2d');
-    const density=Math.min(3,Math.max(1,Math.ceil(width/W)));
-    let cache=charts.get(canvas);
-    if(!cache || cache.hole!==hole || cache.density!==density) {
-      cache={hole,density,layer:staticChart(hole,density)};
-      charts.set(canvas,cache);
-    }
     ctx.setTransform(width/W,0,0,height/H,0,0);
     ctx.lineJoin='round';ctx.lineCap='round';
-    ctx.drawImage(cache.layer,0,0,W,H);
+    voyage(ctx,hole,state,view,canvas);
     const level=Number.isFinite(view.level)?view.level:state.level;
     const markScale=Math.max(1,Math.min(2.4,.78*W/Math.max(1,box.width)));
     const ball = view.ball || state;
     const splash = view.moving && view.impact?.kind === 'splash' &&
       Math.hypot(ball.x-view.impact.x,ball.y-view.impact.y) <= 3 ? view.impact : null;
-    if(hole.island==='Homecoming Narrows') narrowsWorks(ctx,hole,state,view.ball);
     const labels=[];
+    if(hole.island==='Homecoming Narrows') narrowsWorks(ctx,hole,state,view.ball,labels);
     const visibleImpact=view.impact?.age<impactFrames ? view.impact : null;
     lockworks(ctx,hole,level,!view.moving && !state.holed && view.deckMotion,markScale,
       [view.touchdown,view.waterLanding,view.landingSplash,view.flightTarget,visibleImpact,view.lastContact,state],labels);
     const cup=TL.Links.cupAt ? TL.Links.cupAt(hole,level) : hole.cup;
+    const driver=player(ctx,state,view,markScale,cup)||'idle';
+    if(canvas.dataset.keeper!==driver)canvas.dataset.keeper=driver;
     // Keep the next landing visible until the ball reaches it. The impact
     // animation takes its place at contact, including the second hop of a skip.
     if(view.flightTarget) {
@@ -2169,6 +1628,7 @@
       const exit=chartExit(view.exitFrom || state,splash.x,splash.y);
       if(exit) exitArrow(ctx,exit,markScale,'#923d29');
     }
+    if(!view.moving&&!state.holed)aim(ctx,hole,state,view,markScale);
     if(view.touchdown && !view.moving && !state.holed) {
       if(view.carryLabel) carryYardage(ctx,view,state,hole,cup,markScale,labels);
       if(view.touchdown.kind==='beam') beamForecast(ctx,view.touchdown,hole.beam.height,markScale);
@@ -2190,7 +1650,6 @@
     if((hole.causeway || hole.shallow) && view.landingSplash && view.waterLanding?.kind!=='splash' && !view.moving && !state.holed) {
       wetForecast(ctx,view.landingSplash,markScale);
     }
-    if(!view.moving&&!state.holed)aim(ctx,state,view,markScale);
     if(view.moving) {
       shotTrail(ctx,view.trail,markScale,splash ? Math.max(0,1-splash.age/8) : 1);
       if(view.impact && !splash) impactMark(ctx,view.impact,markScale);

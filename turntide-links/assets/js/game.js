@@ -26,7 +26,7 @@
   const powerInput = $('power');
   const powerRow = powerInput.closest('.power-row');
   const powerLabel = powerRow.querySelector('label');
-  const stackedDesk = window.matchMedia('(max-width: 740px)');
+  const stackedDesk = window.matchMedia('(max-width: 740px) and (min-height: 551px), (max-width: 540px)');
   let powerPointer = null;
   const fileMode = location.protocol === 'file:';
   Audio.setEnabled(journal.sound);
@@ -42,10 +42,10 @@
   }
   function placePowerControl() {
     clearPowerPreview();
-    const focused = document.activeElement === powerInput;
+    const focused = powerRow.contains(document.activeElement) && document.activeElement;
     if (stackedDesk.matches) chartView.after(powerRow);
     else $('strike').before(powerRow);
-    if (focused) powerInput.focus({ preventScroll: true });
+    if (focused) focused.focus({ preventScroll: true });
   }
   function framePowerControl() {
     if (!stackedDesk.matches || powerPointer !== null) return;
@@ -84,41 +84,50 @@
     chart.style.removeProperty('--power-scale');
   }
   function islandName(item) { return item.island || 'Gull Post'; }
-  function cupPosition() { return hole.hoist ? Links.cupAt(hole, journal.lie.level) : hole.cup; }
   const berthName = dock => dock === 'south' ? 'Fishmarket Steps' : 'Lantern Dock';
-  const center = box => ({x:box.x + box.w / 2, y:box.y + box.h / 2});
-  const within = (p, box) => p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h;
+  const {within,onFarStoneBank,needsDryTurn,returnFromTernGreen,onCatchGreen,beyondMarketGate} = window.TL.Caddie;
   const chartBounds = {x:0, y:0, w:720, h:450};
-  function onFarStoneBank(lie) {
-    const lane = hole.causeway?.lanes[lie.level];
-    return lane && lie.x > lane.x + lane.w;
-  }
-  function atSkipApproach(lie) {
-    return hole.shallow && lie.x < hole.shallow.x && lie.y >= hole.shallow.y && lie.y <= hole.shallow.y + hole.shallow.h;
-  }
-  function needsDryTurn(lie) {
-    return hole.doglegElbow && within(lie, hole.doglegElbow) && lie.y < hole.doglegGate.y && !within(lie, hole.farGreen);
-  }
-  function returnFromTernGreen(lie) {
-    return hole.doglegGate && lie.x >= hole.farGreen.x && lie.y < hole.doglegGate.y && !needsDryTurn(lie);
-  }
-  function onCatchGreen(point) {
-    const green = hole.spinGreen;
-    return green && point.x >= green.x && point.x <= green.x + green.w && point.y >= green.y && point.y <= green.y + green.h;
-  }
   const catchRecovery = 'Cup sealed. Chip across a spillway to either bank, then chip back onto this green with backspin.';
-  function beyondMarketGate(lie) {
-    return hole.pilotDocks && lie.dock === 'south' && !lie.dockGate &&
-      lie.x >= hole.pilotDocks.south.berth.x;
-  }
   const marketRecovery = 'Chip back to the market quay, putt through its striped gate, then return to the south berth.';
+  let painting=0, visible=true, lastPaint=-100, sceneClock=0;
+  function inGame() {
+    return visible && !document.hidden && !document.querySelector('.shell').hidden &&
+      !document.querySelector('dialog[open]');
+  }
+  function atmosphere(time) {
+    painting=0;
+    if (anim || !inGame()) return;
+    const dt=time-lastPaint;
+    if (dt>=1000/25) {
+      lastPaint=time;
+      sceneClock+=Math.min(80,Math.max(dt,0));
+      redraw();
+    }
+    if (!window.TL.Stage.motion.matches) painting=requestAnimationFrame(atmosphere);
+  }
+  function wake() {
+    if (!anim && inGame() && !painting) painting=requestAnimationFrame(atmosphere);
+  }
+  function repaint() {
+    lastPaint=-100;
+    wake();
+  }
+  window.addEventListener('turntide-paint',repaint);
+  document.addEventListener('visibilitychange',repaint);
+  window.TL.Stage.motion.addEventListener('change',repaint);
+  if (window.IntersectionObserver) new IntersectionObserver(entries=>{
+    visible=entries[0].isIntersecting;
+    if (visible) repaint();
+  }).observe(chart);
   function redraw() {
+    if (!inGame()) return;
     const state = anim ? anim.start : journal.lie;
     const ball = anim?.ball;
     const afterBounce = anim?.nextImpact === 1 && anim.result.impacts[0]?.kind === 'skipBounce';
     const flightTarget = anim && club !== 'putt' && (anim.nextImpact === 0 || afterBounce)
       ? anim.result.impacts[anim.nextImpact] : null;
-    window.TL.draw(chart, hole, state, { ...stroke(), guide, touchdown: !anim && touchdown, carryLabel: anim ? '' : carryLabel,
+    window.TL.draw(chart, hole, state, { ...stroke(), guide,
+      time:sceneClock+(anim ? performance.now()-anim.time : 0), swing:anim?.swing||0, touchdown: !anim && touchdown, carryLabel: anim ? '' : carryLabel,
       rollout: !anim && rollout, landingSplash: !anim && landingSplash, waterLanding: !anim && waterLanding,
       deckMotion: !anim && deckMotion, bankContact: !anim && bankContact, bankLabel: anim ? '' : bankLabel,
       lastContact: !anim && journal.lastStroke?.contact, ball, trail: anim?.trail, impact: anim?.impact, flightTarget, afterBounce,
@@ -162,7 +171,18 @@
     return parts.join(' · ');
   }
   function groundRead(preview) {
-    if (!preview || club !== 'chip' || !(hole.slope || hole.spinGreen)) return '';
+    if (!preview) return '';
+    if (hole.wheel && !journal.lie.qualified) {
+      if (club !== 'putt') return 'Use a putt for the bank';
+      if (!bankContact) return 'Misses the brass bank';
+      if (preview.events.includes('spoke')) return preview.events.includes('splash') ? 'Through the wheel, then water' : 'Through the open spoke';
+      if (preview.events.includes('rail')) return 'Rebound hits the wheel';
+      if (preview.events.includes('splash') || preview.state.x < bankContact.x) return 'Rebound misses the opening';
+      return 'Rebound short of the opening';
+    }
+    if (hole.crossCurrent && Links.onBellBerth(hole,journal.lie) && preview.events.includes('bellBuoy'))
+      return 'Current returns the ball to the bell. Carry farther.';
+    if (club !== 'chip' || !(hole.slope || hole.spinGreen)) return '';
     const run = preview.rollout;
     if (!run) {
       if (!preview.events.includes('splash')) return '';
@@ -174,7 +194,7 @@
     }
     if (run.endKind === 'cup') return travel + ' into the cup';
     const end = run.points[run.points.length - 1];
-    if (onCatchGreen(end)) {
+    if (onCatchGreen(hole, end)) {
       return travel + ' · holds the catch green' + (preview.state.qualified ? '' : ' · cup stays sealed');
     }
     return travel + ' to ' + surfaceName[run.endKind] + (run.downhill ? ' · slope falls right' : '');
@@ -226,10 +246,18 @@
     }
     return record;
   }
+  function powerLimits() {
+    const blocked = !!anim || journal.lie.holed;
+    $('power-less').disabled = blocked || power <= 1;
+    $('power-more').disabled = blocked || power >= 100;
+  }
   function updateAim() {
     angle = (angle % 360 + 360) % 360;
-    $('bearing').value = Math.round(angle) + '°';
+    $('bearing').value = Math.round(angle*10)%3600/10 + '°';
     $('power').value = power;
+    const level = (power-1)/99;
+    powerInput.style.setProperty('--level', 'calc(' + level*100 + '% + ' + (.5-level) + ' * var(--ball-size))');
+    powerLimits();
     $('putt').setAttribute('aria-pressed', String(club === 'putt'));
     $('chip').setAttribute('aria-pressed', String(club === 'chip'));
     $('skip').hidden = !Links.canSkip(hole, journal.lie);
@@ -238,11 +266,23 @@
     $('backspin').disabled = !!anim || journal.lie.holed || club !== 'chip';
     $('backspin').setAttribute('aria-pressed', String(club === 'chip' && backspin));
     $('backspin').textContent = club === 'chip' ? 'Backspin · ' + (backspin ? 'on' : 'off') : 'Backspin · chip only';
-    // Teach the first bank up to contact. The player still has to judge the rebound.
+    // One preview supplies the course, power readout and penalty warning.
     const preview = journal.lie.holed ? null : Links.shoot(hole, journal.lie, stroke());
-    bankContact = hole.id === 1 && !journal.lie.qualified && club === 'putt' &&
+    const danger = $('risk');
+    const penalty = preview && preview.state.strokes > journal.lie.strokes + 1;
+    danger.hidden = !penalty;
+    danger.textContent = !penalty ? '' : preview.events.includes('nest') ? 'Nests · +1' :
+      preview.events.includes('chute') ? 'Spillway · +1' : 'Water · +1';
+    const shortfall = preview?.events.includes('splash') && preview.impacts.some(p=>p.kind==='skipBounce');
+    if (danger.hidden) powerInput.removeAttribute('aria-valuetext');
+    else powerInput.setAttribute('aria-valuetext',power+'% · '+(shortfall?'After the skip · ':'')+danger.textContent);
+    bankContact = (hole.id === 1 || hole.wheel) && !journal.lie.qualified && club === 'putt' &&
       preview?.impacts.find(impact => impact.kind === 'bank');
-    guide = preview ? preview.frames.slice(0, bankContact?.frameIndex ?? 13) : [];
+    // Follow the actual loft to first contact. End a ground guide before
+    // a rebound or a drop so it cannot draw across a teleport back to shore.
+    const contact = preview?.impacts[0];
+    const limit = club === 'putt' ? Math.min(contact?.frameIndex ?? 24,24) : contact?.frameIndex;
+    guide = preview ? preview.frames.slice(0, bankContact?.frameIndex ?? limit) : [];
     bankLabel = '';
     if (bankContact) {
       // A putt can glance off the bellhouse before reaching the rail.
@@ -263,7 +303,7 @@
       if (!journal.lie.strokes) {
         readout = club !== 'putt' ? 'Choose Putt to ring the brass rail.' :
           bankContact && preview.events.includes('splash') ? 'Rail then water. Change aim or power.' :
-          short ? 'Add power to reach the brass rail.' : 'Tap the brass rail. Putt to open the cup.';
+          short ? 'Add power to reach the brass rail.' : bankContact ? 'Lined up for the brass rail. Play when ready.' : 'Tap the brass rail. Putt to open the cup.';
         if ($('notice').textContent !== readout) $('notice').textContent = readout;
       }
     }
@@ -293,79 +333,20 @@
     $('ground-read').hidden = !$('ground-read').value;
     redraw();
   }
-  function nextTarget() {
-    const lie = journal.lie;
-    if (lie.qualified) return cupPosition();
-    if (hole.id === 1) return {x:298, y:106};
-    if (hole.beam) {
-      if (lie.rodeBeam && lie.level) {
-        if (Links.onDeck(hole, lie)) return cupPosition();
-        const low = center(hole.deck);
-        return {x:low.x + hole.deck.dx, y:low.y + hole.deck.dy};
-      }
-      return hole.paddle;
-    }
-    if (hole.spinGreen) return onCatchGreen(lie) ? cupPosition() : center(hole.spinGreen);
-    if (hole.splitLocks) {
-      if (lie.splitStage < 2) return hole.splitLocks[lie.splitStage];
-      const bridge = hole.splitBridges[1];
-      const y = bridge.y + bridge.h / 2;
-      return {x:lie.x < bridge.x && Math.abs(lie.y - y) > bridge.h / 2 ? bridge.x - 16 : bridge.x + bridge.w + 15, y};
-    }
-    if (hole.tipDeck) {
-      if (!Links.onDeck(hole, lie)) return {x:hole.tipDeck.x + 30, y:hole.tipDeck.y + hole.tipDeck.h / 3};
-      return lie.tipped ? center(hole.farGreen) : hole.paddle;
-    }
-    if (hole.pilotDocks) {
-      if (!lie.dock) return hole.pilotDocks.north.paddle;
-      const dock = hole.pilotDocks[lie.dock];
-      if (beyondMarketGate(lie)) return {x:dock.gate.x - 30, y:dock.gate.y + dock.gate.h / 2};
-      return center(dock.gate && !lie.dockGate ? dock.gate : dock.berth);
-    }
-    if (hole.staircase) return center(hole.staircase[lie.stairStage] || hole.homeQuay);
-    if (hole.causeway) {
-      const lane = hole.causeway.lanes[lie.level];
-      const y = lane.y + lane.h / 2;
-      const needsEntry = lie.x >= lane.x && !lie.onCauseway;
-      return { x: needsEntry || Math.abs(lie.y - y) > lane.h / 2 ? lane.x - 52 : lane.x + lane.w + 18, y };
-    }
-    if (atSkipApproach(lie)) {
-      return {x:hole.shallow.x + hole.shallow.w / 2, y:hole.tee.y};
-    }
-    if (hole.doglegGate) {
-      const gate = hole.doglegGate;
-      if (needsDryTurn(lie)) return {x:center(hole.doglegElbow).x, y:center(gate).y};
-      return {x:gate.x + (lie.x >= gate.x ? -24 : gate.w + 24), y:gate.y + gate.h / 2};
-    }
-    if (hole.reedRaft && !(lie.rodeRaft && Links.onDeck(hole, lie))) {
-      const d = hole.deck;
-      return {x:d.x + d.dx * lie.level + d.w / 2, y:d.y + d.dy * lie.level + d.h / 2};
-    }
-    if (hole.crossCurrent && !(lie.rangBuoy && Links.onBellBerth(hole, lie))) {
-      return {x:hole.crossCurrent.x + hole.crossCurrent.w / 2, y:hole.tee.y};
-    }
-    return cupPosition();
-  }
-  function flatsClub(lie) {
-    if (lie.qualified) return;
-    if (atSkipApproach(lie)) return 'skip';
-    if (onFarStoneBank(lie) || returnFromTernGreen(lie)) return 'chip';
-    if (hole.causeway || hole.doglegGate) return 'putt';
-  }
   function prepare() {
-    const target = hole.id === 3 && !journal.lie.qualified ? hole.paddle : nextTarget();
-    angle = Math.atan2(target.y - journal.lie.y, target.x - journal.lie.x) * 180 / Math.PI;
-    power = 54;
-    club = flatsClub(journal.lie) || ((hole.beam && !journal.lie.qualified && journal.lie.level && (journal.lie.rodeBeam || Links.onDeck(hole, journal.lie))) ||
-      hole.spinGreen || hole.reedRaft || (hole.tipDeck && !journal.lie.qualified && (!Links.onDeck(hole, journal.lie) || journal.lie.tipped)) || (hole.staircase && !journal.lie.qualified) ||
-      (hole.crossCurrent && journal.lie.rangBuoy && !journal.lie.qualified) ? 'chip' : 'putt');
-    backspin = false;
-    readout = journal.lie.holed ? 'Completed scorecard restored.' :
-      !journal.lie.qualified && onCatchGreen(journal.lie) ? catchRecovery : 'Tap or drag on the chart to aim.';
+    const lie = journal.lie;
+    const plan = window.TL.Caddie.read(hole,lie);
+    angle = Math.atan2(plan.target.y-lie.y,plan.target.x-lie.x)*180/Math.PI;
+    power = plan.power ?? 54;
+    club = plan.club;
+    backspin = plan.spin || false;
+    readout = lie.holed ? 'Completed scorecard restored.' :
+      !lie.qualified && onCatchGreen(hole, lie) ? catchRecovery : 'Tap or drag on the chart to aim.';
     updateAim();
   }
   function renderBook() {
-    $('sound').textContent = journal.sound ? 'Sound on' : 'Sound off';
+    $('sound').querySelector('span').textContent = journal.sound ? 'Sound on' : 'Sound off';
+    $('title-sound').setAttribute('aria-pressed', String(journal.sound));
     $('sound').setAttribute('aria-pressed', String(journal.sound));
     // The journal already holds the settled shot in case of reload. Reveal its card at the cup.
     if (anim) {
@@ -445,15 +426,21 @@
     $('brief').textContent = hole.hint;
     if (hole.id === 1) {
       $('brief').textContent = lie.qualified ? 'Cup open. Play to the flag.' :
-        'Tap the brass rail to aim. Putt against it to open the cup.';
+        'Putt against the brass rail to open the cup. Tap or drag on the green to change your aim.';
     }
+    if (hole.id===3 && lie.qualified) $('brief').textContent='Cup open. Chip across the water or follow the stone quay.';
+    if (hole.sandbar && lie.strokes && !lie.qualified && lie.x >= hole.passageX)
+      $('brief').textContent = 'Cup sealed. Chip back to the west side of a crossing, then roll east through the striped poles.';
+    if (hole.sandbar && !lie.qualified && lie.x<hole.passageX && lie.y<hole.paddle.y)
+      $('brief').textContent = 'From this bank, roll east down the high stone quay through the striped poles.';
+    if (hole.id===4 && lie.qualified) $('brief').textContent='Passage charted. Play to the flag.';
     if (hole.slope && lie.qualified) {
       const lip = hole.rails.find(rail => rail.kind === 'lip');
       $('brief').textContent = lip && lie.x <= lip.x + lip.w ? 'Cup open. Chip past the lip to get back to the flag side.' :
           'Cup open. Read the slope and putt to the flag.';
     }
     if (hole.spinGreen && lie.strokes && !lie.qualified) {
-      $('brief').textContent = onCatchGreen(lie) ? catchRecovery :
+      $('brief').textContent = onCatchGreen(hole, lie) ? catchRecovery :
         'From this bank, chip onto the green between the spillways with backspin. Bring the ball to rest there to open the cup.';
     }
     if (hole.sandbar && lie.skipUnlocked && lie.level && !lie.qualified) {
@@ -468,6 +455,8 @@
       $('brief').textContent = aboard ? 'Putt east from this islet across the stone bridge to open the cup.' :
         'The lower islet is exposed. Land on it, then putt east across the stone bridge.';
     }
+    if (hole.islet && !lie.poolFed && !lie.level && !lie.qualified && lie.strokes)
+      $('brief').textContent='Putt back over the red paddle to fill the upper pool and expose the islet.';
     if (hole.island === 'Tinwhistle Mill' && !lie.qualified) {
       if (hole.race && lie.raceReversed) $('brief').textContent = 'The race now runs inland. Roll or land in its channel to ride the water back onto the fairway.';
       else if (hole.race && lie.level) {
@@ -494,15 +483,15 @@
       const lane = hole.causeway.lanes[lie.level];
       const side = lie.level ? 'north' : 'south';
       if (lie.onCauseway && within(lie, lane)) $('brief').textContent = 'Your crossing counts from here. Putt east along the ' + side + ' stones onto the far bank to open the cup.';
-      else if (onFarStoneBank(lie)) $('brief').textContent = 'Return to the west bank with a chip across the water. Then putt east along the ' + side + ' stones to open the cup.';
+      else if (onFarStoneBank(hole, lie)) $('brief').textContent = 'Return to the west bank with a chip across the water. Then putt east along the ' + side + ' stones to open the cup.';
       else if (within(lie, lane)) $('brief').textContent = 'Putt west along these stones to the bank. Then enter the ' + side + ' lane with a putt from the west and roll across to open the cup.';
       else $('brief').textContent = 'Line up west of the ' + side + ' stones and putt east along them. You can stop on the lane and finish with a second putt. The west paddle swaps the two lanes.';
     }
     if (hole.doglegGate && !lie.qualified && lie.y >= hole.doglegGate.y && lie.x < hole.doglegGate.x) {
       $('brief').textContent = 'Putt east through the striped gate on this dry bend to open the cup.';
     } else if (hole.doglegGate && !lie.qualified && lie.x >= hole.doglegGate.x) {
-      $('brief').textContent = needsDryTurn(lie) ? 'Putt down to the corner of the dry bend. From the corner, play west past the striped gate and then putt east through it.' :
-        returnFromTernGreen(lie) ? 'Cup sealed. Chip to the west side of the striped gate on the southern bend, then putt east through it.' :
+      $('brief').textContent = needsDryTurn(hole, lie) ? 'Putt down to the corner of the dry bend. From the corner, play west past the striped gate and then putt east through it.' :
+        returnFromTernGreen(hole, lie) ? 'Cup sealed. Chip to the west side of the striped gate on the southern bend, then putt east through it.' :
         'Cup sealed. Follow the southern bend to the west side of the striped gate, then putt east through it.';
     }
     if (hole.crossCurrent && lie.rangBuoy && !lie.qualified) {
@@ -510,8 +499,10 @@
         'Catch the cross-current again to return to the bell berth, then chip southwest to the lee green.';
     }
     if (hole.island && lie.qualified) {
-      $('brief').textContent = onCatchGreen(lie) ? 'Cup open. Carry the far spillway to reach the flag.' : 'Cup open. Play to the flag.';
+      $('brief').textContent = onCatchGreen(hole, lie) ? 'Cup open. Carry the far spillway to reach the flag.' : 'Cup open. Play to the flag.';
     }
+    if (hole.hoist && lie.qualified && club === 'chip')
+      $('brief').textContent = 'Cup open. Chip over the water to the flag on the pier.';
     if (hole.island === 'Homecoming Narrows') {
       if (hole.splitLocks) {
         $('water-readout').textContent = ['Both sills under water', 'West sill raised', 'Both sills raised'][lie.splitStage];
@@ -527,7 +518,7 @@
         if (lie.dock && !lie.qualified) $('brief').textContent = lie.dock === 'south' && !lie.dockGate ?
           'Putt through the striped gate on the southern market quay before landing on the drained berth.' :
           'Stop on the exposed berth at ' + berthName(lie.dock) + ' to file the pilot’s route. Then play on to the flag.';
-        if (beyondMarketGate(lie)) $('brief').textContent = marketRecovery;
+        if (beyondMarketGate(hole, lie)) $('brief').textContent = marketRecovery;
       } else if (hole.staircase) {
         $('water-readout').textContent = berthName(lie.dock) + ' · ' + lie.stairStage + '/3 locks';
         $('brief').textContent = lie.stairStage === 3 ? 'The last lock is open. Putt to the flag on the home quay to bring the ferry alongside.' :
@@ -554,7 +545,9 @@
       $('water-readout').textContent = lie.level ? 'Inner high · Outer low' : 'Inner low · Outer high';
       if (hole.paddle) $('water-readout').textContent += lie.level ? ' → Paddle lowers inner' : ' → Paddle raises inner';
     }
-    $('stamp').textContent = lie.marked ? 'Inked' : 'Open';
+    $('stamp').textContent = lie.marked ? 'Inked' : 'Available';
+    $('stamp').parentElement.classList.toggle('active',lie.marked);
+    $('cup-state').parentElement.classList.toggle('active',lie.qualified);
     $('cup-state').textContent = lie.holed ? 'Filed' : lie.qualified ? 'Open' : 'Sealed';
     if (lie.holed) {
       $('brief').textContent = hole.staircase ? 'The ferry is tied up at the home quay. All five island landings are open.' :
@@ -564,10 +557,14 @@
     chart.setAttribute('aria-label', hole.name + '. ' + (lie.holed ? resultName + ', ' + strokeCount(counted) + '. ' + $('brief').textContent :
       $('brief').textContent + ' Tap to aim, or use arrows and Space.'));
     $('notice').textContent = readout;
+    powerLimits();
     for (const id of ['putt','chip','skip','power','left','right','strike']) $(id).disabled = !!anim || lie.holed;
     $('backspin').disabled = !!anim || lie.holed || club !== 'chip';
-    $('replay').disabled = !!anim;
+    for (const id of ['title-screen','collection','field-guide','my-card','replay']) $(id).disabled = !!anim;
+    $('tee-reset').hidden = !!anim || lie.holed || !!lie.strokes;
+    document.querySelector('.controls').classList.toggle('filed',lie.holed);
     $('strike').hidden = lie.holed;
+    if (anim || lie.holed) $('risk').hidden = true;
     $('result-panel').hidden = !lie.holed;
     if (lie.holed) {
       $('result-title').textContent = hole.staircase ? 'The ferry is home' : hole.id % 4 === 0 ? islandName(hole) + ' landing open' : 'Hole entered in the pilot book';
@@ -590,6 +587,9 @@
     if (anim || !Journal.enter(journal, id)) return;
     const previousIsland = islandName(hole);
     hole = holes.find(item => item.id === id);
+    const {lot}=window.TL.Sound.placement(hole);
+    window.TL.Stage.prune(['tillyclub','peregrinedeck',lot.name+'deck','chapeldeck',
+      'paddledeck','buoydeck','pontoondeck','raftdeck','lighterdeck']);
     if (islandName(hole) !== previousIsland) {
       Audio.unlock();
       Audio.play('islandBell', islandName(hole));
@@ -601,7 +601,9 @@
     frameChart($('hole-number'));
   }
   function finish(animation) {
+    sceneClock+=performance.now()-animation.time;
     anim = null;
+    wake();
     const events = animation.result.events;
     const notes = [];
     const narrowsNotes = {
@@ -649,7 +651,7 @@
     if (events.includes('ramp') && journal.lie.qualified) notes.push('Stone ramp climbed. Cup open.');
     if (events.includes('barge')) notes.push('Landed aboard the fruit barge. Cup open.');
     if (events.includes('spinStop')) notes.push('Held the green between the chutes. Cup open.');
-    if (!journal.lie.qualified && onCatchGreen(journal.lie)) notes.push(catchRecovery);
+    if (!journal.lie.qualified && onCatchGreen(hole, journal.lie)) notes.push(catchRecovery);
     if (events.includes('poolFed')) notes.push('Lower island exposed. Play a putt from it.');
     if (events.includes('isletPutt') && journal.lie.qualified) notes.push('Island putt made. Cup open.');
     if (events.includes('splash') && !events.includes('nest')) {
@@ -666,15 +668,17 @@
     if (events.includes('stamp')) notes.push('Pilot stamp inked.');
     if (journal.lie.passage && !animation.start.passage) notes.push('Ferry passage charted.');
     if (events.includes('cup')) notes.push('Holed out.');
-    if (beyondMarketGate(journal.lie)) notes.push(marketRecovery);
+    if (beyondMarketGate(hole, journal.lie)) notes.push(marketRecovery);
     if (hole.staircase && journal.lie.stairStage === 3 && !journal.lie.holed) {
       if (events.includes('stair3')) club = 'putt';
       else if (club !== 'putt') notes.push('The ferry waits for a putt. Select Putt and roll the ball into the home cup.');
     }
     readout = notes.join(' ') || (journal.lie.qualified ? 'Cup open. Play to the flag.' :
       'Cup sealed. ' + hole.requirement + (hole.island === 'Homecoming Narrows' ? '.' : ' needed.'));
-    const target = nextTarget();
-    club = hole.id === 1 && !journal.lie.qualified ? 'putt' : flatsClub(journal.lie) || club;
+    const plan = window.TL.Caddie.read(hole,journal.lie,club);
+    const target = plan.target;
+    club = plan.club;
+    if (journal.lie.qualified && club==='putt') backspin=false;
     if (!journal.lie.holed) angle = Math.atan2(target.y - journal.lie.y, target.x - journal.lie.x) * 180 / Math.PI;
     updateAim();
     refresh();
@@ -683,7 +687,18 @@
     if (!anim) return;
     const frames = anim.result.frames;
     const last = frames.length - 1;
-    const clock = Math.max(0, Math.floor((time - anim.time) * 0.06));
+    const age = Math.max(0,time-anim.time);
+    const delay = anim.delay;
+    // Address to contact occupies frames 0..16 of each Blender action.
+    // Hold the first physics sample through the backswing. Cue 0, the
+    // club face and the outgoing ball now all start at the same instant.
+    if (age < delay) {
+      anim.swing=8*age/delay;
+      redraw();
+      return requestAnimationFrame(step);
+    }
+    const clock = Math.floor((age-delay)*.06);
+    anim.swing=delay ? Math.min(25,8+(age-delay)/39) : 25;
     // Keep the impact on screen before returning a lost ball to its saved lie.
     const hold = anim.hold;
     const holding = hold && clock >= hold.frameIndex && clock < hold.frameIndex + 18;
@@ -740,7 +755,7 @@
         }
       }
     }
-    anim = { start, result, ball: result.frames[0], time: performance.now(), nextCue: 0, nextImpact: 0, hold, exitFrom };
+    anim = { start, result, delay:window.TL.Stage.motion.matches?0:316, swing:0, ball: result.frames[0], time: performance.now(), nextCue: 0, nextImpact: 0, hold, exitFrom };
     readout = 'Ball in play…';
     refresh();
     frameChart(chart);
@@ -761,8 +776,15 @@
   });
   chart.addEventListener('pointermove', event => { if (chart.hasPointerCapture(event.pointerId)) aimAt(event); });
   function turn(degrees) { angle += degrees; updateAim(); }
-  $('left').onclick = () => turn(-2);
-  $('right').onclick = () => turn(2);
+  $('left').onclick = () => turn(-.5);
+  $('right').onclick = () => turn(.5);
+  function nudge(step) {
+    power = Math.min(100, Math.max(1, power+step));
+    updateAim();
+    framePowerControl();
+  }
+  $('power-less').onclick = () => nudge(-1);
+  $('power-more').onclick = () => nudge(1);
   $('putt').onclick = () => { club = 'putt'; updateAim(); };
   $('chip').onclick = () => { club = 'chip'; updateAim(); };
   $('skip').onclick = () => { club = 'skip'; updateAim(); };
@@ -789,13 +811,19 @@
     if (event.pointerId === powerPointer) { clearPowerPreview(); redraw(); }
   });
   $('strike').onclick = shoot;
+  $('tee-reset').onclick = () => {
+    if (anim || journal.lie.strokes || journal.lie.holed) return;
+    prepare();
+    refresh();
+    frameChart(chart);
+  };
   document.addEventListener('keydown', event => {
-    if (anim || journal.lie.holed || event.ctrlKey || event.altKey || event.metaKey ||
+    if (!inGame() || anim || journal.lie.holed || event.ctrlKey || event.altKey || event.metaKey ||
         event.target.closest('input,select,button,summary,a,textarea')) return;
     if (!['ArrowLeft','ArrowRight',' '].includes(event.key)) return;
     event.preventDefault();
     if (event.key === ' ') { if (!event.repeat) shoot(); }
-    else turn(event.key === 'ArrowLeft' ? -2 : 2);
+    else turn((event.key === 'ArrowLeft' ? -1 : 1)*(event.shiftKey ? .25 : 2));
   });
   $('advance').onclick = () => {
     if (hole.id < holes.length) enter(hole.id + 1);
@@ -847,6 +875,17 @@
   });
   prepare();
   refresh();
+  window.TL.Clubhouse.connect({
+    journal, busy:()=>!!anim, toggle:$('sound').onclick,
+    startRound(focus) {
+      if(focus) {
+        Audio.unlock();
+        if(journal.sound) Audio.play('islandBell',islandName(hole));
+        save();
+      }
+      repaint();
+    }
+  });
   if (window.ResizeObserver) new ResizeObserver(redraw).observe(chart);
   else window.addEventListener('resize', redraw);
 })();

@@ -9,7 +9,8 @@ const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'node_modules/.cache/turntide-links/browser');
 const api = [];
 const errors = [];
-const ext = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript' };
+const ext = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript',
+  '.webp':'image/webp', '.woff2':'font/woff2', '.glb':'model/gltf-binary' };
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/api/leaderboard/')) {
@@ -32,7 +33,48 @@ function observe(page) {
   page.on('request', req => { if (!/^(http:\/\/127\.0\.0\.1|file:|data:)/.test(req.url())) errors.push(req.url()); });
 }
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('turntide-links-tour-v1')));
+async function startGolf(page, size) {
+  await page.waitForFunction(() => document.getElementById('tilly').dataset.driver &&
+    document.getElementById('steamer').dataset.driver);
+  assert(await page.locator('#play-tour').isVisible());
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (size) {
+    await page.screenshot({ path: path.join(out, 'title-' + size + '.png') });
+    await page.click('#open-guide');
+    await page.waitForFunction(() => document.getElementById('demonstrate').dataset.driver);
+    await page.click('[data-demo="1"]');
+    assert.match(await page.locator('#lesson').innerText(), /chip clears gaps/);
+    await page.click('[data-demo="2"]');
+    assert.match(await page.locator('#lesson').innerText(), /shallow water/);
+    await page.keyboard.press('Escape');
+    assert(await page.locator('#guide').isHidden());
+    await page.click('#clubhouse');
+    await page.waitForFunction(() => document.getElementById('model').dataset.driver === 'film');
+    assert.equal(await page.locator('#pieces option').count(), 13);
+    assert(await page.locator('#gallery').evaluate(el => el.scrollWidth <= el.clientWidth));
+    const choices = await page.locator('#pieces option').evaluateAll(opts => opts.map(o => o.value));
+    for (const name of size === '390x844' ? choices : ['tilly']) {
+      await page.selectOption('#pieces',name);
+      await page.waitForFunction(id => {
+        const model = document.getElementById('model');
+        return model.dataset.name === id && model.dataset.driver === 'film';
+      },name);
+      await page.locator('#model').press('ArrowRight');
+      assert.equal(await page.locator('#rotate').getAttribute('aria-pressed'),'true');
+      assert.equal(await page.locator('#motion').getAttribute('aria-pressed'),'false');
+      await page.click('#rotate');
+    }
+    await page.click('#gallery .dismiss');
+  }
+  await page.click('#play-tour');
+  await page.waitForFunction(() => {
+    const {keeper,terrain} = document.getElementById('chart').dataset;
+    return keeper === 'film' && terrain === 'film';
+  });
+  assert.equal((await saved(page)).lie.strokes, 0);
+}
 async function checkTourPosition(page, island, id) {
+  console.log('Charting',id,island);
   assert.equal(await page.locator('#hole-number').textContent(),
     island + ' · Hole ' + String(id).padStart(2, '0') + ' of 20');
 }
@@ -110,10 +152,13 @@ async function checkPhonePower(page, route, expectedSurface) {
   const box = await slider.boundingBox();
   const touch = await page.context().newCDPSession(page);
   const y = Math.round(box.y + box.height / 2);
-  for (const [index, fraction] of [.4, .8, route[2] / 100].entries()) {
+  // Native dragging follows the centre of the thumb, between the two
+  // inner ends of the track. Exercise it with real touch events.
+  const inset = await slider.evaluate(el => 1 + parseFloat(getComputedStyle(el).getPropertyValue('--ball-size')) / 2);
+  for (const [index, fraction] of [.4, .8, (route[2]-1) / 99].entries()) {
     await touch.send('Input.dispatchTouchEvent', {
       type:index === 0 ? 'touchStart' : 'touchMove',
-      touchPoints:[{x:Math.round(box.x + box.width * fraction), y}]
+      touchPoints:[{x:Math.floor(box.x + inset + (box.width-2*inset) * fraction), y}]
     });
     const track = await slider.boundingBox();
     const chart = await page.locator('#chart').boundingBox();
@@ -124,14 +169,19 @@ async function checkPhonePower(page, route, expectedSurface) {
   await touch.detach();
   assert.match(await page.locator('#strength').textContent(), expectedSurface);
   const power = Number(await slider.inputValue());
-  assert(Math.abs(power - route[2]) <= 2, 'Native range drag set the requested power');
+  assert(Math.abs(power - route[2]) <= 1, `Touch expected ${route[2]}%, got ${power}%`);
   assert(await page.evaluate(() => {
     const chart = document.getElementById('chart').getBoundingClientRect();
     const slider = document.getElementById('power').getBoundingClientRect();
     return chart.top >= -1 && chart.bottom <= innerHeight && slider.top >= 0 && slider.bottom <= innerHeight;
   }), 'Chart and power range visible together on the small phone');
-  await slider.press('ArrowRight');
-  assert.equal(Number(await slider.inputValue()), power + 1);
+  const step = power === 100 ? -1 : 1;
+  await slider.press(step > 0 ? 'ArrowRight' : 'ArrowLeft');
+  assert.equal(Number(await slider.inputValue()), power + step);
+  await page.tap(step > 0 ? '#power-less' : '#power-more');
+  assert.equal(Number(await slider.inputValue()), power);
+  await page.tap(step > 0 ? '#power-more' : '#power-less');
+  assert.equal(Number(await slider.inputValue()), power + step);
   await page.setViewportSize(originalSize);
 }
 async function checkFlatsForecast(page, tee, route, expected, outcome) {
@@ -215,19 +265,87 @@ async function checkTernhookChipPower(page, tee) {
   }
   await page.setViewportSize(originalSize);
 }
+async function checkContextLoss(browser, base) {
+  const page=await browser.newPage({viewport:{width:1260,height:800}});
+  const problems=[];
+  page.on('pageerror',err=>problems.push(String(err)));
+  page.on('console',m=>{if (m.type()==='error') problems.push(m.text());});
+  try {
+    await page.addInitScript(()=>{
+      const getContext=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(...args) {
+        const ctx=getContext.apply(this,args);
+        if (args[0]==='webgl2' && ctx) window.linksContext=ctx;
+        return ctx;
+      };
+    });
+    const link=base+'/turntide-links/index.html?view=3d';
+    const waitForDriver=(id,kind)=>page.waitForFunction(({id,kind})=>
+      document.getElementById(id).dataset.driver===kind,{id,kind});
+    const waitForChart=kind=>page.waitForFunction(kind=>{
+      const {terrain,keeper}=document.getElementById('chart').dataset;
+      return terrain===kind && keeper===kind && !document.getElementById('strike').disabled;
+    },kind);
+    await page.goto(link);
+    await waitForDriver('tilly','mesh');
+    await waitForDriver('steamer','mesh');
+    await page.click('#play-tour');
+    await waitForChart('mesh');
+    await page.screenshot({path:path.join(out,'live-course.png')});
+    const settled=await page.evaluate(()=>{
+      const gl=window.linksContext;
+      const loss=gl.getExtension('WEBGL_lose_context');
+      const button=document.getElementById('strike');
+      button.click();
+      if(!button.disabled || !loss)throw Error('No active stroke or loss extension');
+      loss.loseContext();
+      return JSON.parse(localStorage.getItem('turntide-links-tour-v1')).lie;
+    });
+    assert(settled.qualified && settled.strokes===1);
+    await waitForChart('film');
+    assert.deepEqual((await saved(page)).lie,settled);
+    await page.screenshot({path:path.join(out,'recovered-course.png')});
+    await page.click('#collection');
+    await waitForDriver('model','film');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#gallery',{state:'hidden'});
+    await page.locator('#power').fill('66');
+    await page.locator('#chart').press('Space');
+    await page.waitForSelector('#result-panel',{state:'visible'});
+    assert((await saved(page)).lie.holed);
+    await page.click('#advance');
+    await waitForChart('film');
+    assert.equal((await saved(page)).holeId,2);
+    await page.reload();
+    await waitForChart('mesh');
+    assert.deepEqual(problems,[]);
+    console.log('PASS: live title, 3D course, graphics loss during the backswing, saved lie, film gallery, second stroke, next hole and WebGL reload.');
+  } finally { await page.close(); }
+}
 async function run() {
   fs.mkdirSync(out, { recursive: true });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
   let browser;
   try {
-    browser = await chromium.launch({ headless: true, executablePath: fs.existsSync(edge) ? edge : undefined });
-    const url = 'http://127.0.0.1:' + server.address().port + '/turntide-links/index.html';
+    browser = await chromium.launch({ headless: true, executablePath: process.env.ARCADE_BROWSER ||
+      (fs.existsSync(edge) ? edge : undefined), args: ['--enable-unsafe-swiftshader'] });
+    const rootURL = 'http://127.0.0.1:' + server.address().port;
+    if (process.argv.includes('--context-loss')) {
+      await checkContextLoss(browser,rootURL);
+      return;
+    }
+    if (process.argv.includes('--models')) {
+      await require('./turntide-models.cjs')(browser,rootURL,path.join(out,'models'));
+    }
+    const url = rootURL + '/turntide-links/index.html?view=art';
     const sizes = [[320,568],[390,844],[844,390],[768,1024],[1440,900],[3840,2160]];
     for (const [width,height] of sizes) {
       const page = await browser.newPage({ viewport: { width,height }, hasTouch: width < 1000 });
       observe(page);
       await page.goto(url);
+      await startGolf(page, width + 'x' + height);
+      console.log('Playing first hole at '+width+'x'+height);
       await checkScore(page, 0);
       assert.equal(await page.locator('#water-readout').innerText(), 'Hits rail');
       if (width === 320 || width === 390) {
@@ -248,6 +366,9 @@ async function run() {
           draw(canvas, hole, lie, view);
         };
       });
+      await page.locator('#left').click();
+      await page.locator('#tee-reset').click();
+      assert.equal(await page.locator('#power').inputValue(), '54');
       await page.locator('#power').fill('46');
       assert.equal(await bankRead.innerText(), 'Add power');
       assert.equal(await page.evaluate(() => window.bankYards), '');
@@ -308,6 +429,7 @@ async function run() {
     const recovery = await browser.newPage({ viewport: { width:320, height:568 }, hasTouch:true });
     observe(recovery);
     await recovery.goto(url);
+    await startGolf(recovery);
     await recovery.locator('#power').fill('46');
     await recovery.locator('#strike').tap();
     await recovery.waitForFunction(() => !document.getElementById('strike').disabled);
@@ -323,6 +445,7 @@ async function run() {
     const page = await browser.newPage({ viewport: { width:390, height:844 }, hasTouch: true });
     observe(page);
     await page.goto(url);
+    await startGolf(page);
     await page.locator('#chart').focus();
     const angle = await page.locator('#bearing').textContent();
     await page.keyboard.press('ArrowRight');
@@ -745,6 +868,7 @@ async function run() {
     const offline = await browser.newPage();
     observe(offline);
     await offline.goto(pathToFileURL(path.join(root,'turntide-links/index.html')).href);
+    await startGolf(offline);
     for (const stroke of routes.bell) journal = await playStroke(offline, stroke, false);
     assert(journal.lie.holed);
     assert(await offline.locator('#post').isDisabled());

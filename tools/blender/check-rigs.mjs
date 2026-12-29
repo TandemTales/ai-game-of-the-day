@@ -8,6 +8,12 @@ import { playFrames, loopClip } from '../../src/rig-time.js';
 
 const cycles = new Set(['nova-striker', 'crimson-descent', 'lumen-pinnacle', 'zephyr-circuit']);
 const loader = new GLTFLoader();
+// This Node pass checks skeletons and animation curves. The rendered model
+// tests in a browser also exercise the image decoder and real materials.
+loader.register(() => ({
+  name: 'rig-check',
+  loadTexture: () => Promise.resolve(new T.Texture())
+}));
 let count = 0, samples = 0, loops = 0, worst = 0;
 
 async function check(game, file) {

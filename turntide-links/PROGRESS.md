@@ -329,3 +329,9 @@ The arcade passed all 755 tests across 32 suites. The Edge touch tour earned all
 Inspected the opening, water penalty and Homeward Stair screenshots at 320×568, 390×844, 844×390, 768×1024, 1440×900 and 3840×2160. The smallest finale view requires scrolling for the stroke desk. The instructions and chart were legible and the controls worked. No release blocker surfaced. No runtime changes were needed.
 
 Scheduled release approved. The reviewers passed specific gameplay, chart, UI, effects and audio checks. The shipped references still led on terrain relief, target and rollout contrast, club visibility, depth and audio richness. See .aaa-complete for the individual verdicts. Human play, physical devices, listening, sustained performance and AAA quality remain open. Next run proposes three games and waits for an explicit selection. Tidelock stays on hold.
+
+## December 29, 2026 · Tilly and the island course
+
+Tilly demonstrates the three strokes in the guide and plays them on the chart. The clubhouse has thirteen moving exhibits. The course and golfer support live 3D, with local Blender frames on disk or if WebGL becomes unavailable. The same 720 × 450 coordinates still drive the ball, hazards, decks, saves and scorecards.
+
+The rules suite passed 129 checks. The scripted tour earned 27,300 points and all twenty stamps using touch input, returned by both ferry channels, reloaded mid-stroke, completed an offline hole and used a local scoring stub. The graphics loss check preserved the lie through a backswing, then finished in the fallback view. All twenty fairways loaded in the forced 3D survey. The live and pre-rendered models agreed to at least 98.4% silhouette overlap in 2,290 sampled views. These were automated Chromium checks on a desktop, including simulated phone sizes.

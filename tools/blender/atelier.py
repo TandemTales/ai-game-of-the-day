@@ -167,7 +167,8 @@ class Model:
                 bone.location = loc
                 bone.keyframe_insert('location', frame=frame)
                 bone.keyframe_insert('rotation_euler', frame=frame)
-        rig.animation_data.action.name = self.name + ' • flight'
+        if rig.animation_data and rig.animation_data.action:
+            rig.animation_data.action.name = self.name + ' • flight'
         self.scene.frame_set(1)
         self.armature = rig
 
@@ -243,7 +244,7 @@ class Model:
             return 1-.76*occluded/len(samples)
         return evaluate
 
-    def export(self, folder, bake_ao=0, frame_step=4, finishes=None):
+    def export(self, folder, bake_ao=0, frame_step=4, finishes=None, texcoords=False):
         # One skin and one draw per surface regardless of armor panel count.
         ao = self.occlusion(bake_ao) if bake_ao else None
         neutral = self.material('Flight alloys', 'ffffff', .22, .37)
@@ -301,4 +302,4 @@ class Model:
         target.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.export_scene.gltf(filepath=str(target), use_selection=True,
             export_format='GLB', export_animations=True, export_frame_step=frame_step,
-            export_vertex_color='ACTIVE', export_yup=True, export_texcoords=False)
+            export_vertex_color='ACTIVE', export_yup=True, export_texcoords=texcoords)

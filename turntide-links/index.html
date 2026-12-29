@@ -3,15 +3,63 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#173f42">
+  <meta name="theme-color" content="#053833">
+  <meta name="description" content="Join Tilly the puffin for twenty miniature golf puzzles. Work the locks and bring the ferry home through five Scottish islands.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="assets/css/game.css">
+  <script type="importmap">{"imports":{"three":"../zephyr-circuit/assets/js/vendor/three.module.min.js"}}</script>
   <title>Turntide Links · Bot Built Arcade</title>
 </head>
 <body>
-  <main class="shell">
-    <nav class="mast" aria-label="Arcade"><a href="../index.html">← Back to Arcade</a><span class="edition">Five islands · Twenty-hole tour</span></nav>
-    <header class="title-block"><h1>Turntide Links</h1><p>Play the old island courses and bring the ferry home.</p></header>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-back" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="icon-flag" viewBox="0 0 24 24"><path d="M6 21V3m0 1c5-3 7 4 14 1l-2.9 4 2.9 4c-7 3-9-4-14-1" fill="currentColor"/><path d="M3 21h7"/></symbol>
+    <symbol id="icon-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9q3 3 0 6m2.8-9Q25 12 18.8 18"/></symbol>
+    <symbol id="icon-quiet" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="m16.5 9.5 5 5m0-5-5 5"/></symbol>
+    <symbol id="icon-scores" viewBox="0 0 24 24"><path d="M7 3h10v5q0 8-5 8t-5-8zm5 13v4m-4 1h8M7 5H3q0 7 5 7m9-7h4q0 7-5 7"/></symbol>
+    <symbol id="icon-guide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3.1 3.1 0 1 1 5 2.3c-1.1.7-2 1-2 2.1m0 3.4v.1" stroke-width="2.55"/></symbol>
+    <symbol id="icon-book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2.5 4.5v14Q8 18 12 20q4-2 9.5-1.5v-14Q16 3.5 12 6v14M6 9h2m8 0h2M6 13h2m8 0h2"/></symbol>
+    <symbol id="icon-model" viewBox="0 0 24 24"><path d="M3 7.5 12 2l9 5.5v10L12 22l-9-4.5zM12 22V12M3 7.5l9 4.5 9-4.5m-4.5-2.75L7.5 9.7"/></symbol>
+    <symbol id="icon-home" viewBox="0 0 24 24"><path d="M2 10 12 2l10 8-2 1v9h-5v-7H9v7H4v-9z"/></symbol>
+    <symbol id="icon-again" viewBox="0 0 24 24"><path d="M3 5v6h6M4 10a8.3 8.3 0 1 1 2.3 8"/></symbol>
+    <symbol id="icon-spin" viewBox="0 0 24 24"><path d="M4 8q-2 1.5-2 4 0 5 10 5t10-5q0-2.5-2-4M8 14l4 3-4 3"/><circle cx="12" cy="8" r="4"/></symbol>
+    <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="m6 4 13 8-13 8z" fill="currentColor"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="icon-putt" viewBox="0 0 24 24"><path d="m6 2 4 16 6-1 .5 3L8 22l-1-3 3-1"/><circle cx="19" cy="14" r="2.1" fill="currentColor"/></symbol>
+    <symbol id="icon-chip" viewBox="0 0 24 24"><path d="M2.5 18q9-23 18-3" stroke-dasharray="3 3"/><circle cx="20" cy="17.5" r="2.2" fill="currentColor"/></symbol>
+    <symbol id="icon-skip" viewBox="0 0 24 24"><path d="M2 17q3-21 10-2 4-11 9-2M9 19h6" stroke-dasharray="2 2"/><circle cx="20" cy="13.5" r="2.2" fill="currentColor"/></symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24"><path d="M12 2c2 7 3 8 10 10-7 2-8 3-10 10-2-7-3-8-10-10 7-2 8-3 10-10z" fill="currentColor"/></symbol>
+  </svg>
+  <section id="sound-view" aria-label="Turntide Links title">
+    <canvas id="sea" aria-hidden="true"></canvas>
+    <div class="traveller"><canvas id="steamer" aria-hidden="true"></canvas></div>
+    <div class="keeper"><canvas id="tilly" aria-hidden="true"></canvas></div>
+    <nav class="skyline" aria-label="Arcade">
+      <a class="nav-button" href="../index.html"><svg aria-hidden="true" class="icon back" viewBox="0 0 24 24"><use href="#icon-back"/></svg>Arcade</a>
+      <a class="nav-button" href="../leaderboard.html?gameId=turntide-links"><svg aria-hidden="true" class="icon scores" viewBox="0 0 24 24"><use href="#icon-scores"/></svg>Scores</a>
+      <button type="button" id="title-sound" class="nav-button sound" aria-label="Sound" aria-pressed="false"><svg aria-hidden="true" class="icon sound" viewBox="0 0 24 24"><use href="#icon-sound"/></svg><svg aria-hidden="true" class="icon quiet" viewBox="0 0 24 24"><use href="#icon-quiet"/></svg></button>
+    </nav>
+    <div class="tour">
+      <h1><img src="assets/art/title.webp" alt="Turntide Links" width="1600" height="819" fetchpriority="high"></h1>
+      <div class="choices">
+        <button type="button" id="play-tour" class="play"><svg aria-hidden="true" class="icon flag" viewBox="0 0 24 24"><use href="#icon-flag"/></svg><span>Play tour</span><svg aria-hidden="true" class="icon arrow" viewBox="0 0 24 24"><use href="#icon-arrow"/></svg></button>
+        <div class="more">
+          <button type="button" id="open-guide" class="enamel" aria-haspopup="dialog"><svg aria-hidden="true" class="icon guide" viewBox="0 0 24 24"><use href="#icon-guide"/></svg>How to play</button>
+          <button type="button" id="clubhouse" class="enamel" aria-haspopup="dialog"><svg aria-hidden="true" class="icon model" viewBox="0 0 24 24"><use href="#icon-model"/></svg>Clubhouse</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <main class="shell" hidden>
+    <nav class="mast" aria-label="Tour">
+      <button type="button" id="title-screen" aria-label="Turntide Links menu"><svg aria-hidden="true" class="icon back" viewBox="0 0 24 24"><use href="#icon-back"/></svg><img width="1600" height="819" alt="Turntide Links" src="assets/art/title.webp"></button>
+      <button type="button" id="field-guide" aria-label="How to play" aria-haspopup="dialog"><svg aria-hidden="true" class="icon guide" viewBox="0 0 24 24"><use href="#icon-guide"/></svg><span>How to play</span></button>
+      <button type="button" id="collection" aria-label="Clubhouse" aria-haspopup="dialog"><svg aria-hidden="true" class="icon model" viewBox="0 0 24 24"><use href="#icon-model"/></svg><span>Clubhouse</span></button>
+      <button type="button" id="my-card" aria-controls="book"><svg aria-hidden="true" class="icon book" viewBox="0 0 24 24"><use href="#icon-book"/></svg><span>Pilot book</span></button>
+      <button type="button" class="sound" id="sound" aria-label="Sound" aria-pressed="false"><svg aria-hidden="true" class="icon sound" viewBox="0 0 24 24"><use href="#icon-sound"/></svg><svg aria-hidden="true" class="icon quiet" viewBox="0 0 24 24"><use href="#icon-quiet"/></svg><span>Sound off</span></button>
+    </nav>
     <div class="play-layout">
       <section class="chart-panel" aria-labelledby="hole-name">
         <div id="chart-view">
@@ -24,29 +72,36 @@
           </header>
           <canvas id="chart" width="720" height="450" tabindex="0" aria-label="Gull Post golf chart. Tap to aim, or use left and right arrows to turn and Space to shoot.">Use the aim and power controls to play.</canvas>
         </div>
-        <div class="chart-key"><span id="flag-range">⚑ Cup</span><span>◇ Pilot stamp</span><span id="carry-key" hidden>◎ Chip landing</span><span id="deck-key" hidden></span><span id="last-contact-key" hidden>× Last contact</span><span id="water-readout">Inner low · Outer high</span></div>
+        <div class="chart-key"><span id="flag-range">⚑ Cup</span><span class="stamp-key"><svg aria-hidden="true" class="icon star" viewBox="0 0 24 24"><use href="#icon-star"/></svg>Pilot stamp</span><span id="carry-key" hidden>◎ Chip landing</span><span id="deck-key" hidden></span><span id="last-contact-key" hidden>× Last contact</span><span id="water-readout">Inner low · Outer high</span></div>
         <p class="hint" id="brief"></p>
         <p id="last-shot" hidden></p>
       </section>
       <aside class="controls" aria-labelledby="desk-heading">
-        <h2 id="desk-heading">Stroke desk</h2>
-        <div class="readouts"><div><small>Strokes</small><strong id="strokes">0</strong></div><div><small>Stamp</small><strong id="stamp">Open</strong></div><div><small>Cup</small><strong id="cup-state">Sealed</strong></div></div>
-        <fieldset class="club-switch"><legend>Club</legend><button type="button" id="putt" aria-pressed="true">Putt</button><button type="button" id="chip" aria-pressed="false">Chip</button><button type="button" id="skip" aria-pressed="false" hidden>Skip</button></fieldset>
-        <div class="aim-row"><label for="bearing">Aim</label><button type="button" id="left" aria-label="Turn left two degrees">−</button><output id="bearing">0°</output><button type="button" id="right" aria-label="Turn right two degrees">+</button></div>
+        <div class="desk-top"><span class="caddie" aria-hidden="true"></span><h2 id="desk-heading">Shot setup</h2><button type="button" id="tee-reset" aria-label="Restore Tilly’s opening shot" title="Restore Tilly’s opening shot" hidden><svg aria-hidden="true" class="icon again" viewBox="0 0 24 24"><use href="#icon-again"/></svg></button></div>
+        <div class="readouts"><div><small>Strokes</small><strong id="strokes">0</strong></div><div><svg aria-hidden="true" class="icon star" viewBox="0 0 24 24"><use href="#icon-star"/></svg><small>Pilot stamp</small><strong id="stamp">Open</strong></div><div><svg aria-hidden="true" class="icon flag" viewBox="0 0 24 24"><use href="#icon-flag"/></svg><small>Cup</small><strong id="cup-state">Sealed</strong></div></div>
+        <fieldset class="club-switch"><legend>Club</legend><button type="button" id="putt" aria-pressed="true"><svg aria-hidden="true" class="icon putt" viewBox="0 0 24 24"><use href="#icon-putt"/></svg>Putt</button><button type="button" id="chip" aria-pressed="false"><svg aria-hidden="true" class="icon chip" viewBox="0 0 24 24"><use href="#icon-chip"/></svg>Chip</button><button type="button" id="skip" aria-pressed="false" hidden><svg aria-hidden="true" class="icon skip" viewBox="0 0 24 24"><use href="#icon-skip"/></svg>Skip</button></fieldset>
+        <div class="aim-row"><label for="bearing">Aim</label><button type="button" id="left" title="−0.5°" aria-label="Turn left half a degree">−</button><output id="bearing">0°</output><button type="button" id="right" title="+0.5°" aria-label="Turn right half a degree">+</button></div>
         <button type="button" id="backspin" aria-pressed="false" hidden>Backspin · off</button>
-        <div class="power-row"><label for="power">Power</label><output id="strength" for="power">54%</output><input id="power" type="range" min="1" max="100" value="54" aria-describedby="ground-read"><output id="ground-read" for="power" hidden></output></div>
-        <button class="primary" type="button" id="strike">Play stroke</button>
+        <div class="power-row"><label for="power">Power</label><output id="strength" for="power">54%</output>
+          <div class="power-track">
+            <button id="power-less" type="button" title="−1%" aria-label="Decrease power by one percent">−</button>
+            <input id="power" type="range" min="1" max="100" value="54" aria-describedby="ground-read">
+            <button id="power-more" type="button" title="+1%" aria-label="Increase power by one percent">+</button>
+          </div>
+          <output id="ground-read" for="power" hidden></output></div>
+        <button class="primary" type="button" id="strike"><svg aria-hidden="true" class="icon flag" viewBox="0 0 24 24"><use href="#icon-flag"/></svg><span>Play stroke</span><span id="risk" hidden></span></button>
         <p id="notice" role="status" aria-live="polite"></p>
         <div id="result-panel" hidden><strong id="result-title"></strong><p id="result-copy"></p><p id="result-best" hidden></p><button class="primary" type="button" id="advance"></button></div>
       </aside>
     </div>
     <section class="logbook" aria-label="Tour journal">
-      <details id="book"><summary>Pilot book <span id="book-count">0 / 20 holes</span></summary>
+      <details id="book"><summary><svg aria-hidden="true" class="icon book" viewBox="0 0 24 24"><use href="#icon-book"/></svg>Pilot book <span id="book-count">0 / 20 holes</span></summary>
         <div class="book-content">
-          <div><div id="cards"></div>
+          <div class="tees">
             <label for="hole-picker">Choose a tee</label>
             <select id="hole-picker"></select><button id="replay" type="button">Play from tee</button>
             <p id="restart-note">Starting from a tee keeps your best scorecards.</p>
+            <div id="cards"></div>
           </div>
           <div><h2>Island passage</h2><p id="passage"></p><p id="next-islands"></p>
             <h2>Tour score <span id="total">0</span></h2>
@@ -55,14 +110,74 @@
           </div>
         </div>
       </details>
-      <footer><span id="save-note">Lies and best cards save on this device.</span> <button type="button" id="sound" aria-pressed="false">Sound off</button></footer>
+      <footer><span id="save-note">Your ball position and best cards save on this device.</span> <a href="../index.html">Back to Arcade</a></footer>
     </section>
   </main>
+  <dialog id="guide" class="room" aria-labelledby="guide-name">
+    <div class="room-top">
+      <h2 id="guide-name"><svg aria-hidden="true" class="icon book" viewBox="0 0 24 24"><use href="#icon-book"/></svg>How to play</h2>
+      <button type="button" class="dismiss" aria-label="Close guide" autofocus><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><use href="#icon-close"/></svg></button>
+    </div>
+    <div class="pages">
+      <div class="tutor">
+        <div class="demonstration"><canvas id="demonstrate" aria-label="Tilly demonstrates the selected shot"></canvas></div>
+        <div class="lesson-choices" aria-label="Watch a swing" role="group">
+          <button type="button" data-demo="0" aria-pressed="true">Putt</button>
+          <button type="button" data-demo="1" aria-pressed="false">Chip</button>
+          <button type="button" data-demo="2" aria-pressed="false">Skip</button>
+        </div>
+        <p id="lesson" aria-live="polite"></p>
+      </div>
+      <article>
+        <h3>Open the cup</h3>
+        <p>Each hole has a task. On the first green, hit the long brass rail with a <strong>putt</strong>. When the bell rings, aim for the red flag.</p>
+        <h3>Line up a shot</h3>
+        <p>Tap or drag on the course to aim. Set the power, then choose <strong>Play stroke</strong>. Tilly lines up each opening shot. The curved arrow restores it. She suggests a new line after each stroke. Check your power before you swing again.</p>
+        <p>Tap <strong>−</strong> or <strong>+</strong> for half a degree or 1% power. Use <kbd>←</kbd> <kbd>→</kbd> to turn. Hold <kbd>Shift</kbd> for a fine adjustment. With the course selected, press <kbd>Space</kbd> to swing.</p>
+        <h3>Read the tide</h3>
+        <p>Roll over a striped paddle to move the water. Finish on a raft or pontoon to ride it. A <strong>+1</strong> warning means a penalty and a drop. You can still adjust your shot.</p>
+        <h3>Collect pilot stamps</h3>
+        <p>Roll over a gold star for 250 extra points. Par earns 1,000. Each stroke under par adds 100 and each stroke over costs 100, down to 100 points. Your best score at each hole counts toward the tour.</p>
+        <p>Open the <strong>Pilot book</strong> to replay a tee or post your score. Reopen all five island landings to bring the ferry home.</p>
+      </article>
+    </div>
+  </dialog>
+  <dialog id="gallery" class="room" aria-labelledby="gallery-name">
+    <div class="room-top">
+      <h2 id="gallery-name"><svg aria-hidden="true" class="icon model" viewBox="0 0 24 24"><use href="#icon-model"/></svg>Clubhouse</h2>
+      <span id="piece-count"></span>
+      <button type="button" class="dismiss" aria-label="Close clubhouse" autofocus><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><use href="#icon-close"/></svg></button>
+    </div>
+    <div class="cabinet">
+      <div class="exhibit">
+        <canvas id="model" tabindex="0" aria-label="Drag or use arrow keys to turn the model. Space plays the animation."></canvas>
+        <button type="button" id="previous-piece" aria-label="Previous model"><svg aria-hidden="true" class="icon back" viewBox="0 0 24 24"><use href="#icon-back"/></svg></button>
+        <button type="button" id="next-piece" aria-label="Next model"><svg aria-hidden="true" class="icon arrow" viewBox="0 0 24 24"><use href="#icon-arrow"/></svg></button>
+      </div>
+      <div class="catalogue">
+        <select id="pieces" aria-label="Clubhouse model"></select>
+        <p id="description" aria-live="polite"></p>
+        <div class="performance">
+          <label for="actions">Animation</label>
+          <select id="actions"></select>
+        </div>
+        <div class="operate">
+          <button type="button" id="rotate" aria-pressed="false"><svg aria-hidden="true" class="icon spin" viewBox="0 0 24 24"><use href="#icon-spin"/></svg>Turn</button>
+          <button type="button" id="motion" aria-pressed="true"><svg aria-hidden="true" class="icon pause" viewBox="0 0 24 24"><use href="#icon-pause"/></svg><span>Pause</span></button>
+        </div>
+        <p class="whisper">Drag to turn the model or use the arrow keys.</p>
+      </div>
+    </div>
+  </dialog>
   <script src="assets/js/course.js"></script>
   <script src="assets/js/links.js"></script>
+  <script src="assets/js/caddie.js"></script>
   <script src="assets/js/journal.js"></script>
+  <script src="assets/js/sound.js"></script>
+  <script src="assets/js/stage.js"></script>
   <script src="assets/js/render.js"></script>
   <script src="assets/js/audio.js"></script>
+  <script src="assets/js/clubhouse.js"></script>
   <script src="assets/js/game.js"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@ Approved November 27, 2026 Pacific when the user selected option 1. This contrac
 
 **Tour and mastery.** Clear each island to reopen its landing and add a page to the ferryman's pilot book. Mill backspin and the flats skip become available on earlier islands. Each hole has a stamped side target and a marked par. Save the lie, water levels, unlocked clubs and best cards. The final ferry takes the channel you prepared. The leaderboard sums per-hole bests: 1,000 for holing out, 100 per stroke under par or minus 100 per stroke over (floor 100), plus 250 for the stamp on that run.
 
-**Controls and presentation.** Drag an aim line and tap a power scale, with separate loft, spin and confirm buttons. Mouse uses the same controls, arrows fine-aim and Space shoots. An oblique illustrated harbor chart uses contour hatching, wet stone, striped lock floats and a ball shadow that meets the splash or turf on contact. Give each island a distinct bell and each surface a distinct landing sound. The ferry's returning horn resolves the tour.
+**Controls and presentation.** Tap or drag to aim. Use the power scale and separate club, spin and stroke buttons. Adjust the bearing by half a degree or power by one point with the adjacent buttons. With the chart focused, arrows turn by two degrees, Shift and arrows turn by a quarter degree, and Space shoots. The three-dimensional harbor has grass terraces, stone quays, striped lock floats and a ball shadow that meets the splash or turf on contact. Give each island a distinct bell and each surface a distinct landing sound. The ferry's returning horn resolves the tour.
 
 **Production risk and sequence.** A deck moving after a shot can make a fair miss look arbitrary. Use stepped basin states and deterministic shot physics. Days 1–2 prove a bank, a chip and a floating lie on one phone-readable hole. Days 3–5 author Gull Post and Orchard Steps and save complete lies. Days 6–8 build the Mill and Flats. Days 9–10 connect the Narrows finale, unlocks and replay scorecards. Days 11–14 exercise all 20 holes from reachable inherited states and review touch aiming, terrain reads, sound and impact feedback.
 
@@ -24,14 +24,20 @@ Approved November 27, 2026 Pacific when the user selected option 1. This contrac
 
 ## Runtime ownership and interfaces
 
-Classic scripts share window.TL and run over HTTP and file URLs. No remote fonts or art. Load course, links, journal, render, audio, game in that order. Keep all game coordinates on a 720 × 450 harbor chart. Render at the current element aspect and device pixel ratio. The shot settles in deterministic fixed ticks independent of animation frame rate.
+Classic scripts share window.TL and run over HTTP and file URLs. No remote fonts or art. Load course, links, caddie, journal, sound, stage, render, audio, clubhouse and game in that order. Over HTTP, stage may import the WebGL studio and terrain modules. On disk and low-power devices it uses matching local course images and animation frames. Keep all game coordinates on a 720 × 450 harbor chart. Render at the current element aspect and device pixel ratio. The shot settles in deterministic fixed ticks independent of animation frame rate.
 
 | Owner | Single file | Contract |
 | --- | --- | --- |
 | Course author | assets/js/course.js | TL.holes in play order. Stable id, name, par, hint, tee, cup, stamp, land rectangles, rails, low lips, optional slope, paddle and pontoon. Basin state carries between the four holes on each island. |
 | Rules author | assets/js/links.js | TL.Links creates a lie, resolves a shot into frames and a settled result, applies lock transfers and scores a completed hole. Rules are independent of the DOM. |
 | Campaign author | assets/js/journal.js | TL.Journal records settled results, inherited tees, unlocked holes and replay bests. The integration lead supplies storage and presents the journal. Load after links. |
-| Chart illustrator | assets/js/render.js | TL.draw(canvas, hole, state, view) draws a procedural harbor, landmarks, terrain, deck, tide, cup, stamp, shadow, aim and ball. Read-only consumer of course and rules. |
+| Caddie | assets/js/caddie.js | TL.Caddie.read(hole,lie,previous) suggests the club and bearing. Only an opening shot sets a suggested power. |
+| Harbor layout | assets/js/sound.js | TL.Sound positions the islands, buildings, headlands, moorings, fairways and camera in Gull Sound. |
+| Terrain | assets/js/terrain.js | Build one orthographic course from the rules footprint and the harbor layout. |
+| Stage | assets/js/stage.js | Share camera and animation samples between live models and Blender frames. |
+| Studio | assets/js/studio.js | Render GLB armatures and the course via WebGL2. Release the scene and switch to local frames after context loss. |
+| Chart illustrator | assets/js/render.js | TL.draw(canvas, hole, state, view) draws the harbor, landmarks, terrain, deck, tide, cup, stamp, shadow, aim and ball. Read-only consumer of course and rules. |
+| Clubhouse | assets/js/clubhouse.js | Title, club demonstrations and model viewer. Keep the settled round when returning to the menu. |
 | Sound designer | assets/js/audio.js | TL.Audio.setEnabled(boolean), unlock(), play(cue). User-gesture Web Audio synthesis, distinctive surfaces, switch, stamp and cup. Quiet by default. |
 | Interface designer | assets/css/game.css | Responsive chart and keeper controls. Visible focus, readable labels, tap targets and normal scrolling on short screens. |
 | Integration lead | index.html | Accessible controls, chart, scorecard, pilot book and Back to Arcade. |

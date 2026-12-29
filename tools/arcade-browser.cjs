@@ -25,6 +25,58 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'turntide-links'(p,phone) {
+    const press=sel=>phone?p.tap(sel):p.click(sel);
+    const journal=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('turntide-links-tour-v1')));
+    await p.waitForFunction(()=>document.getElementById('tilly').dataset.driver);
+    await press('#title-sound');
+    assert((await journal()).sound);
+    await press('#open-guide');
+    await press('[data-demo="2"]');
+    assert.match(await p.textContent('#lesson'),/shallow/);
+    await press('#guide .dismiss');
+    await press('#clubhouse');
+    await p.waitForFunction(()=>['film','mesh'].includes(document.getElementById('model').dataset.driver));
+    await press('#next-piece');
+    assert.equal(await p.inputValue('#pieces'),'peregrine');
+    await press('#rotate');
+    await p.locator('#model').press('ArrowLeft');
+    assert.equal(await p.getAttribute('#motion','aria-pressed'),'false');
+    await press('#gallery .dismiss');
+    if(phone)await press('#play-tour');
+    else await p.locator('#play-tour').press('Enter');
+    await p.waitForFunction(()=>{
+      const c=document.getElementById('chart');
+      return ['mesh','film'].includes(c.dataset.keeper)&&['mesh','film'].includes(c.dataset.terrain);
+    });
+    const opening=await p.textContent('#bearing');
+    await p.locator('#chart').press('Shift+ArrowLeft');
+    const fine=Number.parseFloat(await p.textContent('#bearing'));
+    assert(Math.abs(Number.parseFloat(opening)-fine-.25)<.09);
+    await press('#tee-reset');
+    assert.equal(await p.textContent('#bearing'),opening);
+    assert.equal(await p.textContent('#water-readout'),'Hits rail');
+    await press('#strike');
+    assert((await journal()).lie.qualified);
+    assert(await p.isDisabled('#title-screen'));
+    await p.waitForFunction(()=>!document.getElementById('strike').disabled);
+    await press('#title-screen');
+    assert.match(await p.textContent('#play-tour'),/Continue/);
+    await press('#play-tour');
+    assert.equal(await p.textContent('#chart-strokes'),'1 stroke');
+    await p.reload();
+    assert.equal(await p.isVisible('#play-tour'),false);
+    assert.equal(await p.textContent('#chart-strokes'),'1 stroke');
+    await press('#my-card');
+    assert(await p.isVisible('#replay'));
+    await press('#replay');
+    assert.equal((await journal()).lie.strokes,0);
+    await press('#right');
+    await p.locator('#power').fill('100');
+    await press('#collection');
+    await press('#gallery .dismiss');
+    assert.equal(await p.inputValue('#power'),'100');
+  },
   async 'tidelock'(p,phone) {
     const press=sel=>phone?p.tap(sel):p.click(sel);
     const wait=mode=>p.waitForFunction(mode=>TL.Game.getMode()===mode,mode);

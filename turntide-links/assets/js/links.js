@@ -4,6 +4,7 @@
   const TL = window.TL = window.TL || {};
   const DT = 1 / 120;
   const BALL_RADIUS = 2.5;
+  const RAIL_BOUNCE = 0.83;
   const TURF_DRAG = 540;
   const inside = (point, box) => point.x >= box.x && point.x <= box.x + box.w &&
     point.y >= box.y && point.y <= box.y + box.h;
@@ -229,8 +230,8 @@
         if (z > rail.height) continue;
         const face = obstacle.face;
         state[face.axis] = face.edge - face.sign * 0.05;
-        if (face.axis === 'x') vx *= -0.83;
-        else vy *= -0.83;
+        if (face.axis === 'x') vx *= -RAIL_BOUNCE;
+        else vy *= -RAIL_BOUNCE;
         obstacle.face = null;
         if (rail.kind === 'bank' && putt) {
           impact('bank');
@@ -644,5 +645,5 @@
     return { state, frames, events, touchdown, impacts, flatPuttRange, roll, rollout, deckMotion };
   }
 
-  TL.Links = { start, shoot, points, holeResult, cupAt, canSkip, onDeck, onBellBerth, surface };
+  TL.Links = { start, shoot, points, holeResult, cupAt, canSkip, onDeck, onBellBerth, surface, BALL_RADIUS, RAIL_BOUNCE };
 })();

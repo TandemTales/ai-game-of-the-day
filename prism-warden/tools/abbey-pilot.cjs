@@ -137,10 +137,13 @@ function createPilot(PW, opts={}){
       const turret = s.enemies.find(e => e.type === 'turret');
       const sent = s.enemies.find(e => e.type === 'sentinel');
       if (!s.gates[0].open) {
-        if (Math.hypot(p.x - 76, p.y - 336) > 4) go(76, 336);
+        // Walk straight into the ray. A target only six units from its
+        // origin let a single native touch update step behind the source.
+        const seal = s.receivers.find(r => r.id === 'gate');
+        if (Math.abs(p.y - 340) > 14) input.my = Math.max(-1, Math.min(1, (340 - p.y) / 34));
         else if (turret.phase === 'volley' || (turret.phase === 'telegraph' && turret.timer < .3)) { aimAt(turret.x, turret.y); input.reflect = true; }
-        else { input.ax = Math.cos(335 * Math.PI / 180); input.ay = Math.sin(335 * Math.PI / 180); input.reflect = true; }
-        if (!guard(s, input)) {} ;
+        else { aimAt(seal.x, seal.y); input.reflect = true; }
+        guard(s, input);
       } else if (sent.hp > 0) {
         if (sent.phase === 'dormant') go(sent.x - 120, sent.y); else duel(sent);
         if (sent.exposed <= 0 && sent.phase !== 'lunge-windup' && sent.phase !== 'lunge') guard(s, input);

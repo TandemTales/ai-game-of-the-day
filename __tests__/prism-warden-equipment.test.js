@@ -63,3 +63,50 @@ test('Thunder Lens pauses nearby enemies; Dawn Lens keeps traversal lit longer',
   for(const s of [stun,bridge]){s.enemies=[];ticks(PW,s,{},420);}
   expect(stun.burstTime).toBe(0);expect(bridge.burstTime).toBeGreaterThan(2.9);
 });
+
+test('placement preview and real prism agree on the footprint, direction and pickup action',()=>{
+  const PW=loadPW(),s=arena(PW,'glass-kiln','second-prism');
+  expect(PW.prismGuide(s)).toBeNull();
+  s.player.prism='carried';
+  ticks(PW,s,{ax:4,ay:-3});
+  const before=JSON.stringify(s);
+  const guide=PW.prismGuide(s);
+  expect(guide.action).toBe('Place');
+  expect(guide.index).toBe(7);
+  expect(JSON.stringify(s)).toBe(before);
+  ticks(PW,s,{ax:4,ay:-3,place:true});
+  expect(s.mirrors[0]).toMatchObject({x:guide.x,y:guide.y,r:guide.r,index:guide.index});
+  expect(PW.prismGuide(s).action).toBe('Lift');
+  ticks(PW,s,{mx:-1},40);
+  expect(PW.prismGuide(s).action).toBe('Place');
+  ticks(PW,s,{ax:-1,place:true});
+  ticks(PW,s,{my:1},40);
+  expect(PW.prismGuide(s).action).toBe('Return');
+});
+test('prism preview detects obstructions and shows when the recall tether works',()=>{
+  const PW=loadPW(),s=arena(PW,'glass-kiln','prism-recall');
+  s.player.prism='carried';
+  ticks(PW,s,{ax:1});
+  for(const field of ['walls','water','bridges','voids','starPaths']){
+    s[field].push({x:430,y:498,w:4,h:4,active:true});
+    expect(PW.prismGuide(s).action).toBe('Blocked');
+    s[field].pop();
+  }
+  ticks(PW,s,{ax:1,place:true});
+  ticks(PW,s,{mx:-1},40);
+  expect(PW.prismGuide(s).action).toBe('Recall');
+  ticks(PW,s,{ax:1,place:true});
+  expect(s.mirrors).toHaveLength(0);
+});
+test('each displayed guard threshold reflects shots on the inside and rejects shots outside',()=>{
+  const PW=loadPW();
+  for(const guard of ['mobile-reflection','wide-guard'])for(const sign of [-1,1]){
+    const s=arena(PW,'tidal-abbey',guard);
+    const a=Math.acos(PW.combat.guardDot(s))+sign*.01;
+    const x=Math.cos(a),y=Math.sin(a);
+    s.shots.push({id:8,x:400+24*x,y:500+24*y,vx:-180*x,vy:-180*y,r:7,life:3,friendly:false});
+    ticks(PW,s,{ax:1,ay:0,reflect:true});
+    expect(s.shots.some(shot=>shot.friendly)).toBe(sign<0);
+    expect(s.hits).toBe(sign>0?1:0);
+  }
+});

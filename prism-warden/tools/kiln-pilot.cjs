@@ -152,7 +152,14 @@ function createPilot(PW, opts={}){
     } else if (id === 'quench') {
       const lever = s.levers.find(x => x.id === 'quench-valve');
       const pickup = s.pickups.find(x => x.id === 'kiln-edge');
-      if (lever && !lever.pulled && Math.hypot(p.x - lever.x, p.y - lever.y) > 58) go(lever.x, lever.y, { avoid: [] });
+      const turret=s.enemies.find(e=>e.id==='quench-turret');
+      if (lever && !lever.pulled && !s.flags['quench-release']) {
+        // Approach the exposed east side, hold Mirror and actually jam the
+        // launcher before trying the wheel. The valve stays latched otherwise.
+        if (Math.hypot(p.x-814,p.y-480)>8) go(814,480,{avoid:[]});
+        aim(turret.x,turret.y);
+        input.reflect=true;
+      } else if (lever && !lever.pulled && Math.hypot(p.x - lever.x, p.y - lever.y) > 58) go(lever.x, lever.y, { avoid: [] });
       else if (lever && !lever.pulled) { aim(lever.x, lever.y); input.slash = true; }
       else if (pickup && !pickup.taken) go(pickup.x, pickup.y, { avoid: [] });
       else exitTo('bridge');

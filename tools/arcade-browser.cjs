@@ -25,6 +25,166 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'prism-warden'(p,phone) {
+    const press=sel=>phone?p.tap(sel):p.click(sel);
+    const wait=status=>p.waitForFunction(status=>PW.game.status===status,status);
+    const at=async(sel,id)=>{
+      const {x,y,width,height}=await p.locator(sel).boundingBox();
+      return {id,x:x+width/2,y:y+height/2};
+    };
+    await p.waitForSelector('#overlay[data-mode="ready"]');
+    assert.ok(await p.evaluate(()=>document.getElementById('app').inert));
+    await press('#nextFigure');
+    assert.notEqual(await p.locator('#figureTitle').textContent(),'Sera');
+    await press('#previousFigure');
+    await press('#figureMove');
+    if(!phone) {
+      await p.focus('#figurine');
+      const yaw=await p.locator('#figurine').getAttribute('aria-valuenow');
+      await p.keyboard.press('ArrowRight');
+      await p.waitForFunction(v=>document.getElementById('figurine').getAttribute('aria-valuenow')!==v,yaw);
+    }
+    await press('#guideToggle');
+    await p.waitForSelector('#briefing');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('#briefing',{state:'hidden'});
+    await press('#begin');
+    await wait('playing');
+    await p.waitForFunction(()=>PW.game.time>.15);
+    const zoom=await p.locator('#zoom').getAttribute('aria-pressed');
+    if(phone)await press('#zoom');
+    else await p.keyboard.press('v');
+    assert.notEqual(await p.locator('#zoom').getAttribute('aria-pressed'),zoom);
+
+    // Use a real two-button chord or simultaneous touch contacts. The blade
+    // upgrade is a fixture so the test can stay in the opening room.
+    const x0=await p.evaluate(()=>{
+      PW.game.equipment['verdant-aqueduct']='returning-blade';
+      PW.game.player.invulnerable=20;
+      return PW.game.player.x;
+    });
+    if(phone) {
+      const c=await p.context().newCDPSession(p);
+      const touch=(type,touchPoints)=>c.send('Input.dispatchTouchEvent',{type,touchPoints});
+      const move=await at('#movePad',1),mirror=await at('#mirrorPad',2);
+      await touch('touchStart',[move]);
+      move.x+=30;
+      await touch('touchMove',[move]);
+      await p.waitForFunction(x=>PW.game.player.x>x+8,x0);
+      await touch('touchStart',[move,mirror]);
+      mirror.y-=32;
+      await touch('touchMove',[move,mirror]);
+      await p.waitForFunction(()=>PW.game.player.reflecting&&PW.game.player.aimY<-.9);
+      const slash=await at('#slash',3);
+      await touch('touchStart',[move,mirror,slash]);
+      await p.waitForFunction(()=>PW.game.blade&&PW.game.blade.vy<0);
+      await touch('touchEnd',[]);
+      await p.waitForFunction(()=>!PW.game.player.reflecting);
+      await press('#dash');
+    } else {
+      await p.keyboard.down('d');
+      await p.waitForFunction(x=>PW.game.player.x>x+8,x0);
+      await p.keyboard.up('d');
+      await p.keyboard.down('Shift');
+      await p.keyboard.down('ArrowUp');
+      await p.waitForFunction(()=>PW.game.player.reflecting&&PW.game.player.aimY<-.95);
+      await p.keyboard.up('ArrowUp');
+      await p.keyboard.up('Shift');
+      const aim=await at('#scene',0);
+      await p.mouse.move(aim.x+66,aim.y-116);
+      await p.mouse.down({button:'right'});
+      await p.waitForFunction(()=>PW.game.player.reflecting);
+      await p.mouse.down();
+      await p.waitForFunction(()=>!!PW.game.blade);
+      await p.mouse.up();
+      assert.ok(await p.evaluate(()=>PW.game.player.reflecting));
+      await p.mouse.up({button:'right'});
+      await p.waitForFunction(()=>!PW.game.player.reflecting);
+      await p.keyboard.press('Space');
+    }
+    await p.waitForFunction(()=>PW.game.player.dashCooldown>0);
+    await p.evaluate(()=>{
+      const draw=PW.draw;
+      window.roomDraws=0;
+      PW.draw=(...a)=>{window.roomDraws++;draw(...a);};
+    });
+    await press('#advice');
+    await p.waitForSelector('#overlay[data-mode="pause"]');
+    assert.match(await p.locator('#panelText').innerText(),/Returning Blade/);
+    await press('#logbook summary');
+    assert.equal(await p.locator('#findLog h2').count(),1);
+    await p.waitForTimeout(150);
+    const frozen=()=>p.evaluate(()=>[PW.game.time,roomDraws]);
+    const still=await frozen();
+    await p.waitForTimeout(180);
+    assert.deepEqual(await frozen(),still);
+    await press('#port');
+    await p.waitForSelector('#overlay[data-mode="ready"]');
+    assert.match(await p.locator('#begin').innerText(),/continue saved voyage/i);
+    await press('#begin');
+    await wait('playing');
+    assert.ok(await p.evaluate(()=>!document.getElementById('app').inert));
+
+    // A few degrees off the distant seal represents about two thumb pixels.
+    // Confirm it can be charged with the physical controls and no mouse.
+    await p.evaluate(phone=>{
+      Object.assign(PW.game.player,{x:phone?190:528,y:340,invulnerable:10});
+    },phone);
+    if(phone) {
+      const c=await p.context().newCDPSession(p);
+      const mirror=await at('#mirrorPad',2);
+      await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[mirror]});
+      mirror.x+=25;mirror.y-=13;
+      await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[mirror]});
+      await p.waitForFunction(()=>PW.game.receivers[0].active);
+      await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    } else {
+      await p.keyboard.down('Shift');
+      await p.keyboard.down('ArrowUp');
+      await p.waitForFunction(()=>PW.game.receivers[0].active);
+      await p.keyboard.up('ArrowUp');
+      await p.keyboard.up('Shift');
+    }
+    await p.waitForFunction(()=>!PW.game.player.reflecting);
+
+    const loss=async score=>{
+      await p.evaluate(score=>{
+        const s=PW.game;
+        s.player.hp=1; s.player.invulnerable=0; s.player.dashTime=0; s.score=score;
+        s.shots.push({id:999,x:s.player.x+20,y:s.player.y,vx:-300,vy:0,friendly:false,life:3,r:7});
+      },score);
+      await wait('lost');
+      await p.waitForSelector('#overlay[data-mode="lost"]');
+    };
+    // Suspend the mocked rank lookup across retry. A late response must
+    // never submit the previous score into a new game.
+    const submissions=[];
+    let deliver;
+    const gate=new Promise(resolve=>{deliver=resolve;});
+    await p.route('**/api/leaderboard/**',async r=>{
+      if(r.request().method()==='POST') submissions.push(r.request().postDataJSON());
+      else await gate;
+      return r.fulfill({json:{ok:true,rank:7}});
+    });
+    await loss(385);
+    const rank=p.waitForRequest('**/api/leaderboard/rank?**');
+    await press('#scoreForm button');
+    await rank;
+    await press('#begin');
+    await wait('playing');
+    deliver();
+    await p.waitForTimeout(120);
+    assert.equal(submissions.length,0);
+    await loss(925);
+    await p.fill('#callsign','Lumen');
+    await press('#scoreForm button');
+    await p.waitForFunction(()=>document.querySelector('#scoreStatus').textContent.includes('#7'));
+    assert.deepEqual(submissions,[{name:'Lumen',score:925,gameId:'prism-warden'}]);
+    await press('#port');
+    await press('#newVoyage');
+    await wait('playing');
+    assert.equal(await p.evaluate(()=>PW.game.score),0);
+  },
   async 'paradox-vault'(p,phone) {
     const press=s=>phone?p.tap(s):p.click(s);
     const button=async(name,root='.pv-screen.is-on')=>{

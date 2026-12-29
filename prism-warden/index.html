@@ -5,23 +5,105 @@
 <meta name="theme-color" content="#101f29"><meta name="description" content="Prism Warden: a top-down action adventure. Redirect sunlight with your mirror shield, return enemy fire, escort Ilex and duel the Bell Diver through the drowned Tidal Abbey.">
 <title>Prism Warden — The Drowned Beacons</title>
 <link rel="icon" href="../images/botbuiltarcade-icon-face.png"><link rel="stylesheet" href="assets/css/game.css">
+<link rel="stylesheet" href="assets/css/coast.css">
+<link rel="preload" href="assets/art/shore.webp" as="image">
+<script type="importmap">{"imports":{"three":"../zephyr-circuit/assets/js/vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <div id="app">
-<header><a class="back" href="../index.html" aria-label="Back to Arcade">← Arcade</a><div class="brand"><strong>PRISM WARDEN</strong><span>THE DROWNED BEACONS</span></div><button id="pause" aria-label="Pause game">Ⅱ</button><button id="sound" aria-label="Enable sound" aria-pressed="false">Sound off</button></header>
-<section id="hud" aria-label="Adventure status"><div class="vital"><span class="eyebrow">SERA · KEEPER</span><strong id="health">5 / 5</strong><span id="hpbar"><i></i></span></div><div class="mission"><span class="eyebrow" id="chapter">01 / TIDAL ABBEY</span><strong id="objective">Restore the sun gate</strong></div><div class="points"><span class="eyebrow">SCORE</span><strong id="score">00000</strong><small id="dashState">Dodge ready</small><small id="prismState"></small><small id="lightState"></small></div></section>
-<main id="arena"><canvas id="scene" aria-label="Tidal Abbey adventure. Use WASD to move, aim with mouse, hold Shift to reflect, click to slash or turn mirrors, Space to dodge." tabindex="0"></canvas><button id="polarity" hidden aria-label="Switch mirror polarity">HOT · F</button><div id="message" role="status"></div><div id="location">SUNKEN CLOISTER <span>Challenge A1</span></div></main>
-<div id="touchControls" aria-label="Touch controls"><div id="movePad" class="pad" role="button" tabindex="0" aria-label="Drag to move"><span>MOVE</span><i id="moveKnob"></i></div><div class="touchHint" id="touchHint">Catch the sunbeam<br><b>Drag MIRROR to aim</b></div><div id="mirrorPad" class="pad mirror" role="button" tabindex="0" aria-label="Hold and drag to aim mirror"><span>MIRROR</span><i id="aimKnob"></i></div><div class="actions"><button id="slash">SLASH</button><button id="dash">DODGE</button><button id="prism" aria-label="Place or lift the prism">PRISM</button><button id="burst" aria-label="Release stored light">BURST</button></div></div>
-<footer id="keys"><span><b>WASD</b> Move</span><span><b>MOUSE</b> Aim</span><span><b>SHIFT / RMB</b> Mirror</span><span><b>CLICK / J</b> Slash</span><span><b>SPACE</b> Dodge</span><span class="prismKey"><b>Q</b> Place / lift prism</span><span class="lightKey"><b>R</b> Light burst</span></footer>
+  <header id="hud">
+    <div class="quarter">
+      <a class="back" href="../index.html" aria-label="Back to Arcade"><span aria-hidden="true">‹</span> Arcade</a>
+      <div class="vital">
+        <span class="eyebrow">Sera</span><strong id="health">6 / 6</strong>
+        <span id="hpbar"><i></i></span>
+        <small id="dashState">Dodge ready</small>
+      </div>
+    </div>
+    <div class="mission">
+      <div><span class="eyebrow" id="chapter">01 · Tidal Abbey</span><span id="location">Sunken Cloister</span></div>
+      <strong id="objective">Restore the sun gate</strong>
+    </div>
+    <div class="command">
+      <div class="points"><span class="eyebrow">Score</span><strong id="score">00000</strong></div>
+      <button id="polarity" hidden aria-label="Switch mirror polarity">HOT · F</button>
+      <button id="zoom" type="button" title="Change view (V)" aria-label="Change view" aria-pressed="false">
+        <svg viewBox="0 0 24 24" role="presentation"><circle cx="10" cy="10" r="6.7"/><path d="M15 15l6 6M7 10h6"/><path class="closer" d="M10 7v6"/></svg>
+      </button>
+      <button id="sound" aria-label="Enable sound" aria-pressed="false" title="Sound">
+        <svg viewBox="0 0 24 24" role="presentation"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="muted" d="M16 10l5 5m0-5l-5 5"/><path class="audible" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg>
+      </button>
+      <button id="pause" aria-label="Pause game" title="Pause (Esc)">
+        <svg viewBox="0 0 24 24" role="presentation"><path stroke-width="4" d="M8 6v12M16 6v12"/></svg>
+      </button>
+    </div>
+  </header>
+  <div id="meters">
+    <span id="boss" hidden><b></b><i><em></em></i></span>
+    <span id="tideState" hidden></span><span id="thermalState" hidden></span>
+    <span id="prismState"></span><span id="lightState"></span>
+  </div>
+  <main id="arena">
+    <canvas id="scene" aria-label="Prism Warden. Use WASD to move, aim with the mouse or arrows, hold Shift to reflect, click to slash or turn mirrors, Space to dodge." tabindex="0"></canvas>
+  </main>
+  <button id="advice" type="button" title="Pause and read the full room guide" aria-controls="roomGuide"><span id="message" role="status"></span><span id="touchHint"></span><span class="noteMark" aria-hidden="true">i</span></button>
+  <div id="touchControls" aria-label="Touch controls">
+    <div id="movePad" class="pad" role="button" tabindex="0" aria-label="Drag to move"><span>Move</span><i id="moveKnob"></i></div>
+    <div class="actions">
+      <button id="slash">Slash</button><button id="dash">Dodge</button>
+      <button id="prism" aria-label="Place or lift the prism">Prism</button>
+      <button id="burst" aria-label="Release stored light">Burst</button>
+    </div>
+    <div id="mirrorPad" class="pad mirror" role="button" tabindex="0" aria-label="Hold and drag to aim mirror"><span>Mirror</span><i id="aimKnob"></i></div>
+  </div>
+  <footer id="keys"><span><b>WASD</b> Move</span><span><b>Mouse</b> Aim</span><span><b>Shift / RMB</b> Mirror</span><span><b>Click / J</b> Slash</span><span><b>Space</b> Dodge</span><span class="prismKey"><b>Q</b> Place / lift</span><span class="lightKey"><b>R</b> Burst</span></footer>
 </div>
-<section id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="panel">
-<div class="seal" aria-hidden="true">◈</div><p class="eyebrow" id="panelKicker">A KEEPER'S FIRST LIGHT</p><h1 id="panelTitle">The sea took the sun.<br>Bring it back.</h1><p id="panelText">Ilex is trapped beyond the abbey gate. Step into the gold beam, raise your mirror and aim north at the sun seal. Return the guardian’s fire to break its armor.</p>
-<div id="briefing"><div><b>01</b><span>Catch light<br><small>Stand in the beam. Hold Mirror.</small></span></div><div><b>02</b><span>Choose its path<br><small>Aim at the gold seal to open the gate.</small></span></div><div><b>03</b><span>Return fire<br><small>Face a shot with Mirror. Slash exposed armor.</small></span></div></div><div id="routeStrip" aria-label="Campaign route"></div>
+<section id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="panelTitle" data-mode="ready">
+<div class="headland" aria-hidden="true"><div class="shore"></div><div class="bloom"></div><div id="dust"></div></div>
+<nav class="title-nav" aria-label="Arcade navigation">
+  <a class="harbour-link" href="../index.html"><span aria-hidden="true">‹</span> Arcade</a>
+  <a href="../leaderboard.html?gameId=prism-warden">Scores</a>
+  <button id="title-sound" type="button" aria-pressed="false">Sound off</button>
+</nav>
+<div class="figure" id="collection">
+  <div id="plinth"></div>
+  <div id="figurine" role="slider" aria-label="Rotate Sera" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" tabindex="0">
+    <canvas id="flat-portrait" width="420" height="420" aria-hidden="true"></canvas>
+  </div>
+  <div class="exhibits" role="group" aria-label="Keeper and guardians">
+    <button id="previousFigure" type="button" aria-label="Previous figure">‹</button>
+    <div><div id="figureTitle" aria-live="polite">Sera</div><span id="figureCaption">Beacon keeper</span></div>
+    <button id="nextFigure" type="button" aria-label="Next figure">›</button>
+  </div>
+  <div class="figure-tools">
+    <span id="rotateHint">Drag to turn</span><button id="figureMove" type="button">Raise mirror</button>
+  </div>
+</div>
+<div class="panel">
+<div id="dawn" hidden role="img" aria-label="Sera, Ilex and Nacre reunited at sunrise"></div>
+<div class="seal" aria-hidden="true">
+<svg viewBox="0 0 110 68" width="110" height="68" fill="none" stroke="currentColor">
+<circle cx="55" cy="34" r="22"/><path d="M8 34h94m-89 4h21m42 0h21M36 15l38 38M36 53l38-38"/>
+<path fill="#133032" d="M55 1l8 25 24 8-24 8-8 25-8-25-24-8 24-8z"/>
+<path fill="currentColor" d="M55 14l5 20-5 20-5-20zM37 34l18-4 18 4-18 4z"/>
+</svg></div><p class="eyebrow" id="panelKicker">A KEEPER'S FIRST LIGHT</p><h1 id="panelTitle">The sea took the sun.<br>Bring it back.</h1><p id="panelText">Ilex is trapped beyond the abbey gate. Step into the gold beam, raise your mirror and aim north at the sun seal. Return the guardian’s fire to break its armor.</p>
+<section id="roomGuide" hidden aria-label="Room guide">
+  <p id="roomGoal"></p><p id="roomHint"></p><p id="roomNotice"></p>
+</section>
+<div id="briefing">
+  <div><b>01</b><span>Find the beam<small>Use WASD or drag Move to stand in the gold light.</small></span></div>
+  <div><b>02</b><span>Light the seal<small>Hold Shift and aim with the mouse or arrows. On touch, drag Mirror toward the seal.</small></span></div>
+  <div><b>03</b><span>Return fire<small>Face a shot with your mirror. Click or tap Slash to strike exposed armor. Dodge with Space.</small></span></div>
+</div><div id="routeStrip" aria-label="Campaign route"></div>
+<details id="logbook" hidden>
+  <summary>Voyage log <span id="findCount"></span></summary>
+  <div id="findLog"></div>
+</details>
 <fieldset id="equipmentChoices" hidden><legend>Choose your next tool</legend><div id="equipmentOptions"></div></fieldset>
-<fieldset id="restorationChoices" hidden><legend>Ilex: where should we send the dawn?</legend><p>Nacre can release the light into safe channels or focus it through the Crown's beacons. Choose before the descent.</p><div id="restorationOptions"></div></fieldset>
-<button id="begin" class="primary">Enter the abbey <span>→</span></button><button id="restart" hidden>Restart the abbey</button><button id="newVoyage" hidden>Start a new voyage</button><p id="saveStatus" role="status"></p><p class="slice" id="scopeNote">Five beacons await across the drowned coast.</p>
+<fieldset id="restorationChoices" hidden><legend>Where should we send the dawn?</legend><p>Nacre can release the light into safe channels or focus it through the Crown's beacons. Choose before the descent.</p><div id="restorationOptions"></div></fieldset>
+<div class="expedition"><button id="begin" class="primary">Enter the abbey <span>→</span></button><button id="restart" hidden>Restart the abbey</button><button id="portSound" hidden>Sound off</button><button id="port" hidden>Title screen</button><button id="newVoyage" hidden>Start a new voyage</button><button id="guideToggle" aria-expanded="false" aria-controls="briefing">How to play</button></div><p id="saveStatus" role="status"></p><p class="slice" id="scopeNote">Five beacons await across the drowned coast.</p>
 <form id="scoreForm" hidden><label for="callsign">Keeper name</label><div><input id="callsign" maxlength="20" autocomplete="nickname" placeholder="Sera"><button type="submit">Post score</button></div><p id="scoreStatus" role="status"></p></form>
 <a class="resultLink" href="../leaderboard.html?gameId=prism-warden" hidden>View leaderboard</a>
 </div></section>
-<script src="assets/js/regions.js"></script><script src="assets/js/logic.js"></script><script src="assets/js/save.js"></script><script src="assets/js/render.js"></script><script src="assets/js/audio.js"></script><script src="assets/js/main.js"></script>
+<script src="assets/js/regions.js"></script><script src="assets/js/logic.js"></script><script src="assets/js/save.js"></script><script src="assets/js/render.js"></script><script src="assets/js/audio.js"></script><script src="assets/js/poses.js"></script><script src="assets/js/exhibition.js"></script><script src="assets/js/main.js"></script>
 </body></html>

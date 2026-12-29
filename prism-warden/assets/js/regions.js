@@ -883,7 +883,7 @@
   // crosses the annealed span to leave the room.
   const quench = {
     id: 'quench', region: 'glass-kiln', challenge: null, name: 'Quench Gallery', w: W, h: H,
-    intro: 'Slash incoming rounds with Glass Edge. Return shots with Mirror to jam a turret; cover blocks volleys.',
+    intro: 'Cut a round with Glass Edge or reflect a shot into a turret to unlock the valve.',
     spawn: { x: 512, y: 280 },
     walls: [
       { x: 24, y: 48, w: 424, h: 32 }, { x: 552, y: 48, w: 424, h: 32 },
@@ -908,7 +908,7 @@
       { type: 'turret', id: 'quench-lower-turret', x: 340, y: 620, r: 16, targets: 'player', sniper: true, interval: 8, delay: 7.5, disabledBy: 'quench-valve' }
     ],
     clearWhen: { flag: 'quench-valve' },
-    objectives: { route: 'Take Glass Edge · slash or return shots · pull Quench valve', exit: 'East to the dry return spur on the Annealed Bridge’s west bank · north back to Furnace Lanes' },
+    objectives: { route: 'Take Glass Edge and slash a shot or return fire to unlock the Quench valve', exit: 'East to the dry return spur on the Annealed Bridge’s west bank · north back to Furnace Lanes' },
     exits: [
       { id: 'to-furnace', x: 472, y: 48, w: 80, h: 32, to: 'furnace', spawn: { x: 512, y: 640 } },
       { id: 'to-bridge', x: 976, y: 344, w: 24, h: 80, to: 'bridge', spawn: { x: 240, y: 560 } }

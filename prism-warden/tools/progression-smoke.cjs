@@ -2,12 +2,12 @@
 // Declared beacon/combat fixtures test integration, not legal campaign completion.
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
 const {chromium}=require(process.env.PW_PLAYWRIGHT||'C:/Users/jshun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
-const root=path.resolve(__dirname,'../..'),out=path.join(root,'node_modules/.cache/prism-warden/sep26-progression');
+const root=path.resolve(__dirname,'../..'),out=path.resolve(process.env.PW_SHOTS||'node_modules/.cache/prism-warden/progression');
 const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!file.startsWith(root+path.sep))return res.writeHead(403).end();fs.readFile(file,(e,data)=>{if(e)return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp'})[path.extname(file)]||'text/html');res.end(data);});});
 async function main(){
  fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;const report=[];
  try{
- browser=await chromium.launch({headless:true,executablePath:process.env.PW_CHROME||'C:/Users/jshun/AppData/Local/ms-playwright/chromium-1155/chrome-win/chrome.exe'});
+ browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader'],executablePath:process.env.PW_CHROME||'C:/Users/jshun/AppData/Local/ms-playwright/chromium-1155/chrome-win/chrome.exe'});
  for(const size of ['320x568','390x844','844x390','768x1024','1440x900','3840x2160']){
   const [width,height]=size.split('x').map(Number),page=await browser.newPage({viewport:{width,height},hasTouch:width<1000});const errors=[],external=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'))external.push(r.url());});
@@ -23,8 +23,14 @@ async function main(){
    assert.equal(await page.evaluate(()=>PW.game.status),'cleared');
    const choice=page.locator(`[data-equipment="${choices[index]}"]`);await choice.scrollIntoViewIfNeeded();const box=await choice.boundingBox();assert(box.height>=44&&box.x>=0&&box.x+box.width<=width+1);
    if(width<1000)await choice.tap();else await choice.click();
+   if(room==='twins'){
+    assert(await page.locator('#begin').isDisabled(),'both a lens and a restoration are required');
+    await page.locator('[data-restoration="beacons"]').click();
+    assert.equal(await page.evaluate(()=>PW.game.flags['restoration-choice']),'beacons');
+   }
    assert(await page.locator('#begin').isEnabled());assert.equal(await page.locator('[aria-pressed=true][data-equipment]').count(),1);
    await page.reload();await page.locator('#begin').click();assert(await page.locator('#begin').isEnabled(),'selected mod survives reload');
+   if(room==='twins')assert.equal(await page.evaluate(()=>PW.game.flags['restoration-choice']),'beacons');
    await page.locator('#begin').click();await page.waitForFunction(()=>PW.game.status==='playing');
    assert.equal(await page.evaluate(()=>Object.keys(PW.game.equipment).length),index+1);
   }

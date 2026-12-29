@@ -428,3 +428,26 @@ reference, and the coaching plate obscures lower threat geometry. Critic
 evidence: `node_modules/.cache/prism-warden/sep30-quench-visual-critic-final8/`.
 Physical-device checks, audio listening, novice learning, fun, and shipping
 acceptance remain open. No `.aaa-complete` or release claim.
+
+## December 29 art and controls pass
+
+The older reviews above cover the previous renderer. For the current cast, proofs and build commands see [the Blender notes](../docs/art/README.md#prism-warden). Serve the project root over HTTP. `?mesh=1` forces the live actors, `?mesh=0` uses their Cycles renders and `?classic=1` checks the original battle sprites. Opening the HTML via the filesystem also exercises the pre-rendered path. Local scores can still be viewed after an unsuccessful network request.
+
+From the repository root, with Jest, Chromium and Playwright available, use distinct `PW_SHOTS` directories for the browser scripts. Set `PW_PLAYWRIGHT=playwright` and `PW_CHROME` to a local executable as needed. Set `ARCADE_BROWSER` for the shared browser checks.
+
+```sh
+node node_modules/jest/bin/jest.js --runInBand prism-warden
+node tools/arcade-browser.cjs prism-warden
+node prism-warden/tools/smoke.cjs
+node prism-warden/tools/discovery-smoke.cjs
+node prism-warden/tools/progression-smoke.cjs
+node prism-warden/tools/campaign-native.cjs touch
+node prism-warden/tools/campaign-native.cjs keyboard --optional
+node prism-warden/tools/campaign-native.cjs touch --optional
+```
+
+- 105 focused tests pass. The new cases include prism placement and guard thresholds, permanent crossings, the valve unlock, retry hints, near misses on the first two receivers, and the opening pilot at 16 different input cadences. The small angular tolerance applies to the first two seals with touch or arrow aiming, while intercepting an unobstructed beam. Mouse aim remains exact.
+- The shared browser check exercises simultaneous touch, the two mouse buttons, keyboard, aim assist, zoom, pause, frozen drawing, the guide and a late rank response across a retry. All rank and submission calls are intercepted locally.
+- Smoke, discovery and equipment checks passed at 320×568, 390×844, 844×390, 768×1024, 1440×900 and 3840×2160. The main sweep reported zero browser errors and zero external requests. A separate late-asset check verified the permanent room cache after slow WebP loads. At 4K only the drawing surface reduces resolution under sustained pressure. The DOM text and input geometry stay at display resolution.
+- The normal-clock touch route cleared all 25 challenges with a retry in the Abbey Beacon, 37,900 points and 2 HP. The optional keyboard route cleared all 25 without a retry, with 39,750 points and 1 HP. A separate optional touch run visited all 31 rooms, earned all ten logbook entries plus the Ferry Heart, and won with 40,500 points and 7 HP after a retry at the Crown. These runs used the earlier Cloister pilot. Its 87-second opening on the optional touch run exposed a steering problem near the emitter. With the revised pilot and touch tolerance the next opening took 23 seconds.
+- The pilots read game state and send inputs through the browser. Their scores demonstrate reachability and differ with timing. They cannot assess an unfamiliar player's experience. Hardware GPU performance, physical phone ergonomics and public leaderboard writes remain unverified. Chromium here uses SwiftShader. Its forced live 3D path is slow, so the default battle path on software graphics uses the rendered poses. Test `?mesh=1` on hardware before drawing performance conclusions.

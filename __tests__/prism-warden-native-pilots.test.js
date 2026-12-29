@@ -30,3 +30,17 @@ test('Channels pilot attacks legal flank openings with sixteen-frame observation
   expect(s.cleared.B3).toBe(true);
   expect(s.roomId).toBe('quay');
 });
+
+test('Cloister pilot catches the opening beam at both steady and delayed input cadences', () => {
+  const PW = aq.loadPW();
+  for (let frames=1; frames<=16; frames++) {
+    const s = PW.create(), pilot = abbey.createPilot(PW);
+    s.status = 'playing';
+    while (s.status === 'playing' && s.time < 5 && !s.receivers[0].active) {
+      const input = pilot(s);
+      for (let held=0; held<frames; held++) PW.step(s, input, 1/60);
+    }
+    expect(s.gates[0].open).toBe(true);
+    expect(s.player.hp).toBe(s.player.maxHp);
+  }
+});

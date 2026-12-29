@@ -35,6 +35,16 @@
     ]
   };
   function equipped(s, region, id) { return !!s.equipment && s.equipment[region] === id; }
+  // Shared by input handling, animation and the player's aim guide.
+  // Projection and guard use the incoming shot's angle of travel.
+  const bladeTypes={
+    steel:Object.freeze({reach:54,damage:2,duration:.22,recovery:.43}),
+    anchor:Object.freeze({reach:40,damage:3,duration:.34,recovery:.72})
+  };
+  const guardDot=s=>equipped(s,'tidal-abbey','wide-guard')?-.25:.35;
+  const bladeProfile=s=>equipped(s,'verdant-aqueduct','heavy-strike')?bladeTypes.anchor:bladeTypes.steel;
+  const cutReach=70,slashDot=.1;
+  PW.combat=Object.freeze({guardDot,bladeProfile,cutReach,slashDot});
   function equipmentChoices(s) {
     if (!s || s.status !== 'cleared' || !s.flags || !s.flags['beacon:' + s.regionId]) return [];
     return arr(EQUIPMENT[s.regionId]).map(choice => Object.assign({}, choice));
@@ -667,6 +677,22 @@
     }
   }
 
+  // The 28px thumbstick gives the distant Abbey seals barely a pixel of
+  // tolerance. Settle a near miss only while intercepting their direct ray.
+  // The original direction stays under player control in the input layer.
+  function steadyMirror(s) {
+    if (s.roomId !== 'cloister' && s.roomId !== 'sluice') return;
+    const p = s.player, r = s.receivers[0], source = s.emitters[0];
+    if (!source || !r || r.active || r.kind !== 'seal') return;
+    const dx = p.x - source.x, dy = p.y - source.y;
+    if (source.dx * dx + source.dy * dy <= 1 || Math.abs(dx * source.dy - dy * source.dx) > 18) return;
+    const [ax, ay] = unit(r.x - p.x, r.y - p.y);
+    if (p.aimX * ax + p.aimY * ay < Math.cos(Math.PI / 30)) return;
+    if (losClear(s,source.x,source.y,p.x,p.y) && losClear(s,p.x,p.y,r.x,r.y)) {
+      p.aimX = ax; p.aimY = ay;
+    }
+  }
+
   function light(s, dt) {
     const solids = blockers(s), p = s.player;
     s.beams = [];
@@ -734,6 +760,7 @@
     const p = s.player;
     if (p.invulnerable > 0 || p.dashTime > 0 || s.status !== 'playing') return false;
     p.hp--; s.hits++; p.invulnerable = 1.05;
+    s.lastHurt=cause;
     spark(s, p.x, p.y, 'hurt', 10);
     if (p.hp <= 0) {
       p.hp = 0; s.status = 'lost'; p.reflecting = false;
@@ -741,10 +768,11 @@
     } else {
       announce(s, cause === 'water' ? 'Deep water drags at you. Find dry stone.' :
         cause === 'void' ? 'The dark gap returns you to the last safe landing.' :
-        cause === 'glass' ? 'The kiln glass burns. Leave the tile before it flares again.' :
+        cause === 'glass' ? 'The glass flared. Leave the marked area before the next pulse.' :
         cause === 'ring' ? 'Shockwave! Dash through the ring or keep your distance.' :
           cause === 'lob' ? 'A seed bursts at your feet. Leave the landing ring or dash.' :
             cause === 'charge' ? 'The Root Hart tramples you. Sidestep its locked lane.' :
+            cause === 'contact' ? 'Too close. Dodge out of reach before their next swing.' :
               'Face incoming shots with the mirror, or dash clear.', 2.3);
     }
     return true;
@@ -753,11 +781,12 @@
     const e = s.escort;
     if (!e || e.hp <= 0 || e.arrived || e.invulnerable > 0 || s.status !== 'playing') return false;
     e.hp--; e.invulnerable = 1.0;
+    s.lastHurt='escort';
     spark(s, e.x, e.y, 'hurt', 8);
     if (e.hp <= 0) {
       e.hp = 0; s.status = 'lost'; s.player.reflecting = false;
-      announce(s, e.name + ' has fallen. Retry the room and shield ' + (e.name === 'Ilex' ? 'her' : 'them') + ' from the fire.', 8, 3);
-    } else announce(s, e.name + (e.name === 'Ilex' ? ' is hit! Stand between her and the turrets.' : ' is hit! Stand between them and the fire.'), 2.3, 0);
+      announce(s, e.name === 'Cooling Cart' ? 'The cooling cart broke down. Retry the room and guard the rail.' : e.name + ' has fallen. Retry the room and shield her from the fire.', 8, 3);
+    } else announce(s, e.name + (e.name === 'Ilex' ? ' is hit! Stand between her and the turrets.' : ' is hit! Shield the cart from turret fire.'), 2.3, 0);
     return true;
   }
   function removeShots(s, owner) { s.shots = s.shots.filter(sh => sh.friendly || sh.owner !== owner); }
@@ -804,6 +833,14 @@
       'Both keeper circuits catch the changing floor. Strike the exposed core!' :
       'Returned artillery breaks the eclipse shell. Close in and strike!', duration, 1);
   }
+  function releaseValve(s, method) {
+    if (s.roomId !== 'quench' || s.flags['quench-valve'] || s.flags['quench-release']) return false;
+    s.flags['quench-release'] = method;
+    const valve=s.levers.find(l=>l.id==='quench-valve');
+    if (valve) spark(s, valve.x, valve.y-18, 'light', 12);
+    announce(s,(method==='cut'?'Round cut.':'Turret jammed.')+' The lock has released. Slash beside the valve to turn it.', 3, 3);
+    return true;
+  }
   function returnedHit(s, e, sourceOwner) {
     // A friendly (returned) shot touched enemy e. Returns true when it had an effect.
     if (isDefeated(e)) return false;
@@ -837,7 +874,7 @@
       e.phase = 'jammed'; e.timer = 5; e.shotsLeft = 0; e.locked = false; s.returns++;
       if (!e.jammedOnce) { e.jammedOnce = true; award(s, rkey(s, 'jam', e.id), 50); }
       spark(s, e.x, e.y, 'light', 10);
-      announce(s, 'Turret jammed. Move while it sputters.', 2.5, 0);
+      if (!releaseValve(s,'return')) announce(s, 'Turret jammed. Move while it sputters.', 2.5, 0);
       return true;
     }
     if (e.type === 'diver') {
@@ -858,7 +895,7 @@
     return true;
   }
   function slashHit(s, e, damage) {
-    damage = damage || (equipped(s, 'verdant-aqueduct', 'heavy-strike') ? 3 : 2);
+    damage = damage || bladeProfile(s).damage;
     // Heavy weapons never skip one of the Keeper's three authored phases.
     const floor = e.type === 'crown' && e.stage < 3 ? Math.ceil(e.maxHp * (3 - e.stage) / 3) : 0;
     e.hp = Math.max(floor, e.hp - damage);
@@ -1676,6 +1713,7 @@
     s.burstTime = 0; s.burstOrigin = null; s._lastSafe = { x: p.x, y: p.y }; p.lightCharging = false;
     p.dashTime = 0; p.slashTime = 0; p.reflecting = false;
     s.shots = []; s.rings = []; s.particles = []; s.beams = []; s.lobs = [];
+    s.lastHurt=null;
     s.transition = 1; s._exitArmed = false; s._wade = 0; s._sanctuaryCooldown = 0;
     s._glassGrace = 0; s._glassCooldown = 0; s._glassContact = false;
     if (!s.visited.includes(id)) s.visited.push(id);
@@ -1696,6 +1734,7 @@
     s.equipment = Object.assign({}, s.equipment || {}, equipment);
     s._entry = json; s._regionEntry = region;
     s.status = 'playing';
+    s.lastHurt=null;
     s.emitter = s.emitters[0] || null;
     s.transition = 1;
     roomMessage(s, s.room.intro || s.room.name);
@@ -1754,6 +1793,7 @@
     s.equipment = Object.assign({}, s.equipment || {}, equipment);
     s._regionEntry = region;
     s.status = 'playing';
+    s.lastHurt=null;
     s.emitter = s.emitters[0] || null;
     s.transition = 1;
     snapshot(s);
@@ -1831,6 +1871,8 @@
       if (s.enemies.some(e => e.type === 'twin' && !isDefeated(e))) return O.fight || fightHint(s, s.beacon.requires);
     }
     if (s.escort && !s.escort.arrived && s.escort.hp > 0) return O.escort || 'Escort Ilex to safety';
+    if (s.roomId === 'stars' && !s.flags['stars-crossed']) return O.route;
+    if (s.roomId === 'lighthouse' && !gateOpen(s,'lighthouse-crown-lock')) return O.route;
     const gate = s.gates.find(g => !g.open && g.opensWhen && !g.optional);
     if (gate) {
       const c = gate.opensWhen;
@@ -1850,13 +1892,19 @@
     // Optional-room exits stay usable throughout; their HUD should describe the
     // remaining discovery before suggesting the return journey.
     const untaken = id => s.pickups.some(pk => pk.id === id && !pk.taken);
+    if (s.roomId === 'ferry') {
+      if (untaken('seed-lens')) return 'Cut the thorns · turn the prism west for the Seed Lens';
+      if (untaken('ferry-heart')) return 'Dash east over the sinking root for the Ferry Heart';
+    }
     if (s.roomId === 'obs-chart') return untaken('sky-chart') ? O.route : 'Return north to Moving Shutters';
-    if (s.roomId === 'archive') return untaken('keeper-archive') ? O.route :
+    if (s.roomId === 'archive') return untaken('keeper-archive') ?
+      (restored(s, 'channels') ? 'Follow the lit crossing to the Keeper Archive' : O.route) :
       'Return north to Rotating Galleries · east to the Switchback Shoal';
     if (s.roomId === 'quench') {
       const valve = s.levers.some(l => l.id === 'quench-valve' && !l.pulled), edge = untaken('kiln-edge');
+      if (valve && s.flags['quench-release']) return 'Quench valve unlocked · slash beside the wheel';
       if (valve && edge) return O.route;
-      if (valve) return 'Pull the quench valve';
+      if (valve) return 'Slash an incoming round or mirror one into a turret';
       if (edge) return 'Take the Glass Edge';
     }
     if (s.roomId === 'sanctuary') {
@@ -1914,9 +1962,11 @@
       // walls. It destroys, never returns, a shot; there is no farming reward.
       if (!shot.friendly && s.flags['kiln-edge'] && p.slashTime > 0) {
         const dx = nx - p.x, dy = ny - p.y, d = length(dx, dy);
-        if (d <= 70 + shot.r && (dx * p.aimX + dy * p.aimY) / Math.max(EPS, d) > .1 &&
+        if (d <= cutReach + shot.r && (dx * p.aimX + dy * p.aimY) / Math.max(EPS, d) > slashDot &&
           losClear(s, p.x, p.y, nx, ny)) {
-          spark(s, nx, ny, 'slash', 8); continue;
+          spark(s, nx, ny, 'slash', 8);
+          releaseValve(s,'cut');
+          continue;
         }
       }
       if (shot.friendly) {
@@ -1929,7 +1979,7 @@
       } else if (segmentDistance(p.x, p.y, shot.x, shot.y, nx, ny) <= p.r + shot.r + (p.reflecting ? 9 : 0)) {
         const speed = Math.max(EPS, length(shot.vx, shot.vy));
         const facing = p.aimX * (-shot.vx / speed) + p.aimY * (-shot.vy / speed);
-        if (p.reflecting && facing >= (equipped(s, 'tidal-abbey', 'wide-guard') ? -.25 : .35)) {
+        if (p.reflecting && facing >= guardDot(s)) {
           shot.friendly = true; shot.vx = p.aimX * 390; shot.vy = p.aimY * 390;
           shot.x = p.x + p.aimX * 32; shot.y = p.y + p.aimY * 32;
           shot.life = 3;
@@ -1984,7 +2034,8 @@
       if (!s._glassContact) {
         s._glassContact = true;
         s._glassGrace = GLASS_GRACE;
-        announce(s, 'The glass is searing. Move clear before it flares.', 2, 1);
+        announce(s,touching[0].when==='cold'?'Freezing glass. Move off the blue hazard.':
+          'Molten glass. Move off the red hazard.',2,1);
       } else s._glassGrace = Math.max(0, num(s._glassGrace, 0) - dt);
       if (s._glassGrace <= 0 && s._glassCooldown <= 0 && p.invulnerable <= 0 && p.dashTime <= 0) {
         if (hurt(s, 'glass')) s._glassCooldown = GLASS_CADENCE;
@@ -2039,8 +2090,8 @@
           spark(s, p.x, p.y, 'slash', 6);
         }
       } else {
-        const heavy = equipped(s, 'verdant-aqueduct', 'heavy-strike');
-        p.slashTime = heavy ? .34 : .22; p.slashCooldown = heavy ? .72 : .43;
+        const blade=bladeProfile(s);
+        p.slashTime=blade.duration; p.slashCooldown=blade.recovery;
         p.reflecting = false; s._slashSerial++; slashed = true;
       }
     }
@@ -2088,6 +2139,7 @@
     }
 
     escortStep(s, dt);
+    if (input.steady && p.reflecting && !input.slash && aimLength > .01) steadyMirror(s);
     light(s, dt);
     storedLight(s, dt);
     updateGates(s);
@@ -2114,15 +2166,15 @@
       if (isDefeated(e) || e.type === 'turret') continue;
       const dx = e.x - p.x, dy = e.y - p.y, dist = length(dx, dy);
       if (e.type === 'mortar') {
-        if (p.slashTime > 0 && e.lastSlash !== s._slashSerial && dist < e.r + (equipped(s, 'verdant-aqueduct', 'heavy-strike') ? 40 : 54) &&
-          (dx * p.aimX + dy * p.aimY) / Math.max(EPS, dist) > .1 &&
+        if (p.slashTime > 0 && e.lastSlash !== s._slashSerial && dist < e.r + bladeProfile(s).reach &&
+          (dx * p.aimX + dy * p.aimY) / Math.max(EPS, dist) > slashDot &&
           !raySegment(p.x, p.y, dx, dy, walls, dist).rect) {
           e.lastSlash = s._slashSerial; mortarSlash(s, e);
         }
         continue;
       }
-      if (e.exposed > 0 && p.slashTime > 0 && e.lastSlash !== s._slashSerial && dist < e.r + (equipped(s, 'verdant-aqueduct', 'heavy-strike') ? 40 : 54) &&
-        (dx * p.aimX + dy * p.aimY) / Math.max(EPS, dist) > .1 &&
+      if (e.exposed > 0 && p.slashTime > 0 && e.lastSlash !== s._slashSerial && dist < e.r + bladeProfile(s).reach &&
+        (dx * p.aimX + dy * p.aimY) / Math.max(EPS, dist) > slashDot &&
         !raySegment(p.x, p.y, dx, dy, walls, dist).rect) {
         e.lastSlash = s._slashSerial; slashHit(s, e);
       }
@@ -2263,14 +2315,34 @@
     blade.x = end.x; blade.y = end.y;
     if (end.rect || blade.travel >= 320 - EPS) blade.phase = 'returning';
   }
+  function prismGuide(s) {
+    const p=s.player;
+    if(!p.prism)return null;
+    const placed=s.mirrors.filter(m=>m.portable);
+    const near=placed.slice().sort((a,b)=>length(a.x-p.x,a.y-p.y)-length(b.x-p.x,b.y-p.y))[0];
+    const recall=equipped(s,'glass-kiln','prism-recall');
+    const capacity=equipped(s,'glass-kiln','second-prism')?2:1;
+    const plan={near,recall,capacity,placed};
+    if(near&&(recall||length(near.x-p.x,near.y-p.y)<=80))
+      return Object.assign(plan,{action:recall?'Recall':'Lift'});
+    if(placed.length>=capacity)return Object.assign(plan,{action:'Return'});
+    const x=p.x+p.aimX*34,y=p.y+p.aimY*34,r=14;
+    const blocked=x<r||y<r||x>s.room.w-r||y>s.room.h-r||
+      moveSolids(s).some(w=>overlapCircle(x,y,r,w))||
+      s.water.some(w=>w.active&&inRect(x,y,w))||
+      s.bridges.some(b=>overlapCircle(x,y,r,b))||
+      arr(s.voids).some(b=>overlapCircle(x,y,r,b))||
+      arr(s.starPaths).some(b=>overlapCircle(x,y,r,b))||
+      bodies(s).some(o=>o!==p&&length(o.x-x,o.y-y)<o.r+r);
+    const index=(Math.round(Math.atan2(p.aimY,p.aimX)/(Math.PI/4))+8)%8;
+    return Object.assign(plan,{action:blocked?'Blocked':'Place',x,y,r,index});
+  }
+  PW.prismGuide=prismGuide;
   function placeInput(s) {
-    const p = s.player;
-    if (!p.prism) return;
-    const placed = s.mirrors.filter(m => m.portable);
-    const near = placed.slice().sort((a, b) => length(a.x - p.x, a.y - p.y) - length(b.x - p.x, b.y - p.y))[0];
-    const recall = equipped(s, 'glass-kiln', 'prism-recall');
-    const capacity = equipped(s, 'glass-kiln', 'second-prism') ? 2 : 1;
-    if (near && (recall || length(near.x - p.x, near.y - p.y) <= 80)) {
+    const plan=prismGuide(s);
+    if(!plan)return;
+    const p=s.player,{near,recall,capacity,placed,action}=plan;
+    if(action==='Lift'||action==='Recall') {
       s.mirrors = s.mirrors.filter(m => m !== near);
       p.prism = placed.length > 1 ? 'placed' : 'carried';
       s.prismRoom = placed.length > 1 ? s.roomId : null;
@@ -2278,20 +2350,12 @@
       announce(s, recall ? 'Prism recalled to your satchel.' : 'Prism lifted.', 1.5, 0);
       return;
     }
-    if (placed.length < capacity) {
-      const x = p.x + p.aimX * 34, y = p.y + p.aimY * 34, r = 14;
-      const inside = x >= r && y >= r && x <= s.room.w - r && y <= s.room.h - r;
-      const solid = moveSolids(s).some(w => overlapCircle(x, y, r, w));
-      const wet = s.water.some(w => w.active && inRect(x, y, w));
-      const bridge = s.bridges.some(b => overlapCircle(x, y, r, b)) ||
-        arr(s.voids).some(b => overlapCircle(x, y, r, b)) || arr(s.starPaths).some(b => overlapCircle(x, y, r, b));
-      const crowded = bodies(s).some(o => o !== p && length(o.x - x, o.y - y) < o.r + r);
-      if (!inside || solid || wet || bridge || crowded) {
-        announce(s, 'The prism needs dry, open ground.', 2, 0);
-        return;
-      }
-      let index = Math.round(Math.atan2(p.aimY, p.aimX) / (Math.PI / 4)) % 8;
-      if (index < 0) index += 8;
+    if(action==='Blocked') {
+      announce(s, 'The prism needs dry, open ground.', 2, 0);
+      return;
+    }
+    if(action==='Place') {
+      const {x,y,r,index}=plan;
       const id = placed.some(m => m.id === 'prism') ? 'prism-second' : 'prism';
       s.mirrors.push({ id, portable: true, x, y, r, split: false,
         dirs: PRISM_DIRS.map(d => d.slice()), index, lit: false });
@@ -2315,6 +2379,16 @@
     }
     for (const l of s.levers) {
       if (l.pulled || length(l.x - p.x, l.y - p.y) > 60) continue;
+      if (l.id==='seal-lever' && (s.flags.valve || !gateOpen(s,'seal-grille'))) {
+        announce(s, s.flags.valve ? 'The valve is open. The ferry route stays flooded.' :
+          'Light the sluice eye to lift the grille.', 3, 2);
+        continue;
+      }
+      if (l.id==='quench-valve' && !s.flags['quench-release'] && !s.flags[l.flag]) {
+        announce(s,s.flags['kiln-edge'] ? 'Locked. Aim at an incoming round and slash to cut it.' :
+          'Locked. Face a turret with Mirror and send a shot back into it.', 3, 2);
+        continue;
+      }
       l.pulled = true; s.flags[l.flag] = true; s.flags['lever:' + l.id] = true;
       award(s, rkey(s, 'lever', l.id), 50);
       spark(s, l.x, l.y, 'light', 10);

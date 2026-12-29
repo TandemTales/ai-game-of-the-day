@@ -109,7 +109,8 @@ test('Furnace entry fixture earns Quench and Glass Edge before completing the ma
   const objectives = {};
   advance(PW, s, pilot, state => state.roomId === 'rail', 160, state => {
     if (state.roomId === 'quench') {
-      const phase = !state.flags['quench-valve'] ? 'valve' : !state.flags['kiln-edge'] ? 'edge' : 'return';
+      const phase = !state.flags['quench-valve'] ? (state.flags['quench-release']?'ready':'valve') :
+        !state.flags['kiln-edge'] ? 'edge' : 'return';
       objectives[phase] = state.objective;
     }
     if (state.roomId === 'quench' && state.flags['quench-valve']) {
@@ -121,6 +122,8 @@ test('Furnace entry fixture earns Quench and Glass Edge before completing the ma
   });
   expect(valveOpenedSpur).toBe(true);
   expect(objectives.valve).toMatch(/take.*glass edge.*slash.*return.*quench valve/i);
+  expect(objectives.ready).toMatch(/quench valve unlocked.*slash/i);
+  expect(s.flags['quench-release']).toBe('return');
   expect(objectives.edge).toMatch(/take.*glass edge/i);
   expect(objectives.edge).not.toMatch(/return spur/i);
   expect(objectives.return).toMatch(/return spur.*west bank/i);
@@ -161,6 +164,18 @@ test('Quench gives a covered landing, safe Glass Edge pickup, and a real norther
   expect(s.roomId).toBe('furnace');
 });
 
+test('the early valve sprint no longer bypasses both weapon lessons',()=>{
+  const PW=loadPW(), s=fixture(PW,'quench');
+  expect(walkQuench(PW,s,840,280)).toBe(true);
+  expect(walkQuench(PW,s,840,345)).toBe(true);
+  step(PW,s,{ax:0,ay:1,slash:true});
+  expect(s.shots).toHaveLength(0);
+  expect(s.flags['quench-release']).toBeUndefined();
+  expect(s.flags['quench-valve']).toBeUndefined();
+  expect(s.gates.find(g=>g.id==='quench-side-gate').open).toBe(false);
+  expect(s.message).toMatch(/locked/i);
+});
+
 test('Quench supports aimed shot cuts, a recoverable hit, returned-shot jam, and valve shutdown', () => {
   const PW = loadPW();
 
@@ -184,6 +199,12 @@ test('Quench supports aimed shot cuts, a recoverable hit, returned-shot jam, and
   expect(cut.returns).toBe(0);
   expect(quenchTurret(cut).phase).not.toBe('jammed');
   expect(cut.player.hp).toBeGreaterThan(0);
+  expect(cut.flags['quench-release']).toBe('cut');
+  expect(walkQuench(PW,cut,840,427)).toBe(true);
+  expect(walkQuench(PW,cut,840,396)).toBe(true);
+  step(PW,cut,{ax:0,ay:-1,slash:true});
+  expect(cut.flags['quench-valve']).toBe(true);
+  expect(cut.gates.find(g=>g.id==='quench-side-gate').open).toBe(true);
 
   // Walk directly into the first live lane without defense, take a real hit,
   // retreat behind the entrance plinth, then return and make the intended jam.
@@ -276,11 +297,81 @@ test('Stars entry fixture carries earned chart and keeper through the Observator
   expect(lateConsequences).toBe(true);
   expect(s.visited).toContain('archive');
   expect(s.flags['pickup:keeper-archive']).toBe(true);
-  expect(objectives.archiveTask).toMatch(/burst.*archive/i);
+  expect(objectives.archiveTask).toMatch(/lit crossing.*archive/i);
+  expect(objectives.archiveTask).not.toMatch(/burst/i);
   expect(objectives.archiveReturn).toMatch(/return/i);
   expect(objectives.archiveReturn).not.toMatch(/retrieve.*archive/i);
   expect(s.gates.find(g => g.id === 'archive-well-gate').open).toBe(true);
   expect(s.cleared.E1).toBe(true);
   expect(s.cleared.E2).toBe(true);
   expect(s.player.hp).toBeGreaterThan(0);
+});
+
+test('only a lit grille and a still-closed valve can secure the dry ferry shortcut', () => {
+  const PW=loadPW();
+  for(const [open,flooded,awarded] of [[false,false,false],[true,true,false],[true,false,true]]) {
+    const s=fixture(PW,'quay');
+    // Isolate the strike beside the dam handle on either side of the flood.
+    const gate=s.gates.find(g=>g.id==='seal-grille');
+    gate.open=open;
+    s.flags.valve=flooded;
+    Object.assign(s.player,{x:84,y:470});
+    PW.step(s,{slash:true,ax:-1,ay:0},1/60);
+    expect(!!s.flags['dam-sealed']).toBe(awarded);
+    expect(s.levers.find(l=>l.id==='seal-lever').pulled).toBe(awarded);
+    expect(s.score).toBe(awarded?50:0);
+  }
+});
+
+test('the HUD names the uncovered objective at each special crossing', () => {
+  const PW=loadPW();
+  for(const [id,match] of [['stars',/landing bell/i],['lighthouse',/lighthouse east/i],['ferry',/seed lens/i],['quay',/valve lever/i]]) {
+    const s=fixture(PW,id);
+    expect(s.objective).toMatch(match);
+  }
+});
+
+test('The restored channels change the Keeper Archive objective and support the crossing without a burst', () => {
+  const PW = loadPW(), s = fixture(PW, 'archive');
+  expect(s.objective).toMatch(/burst/i);
+  s.flags['restoration-choice'] = 'channels';
+  step(PW, s);
+  expect(s.objective).toMatch(/lit crossing.*archive/i);
+  expect(s.burstTime).toBe(0);
+  expect(s.starPaths.length).toBeGreaterThan(0);
+  expect(s.starPaths.every(path => path.active)).toBe(true);
+});
+
+test('A fatal glass burn reports the actual danger and retry clears its hint', () => {
+  const PW = loadPW(), s = fixture(PW, 'furnace');
+  Object.assign(s.player, { hp: 1, invulnerable: 0, x: 302, y: 260 });
+  step(PW, s, {}, 10);
+  expect(s.status).toBe('playing');
+  expect(s.lastHurt).toBeNull();
+  step(PW, s, {}, 60);
+  expect(s.status).toBe('lost');
+  expect(s.lastHurt).toBe('glass');
+  PW.retryRoom(s);
+  expect(s.status).toBe('playing');
+  expect(s.lastHurt).toBeNull();
+});
+
+test.each([
+  ['cloister', 190, 340, 5, true, true, 'none'],
+  ['cloister', 190, 340, 5, false, false, 'none'],
+  ['cloister', 190, 340, 8, true, false, 'none'],
+  ['cloister', 190, 362, 5, true, false, 'none'],
+  ['cloister', 446, 340, 5, true, false, 'none'], // Behind the tall pillar.
+  ['sluice', 512, 300, 5, true, false, 'high'],
+  ['sluice', 512, 300, 5, true, true, 'low']
+])('Mirror aim at %s (%d, %d), %d degrees off, steady %s, seal lit %s, tide %s', (room,x,y,degrees,steady,lit,tide) => {
+  const PW = loadPW(), s = fixture(PW, room);
+  if (tide === 'low') s.roomTime = s.tideDef.period - s.tideDef.offset;
+  Object.assign(s.player, {x, y});
+  const r = s.receivers[0];
+  const angle = Math.atan2(r.y-y,r.x-x) + degrees*Math.PI/180;
+  const input = {ax:Math.cos(angle), ay:Math.sin(angle), reflect:true, steady};
+  step(PW, s, input, 6);
+  expect(r.lit).toBe(lit);
+  if (!lit) expect(s.player.aimY).toBeCloseTo(input.ay, 6);
 });

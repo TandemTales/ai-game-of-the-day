@@ -27,6 +27,17 @@ node tools/blender/pack.cjs --compact crimson-descent/assets/lander.glb crimson-
 
 The compact export bakes contact shadows into vertex colors before quantization. The optional mesh reduction uses meshoptimizer 1.2.0. Source sprites were `crimson-descent/assets/CD_rocket_001_small.png` and `crimson-descent/assets/level01/enemy01.png`. The crew design uses the lander sheet for its color palette.
 
+
+## Lumen Pinnacle
+
+The [clockwork moth](lumen-pinnacle/moth.blend) uses three articulated pairs of enamel wings, geared hinges and a separate moving jewel. In the [concept](lumen-pinnacle/moth.webp), the side view and rear gears establish the depth of the shell. The topper sits behind the ball in the cabinet. Playfield coordinates drive the painted fallback and the tilted 3D model, including the flipper pivots, outer edges, bumpers and retractable prism bank.
+
+```sh
+blender -b --factory-startup -P tools/blender/moth.py -- --render
+node tools/blender/pack.cjs --compact lumen-pinnacle/assets/art/moth.glb
+```
+
+For the flat fallback, convert the front render to WebP with transparency. The original .blend and turnaround are for editing. Only the runtime assets are loaded on a visit to the table.
 ## Image prompts
 
 ### [docs/art/nova-striker/turnaround.png](../../docs/art/nova-striker/turnaround.png)
@@ -96,3 +107,15 @@ Use case: precise 3D game character turnaround, wide landscape sheet. One origin
 ### [crimson-descent/assets/canyons.webp](../../crimson-descent/assets/canyons.webp)
 
 Use case: stylized hand painted game texture for wrapping around 3D terrain. Square image entirely filled with a broad detailed layered red sandstone cliff face in a retro science fiction animated movie. Perfectly front facing orthographic side view flat wall. Seamless texture, edges tile horizontally and vertically. Thin, varied, uneven horizontal strata, with deep vertical fissures staggered from layer to layer. Broad natural broken flat planes of stone with very thin bright chipped sunset edge highlights, subtle scuffs, detailed painted brushwork and tiny glowing bits of amber ore. Warm reddish sienna, sunlit terracotta orange, maroon purple shadow palette with darker crevices, lovely atmospheric color shifts. Medium dark. Tight overall texture scale so there are roughly 9 horizontal layers in the square, not a pattern of repeated motifs. Absolutely nothing except rock, no sky, no bottom or ground, no landscape view, no separate boulders, no plants or grass, no bricks, no objects, no characters. No frames or text.
+
+### [docs/art/lumen-pinnacle/moth.webp](../../docs/art/lumen-pinnacle/moth.webp)
+
+Use case: precision 3D model sheet for an original luxury fantasy pinball machine named Lumen Pinnacle. Design one exquisite Art Deco celestial clockwork moth emblemed with a faceted luminous turquoise diamond. Orthographic turnaround on plain charcoal studio background in WIDE 16:9 layout. In the upper left a large complete FRONT view of the ornament, upper right same scale complete BACK view. In the lower middle a separate full thin SIDE view showing plate thickness and hinged pivot mechanism. Leave space between views, no overlap. NO text, numbers or labels. The object is a shallow wide horizontal winged wall relief, wingspan about 3 times its height. Symmetrical swept angular moth wings, each wing made of three separate long tapering midnight lapis enamel feathers edged in polished Art Deco gold with a cyan inlaid line and a magenta cabochon at each outer tip. Gold oval thorax, large single turquoise diamond with bright geometric facets centered over it, tiny navy head and two curling golden antennae. Small hanging gold tail. Back view shows the same metalwork with screws, two geared hinges and brass backplate in place of the jewel. Indicate a physically buildable toy, bold simple geometry, jewels and machined brass. Luminous rich colors, gleaming reflections, lavish AAA product visualization lighting. No surrounding scene or pinball table; show just this one moving piece from three angles.
+
+### [lumen-pinnacle/assets/art/atlas.webp](../../lumen-pinnacle/assets/art/atlas.webp)
+
+Use case: premium fantasy pinball playfield painted artwork. Elegant, richly illustrated 2:3 PORTRAIT poster, filled to the edges, no frame, no lettering. A breathtaking celestial Art Deco observatory at night, a collection of fine nested brass spires rising from a floating crystal mountain above rolling indigo clouds, in the lower center of the painting. A misty violet nebula and arcs of a giant astronomical astrolabe, faint gold radial lines and tiny charted constellations spread across the upper sky around a distant glowing crescent coral moon. The main mountain peak reaches 56% from the top, resting under it at 70% is the floating city suspended over a soft sea of dark midnight blue. Slim elegant golden curls and decorative feathered Art Deco fans in corners. Deep jewel tones, midnight peacock blue, dark indigo, ultramarine, pale turquoise window light, soft luminous amber and restrained magenta accents. Painted dimensional video game background in lavish storybook quality, high detail. Medium dark overall so a silver ball and lighted game pieces will be visible over it. Subtle, no glaring lights. Pure artwork, no pinball hardware, no UI, no text, no signs, no border or margins.
+
+### [lumen-pinnacle/assets/art/observatory.webp](../../lumen-pinnacle/assets/art/observatory.webp)
+
+Use case: background art. Reimagine the world in the reference painting as a new, cinematic ultra-wide 16:9 landscape without any borders or framing. Panoramic airborne view among the sapphire mountains of this floating kingdom at night, dreamy midnight indigo skies full of a few bright constellations and wispy lilac polar aroras. Tiny gilded Art Deco observatories with warm windows and teal copper domes balanced on the edge of the nearest floating crystal cliffs at extreme left and extreme right, looking out over a great sea of soft volumetric blue-violet clouds with subtle pink highlights. A slender crescent moon in the upper left corner. Magical atmospheric perspective, jewel tones and brushwork. Darker values throughout, no bright central focal point, center half is empty night sky and waves of clouds. NO ornate borders, large decorative arcs, suns, frames, text, people, UI elements or diagrams. A painting, not a poster.

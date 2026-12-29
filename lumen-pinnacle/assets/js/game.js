@@ -25,7 +25,7 @@
   }
 
   function makeBall(x, y, vx, vy, bonus) {
-    return { x: x, y: y, vx: vx, vy: vy, r: 12, active: true, bonus: !!bonus, hitCooldown: 0 };
+    return { x: x, y: y, vx: vx, vy: vy, r: 12, active: true, bonus: !!bonus, hitCooldown: 0, flipCooldown: 0, drained:false };
   }
 
   function createState(seed) {
@@ -37,8 +37,10 @@
       multiplier: 1,
       ballsRemaining: 3,
       targets: [false, false, false],
-      balls: [makeBall(590, 930, 0, 0, false)],
+      balls: [makeBall(617, 708, 0, 0, false)],
       flippers: { left: 0, right: 0 },
+      strokes: { left: 0, right: 0 },
+      strikes: [0,0,0],
       input: { left: false, right: false },
       respawnTimer: 0,
       multiballTimer: 0,
@@ -82,10 +84,14 @@
 
   function launch(state) {
     var main = state.balls[0];
-    main.x = 590;
-    main.y = 930;
-    main.vx = -180;
-    main.vy = -700;
+    // Right-hand launch chute clears the end of the prism bank.
+    main.x = 617;
+    main.y = 708;
+    main.vx = [-60, -35, -15][state.ballsRemaining - 1];
+    main.vy = -1060;
+    main.drained = false;
+    main.hitCooldown = main.flipCooldown = 0;
+    state.trail.length = 0;
     main.active = true;
     main.bonus = false;
     state.respawnTimer = 0;
@@ -93,16 +99,8 @@
   }
   function start(state) {
     if (state.status === 'playing') return false;
+    Object.assign(state, createState(state.seed));
     state.status = 'playing';
-    state.score = 0;
-    state.multiplier = 1;
-    state.ballsRemaining = 3;
-    state.targets = [false, false, false];
-    state.balls = [makeBall(590, 930, 0, 0, false)];
-    state.multiballTimer = 0;
-    state.combo = 0;
-    state.comboTimer = 0;
-    state.audioEvents.length = 0;
     emit(state, 'MAKE IT GLOW', '#65f6ee');
     launch(state);
     return true;
@@ -112,11 +110,11 @@
 
   function flipperPose(side, value) {
     var left = side === 'left';
-    var pivot = { x: left ? 246 : 474, y: 906 };
+    var pivot = { x: left ? 204 : 516, y: 906 };
     var rest = left ? 0.38 : Math.PI - 0.38;
     var raised = left ? -0.35 : Math.PI + 0.35;
     var angle = rest + (raised - rest) * clamp(value, 0, 1);
-    return { pivot: pivot, tip: { x: pivot.x + Math.cos(angle) * 154, y: pivot.y + Math.sin(angle) * 154 }, angle: angle };
+    return { pivot: pivot, tip: { x: pivot.x + Math.cos(angle) * 126, y: pivot.y + Math.sin(angle) * 126 }, angle: angle };
   }
   LP.flipperPose = flipperPose;
 
@@ -148,12 +146,15 @@
     var dy = ball.y - bumper.y;
     var d = Math.hypot(dx, dy);
     var limit = bumper.r + ball.r;
-    if (d >= limit || d === 0 || ball.hitCooldown > 0) return false;
+    if (d >= limit || d === 0) return false;
     var nx = dx / d;
     var ny = dy / d;
     ball.x = bumper.x + nx * (limit + 1);
     ball.y = bumper.y + ny * (limit + 1);
-    reflectBall(ball, nx, ny, 1.16);
+    if (ball.vx*nx + ball.vy*ny >= 0) return false;
+    if (ball.hitCooldown > 0) { reflectBall(ball,nx,ny,.92); return true; }
+    state.strikes[bumpers.indexOf(bumper)] = 1;
+    reflectBall(ball, nx, ny, 1.09);
     ball.vx += nx * 110;
     ball.vy += ny * 110;
     ball.hitCooldown = .08;
@@ -165,11 +166,12 @@
   }
 
   function collideTarget(state, ball, target, index) {
+    if (state.targets[index] || state.multiballTimer>0) return false;
     var cx = clamp(ball.x, target.x, target.x + target.w);
     var cy = clamp(ball.y, target.y, target.y + target.h);
     var dx = ball.x - cx;
     var dy = ball.y - cy;
-    if (dx * dx + dy * dy > ball.r * ball.r || ball.hitCooldown > 0) return false;
+    if (dx * dx + dy * dy > ball.r * ball.r) return false;
     if (Math.abs(dx) > Math.abs(dy)) {
       ball.vx = Math.sign(dx || ball.vx) * Math.abs(ball.vx || 300) * 1.04;
       ball.x = cx + Math.sign(dx || 1) * (ball.r + 1);
@@ -186,8 +188,8 @@
         state.targets = [false, false, false];
         state.multiplier = clamp(state.multiplier + 1, 1, 5);
         state.multiballTimer = 10;
-        state.balls.push(makeBall(350, 320, 290, 300, true));
-        state.balls.push(makeBall(370, 340, -300, 260, true));
+        if (state.balls.length < 3) state.balls.push(makeBall(345, 316, 300, 245, true));
+        if (state.balls.length < 3) state.balls.push(makeBall(375, 333, -300, 210, true));
         score(state, 1800, 'PINNACLE MULTIBALL', '#ffc86b', 360, 380);
         cue(state, 'multiball');
         burst(state, 360, 380, '#ffc86b', 40, 260);
@@ -197,31 +199,58 @@
     return true;
   }
 
-  function collideFlipper(state, ball, side, raised) {
-    if (!raised || ball.y < 830 || ball.vy < -80) return false;
+  // Each segment is also drawn by the WebGL and Canvas renderers.
+  var rails = [
+    [65, 158, 151, 75, 6], [655, 158, 569, 75, 6],
+    [65, 708, 104, 815, 9], [104, 815, 204, 906, 9],
+    [655, 708, 616, 815, 9], [616, 815, 516, 906, 9]
+  ];
+  LP.rails = rails;
+  function segment(ball, ax, ay, bx, by, width) {
+    var dx = bx - ax, dy = by - ay;
+    var t = clamp(((ball.x - ax) * dx + (ball.y - ay) * dy) / (dx * dx + dy * dy), 0, 1);
+    var x = ax + t * dx, y = ay + t * dy;
+    var d = Math.hypot(ball.x - x, ball.y - y);
+    if (d > ball.r + width) return null;
+    var nx = d > .001 ? (ball.x - x) / d : 0;
+    var ny = d > .001 ? (ball.y - y) / d : -1;
+    ball.x = x + nx * (ball.r + width + .01);
+    ball.y = y + ny * (ball.r + width + .01);
+    return { nx: nx, ny: ny, t: t, speed: nx * ball.vx + ny * ball.vy };
+  }
+
+  function collideRails(state, ball) {
+    if (ball.y > 187 && ball.y < 670) return;
+    for (var i = 0; i < rails.length; i++) {
+      var r = rails[i];
+      var p = segment(ball, r[0], r[1], r[2], r[3], r[4]);
+      if (!p || p.speed >= 0) continue;
+      var restitution = i < 2 ? .94 : .55;
+      ball.vx -= p.nx * (1 + restitution) * p.speed;
+      ball.vy -= p.ny * (1 + restitution) * p.speed;
+      if (p.speed < -160) cue(state, 'wall');
+    }
+  }
+
+  function collideFlipper(state, ball, side) {
+    if (ball.y < 812 || ball.y > 994) return;
     var pose = flipperPose(side, state.flippers[side]);
-    var ax = pose.pivot.x;
-    var ay = pose.pivot.y;
-    var bx = pose.tip.x;
-    var by = pose.tip.y;
-    var vx = bx - ax;
-    var vy = by - ay;
-    var len2 = vx * vx + vy * vy;
-    var t = clamp(((ball.x - ax) * vx + (ball.y - ay) * vy) / len2, 0, 1);
-    var px = ax + vx * t;
-    var py = ay + vy * t;
-    var dx = ball.x - px;
-    var dy = ball.y - py;
-    if (dx * dx + dy * dy > (ball.r + 13) * (ball.r + 13)) return false;
-    var n = Math.hypot(dx, dy) || 1;
-    ball.x = px + (dx / n) * (ball.r + 14);
-    ball.y = py + (dy / n) * (ball.r + 14);
-    ball.vy = -Math.max(410, Math.abs(ball.vy) * .92 + 210);
-    ball.vx += (ball.x - pose.pivot.x) * (side === 'left' ? 1.8 : -1.8);
-    ball.hitCooldown = .07;
-    score(state, 25, side.toUpperCase() + ' FLIP', '#d8e2f4', ball.x, ball.y);
-    cue(state, 'flipper');
-    return true;
+    var p = segment(ball, pose.pivot.x, pose.pivot.y, pose.tip.x, pose.tip.y, 13);
+    if (!p) return;
+    // Only the powered part of the stroke accelerates the ball.
+    var rising = state.input[side] && state.strokes[side] > 0;
+    if (rising && ball.flipCooldown <= 0 && p.ny < .22) {
+      var aim = side === 'left' ? 1 : -1;
+      var energy = 795 + 400 * p.t;
+      ball.vx = aim * (460 - p.t * 690) + ball.vx * .27;
+      ball.vy = -energy;
+      ball.flipCooldown = .16;
+      score(state, 25, side.toUpperCase() + ' FLIP', '#d8e2f4', ball.x, ball.y);
+      cue(state, 'flipper');
+    } else if (p.speed < 0) {
+      ball.vx -= 1.32 * p.nx * p.speed;
+      ball.vy -= 1.32 * p.ny * p.speed;
+    }
   }
 
   function drain(state, index) {
@@ -230,6 +259,15 @@
       state.balls.splice(index, 1);
       return;
     }
+    if (ball.drained) return;
+    ball.drained = true;
+    // In multiball, keep playing the last surviving orb.
+    if (state.balls.length>1) {
+      state.balls.shift();
+      state.balls[0].bonus=false;
+      return;
+    }
+    state.multiballTimer=0;
     state.ballsRemaining -= 1;
     ball.active = false;
     if (state.ballsRemaining <= 0) {
@@ -249,6 +287,7 @@
 
   function updateBall(state, ball, dt) {
     if (!ball.active) return;
+    ball.flipCooldown = Math.max(0,ball.flipCooldown-dt);
     ball.hitCooldown = Math.max(0, ball.hitCooldown - dt);
     ball.vy += GRAVITY * dt;
     ball.x += ball.vx * dt;
@@ -256,10 +295,13 @@
     if (ball.x < MIN_X + ball.r) { ball.x = MIN_X + ball.r; ball.vx = Math.abs(ball.vx) * 1.01; cue(state, 'wall'); }
     if (ball.x > MAX_X - ball.r) { ball.x = MAX_X - ball.r; ball.vx = -Math.abs(ball.vx) * 1.01; cue(state, 'wall'); }
     if (ball.y < MIN_Y + ball.r) { ball.y = MIN_Y + ball.r; ball.vy = Math.abs(ball.vy) * 1.01; cue(state, 'wall'); }
+    collideRails(state,ball);
     bumpers.forEach(function (bumper) { collideBumper(state, ball, bumper); });
     targets.forEach(function (target, index) { collideTarget(state, ball, target, index); });
-    collideFlipper(state, ball, 'left', state.flippers.left > .45);
-    collideFlipper(state, ball, 'right', state.flippers.right > .45);
+    collideFlipper(state, ball, 'left');
+    collideFlipper(state, ball, 'right');
+    var speed = Math.hypot(ball.vx, ball.vy);
+    if (speed > 1440) {ball.vx*=1440/speed;ball.vy*=1440/speed;}
     if (ball.y < 250 && ball.x < 135 && state.laneCooldown[0] <= 0) {
       state.laneCooldown[0] = 1.2;
       score(state, 150, 'LEFT LANE', '#65f6ee', 110, 180);
@@ -278,10 +320,13 @@
     dt = clamp(Number(dt) || FIXED_DT, 0, .05);
     input = input || state.input;
     state.time += dt;
-    state.input.left = !!input.left;
-    state.input.right = !!input.right;
-    state.flippers.left += ((state.input.left ? 1 : 0) - state.flippers.left) * Math.min(1, dt * 18);
-    state.flippers.right += ((state.input.right ? 1 : 0) - state.flippers.right) * Math.min(1, dt * 18);
+    state.strikes = state.strikes.map(function (v) { return Math.max(0,v-dt*4); });
+    var steps = Math.max(1,Math.ceil(dt*180));
+    var slice = dt/steps;
+    ['left','right'].forEach(function (side) {
+      if (input[side] && !state.input[side]) state.strokes[side] = .14;
+      state.input[side] = !!input[side];
+    });
     state.laneCooldown[0] = Math.max(0, state.laneCooldown[0] - dt);
     state.laneCooldown[1] = Math.max(0, state.laneCooldown[1] - dt);
     state.comboTimer = Math.max(0, state.comboTimer - dt);
@@ -290,17 +335,24 @@
     state.flash = Math.max(0, state.flash - dt * 1.6);
     state.shake = Math.max(0, state.shake - dt * 2.5);
     if (state.multiballTimer > 0) {
-      state.multiballTimer = Math.max(0, state.multiballTimer - dt);
+      state.multiballTimer = state.balls.length<=1 ? 0 : Math.max(0, state.multiballTimer - dt);
       if (state.multiballTimer === 0) state.balls = state.balls.filter(function (ball) { return !ball.bonus; });
     }
     if (!state.balls[0].active && state.ballsRemaining > 0) {
       state.respawnTimer -= dt;
       if (state.respawnTimer <= 0) launch(state);
     }
-    for (var i = state.balls.length - 1; i >= 0; i -= 1) {
-      var ball = state.balls[i];
-      if (ball.active) updateBall(state, ball, dt);
-      if (ball.active === false && ball.y > DRAIN_Y - 20) drain(state, i);
+    for (var sub=0;sub<steps && state.status==='playing';sub++) {
+      ['left','right'].forEach(function (side) {
+        state.strokes[side]=Math.max(0,state.strokes[side]-slice);
+        var direction = state.input[side] ? 1 : -1;
+        state.flippers[side]=clamp(state.flippers[side]+direction*slice*11,0,1);
+      });
+      for (var i = state.balls.length - 1; i >= 0; i -= 1) {
+        var ball = state.balls[i];
+        if (ball.active) updateBall(state, ball, slice);
+        if (!ball.active && !ball.drained && ball.y>DRAIN_Y-20) drain(state, i);
+      }
     }
     state.particles = state.particles.filter(function (particle) {
       particle.life -= dt;
@@ -341,52 +393,59 @@
     ctx.restore();
   }
 
-  function render(state, ctx) {
+  var atlas, moth;
+  var still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function render(state, ctx, time) {
     if (!ctx) return;
-    var shakeX = state.shake ? Math.sin(state.time * 70) * state.shake * 4 : 0;
-    var shakeY = state.shake ? Math.cos(state.time * 61) * state.shake * 3 : 0;
+    ctx.clearRect(0,0,WIDTH,HEIGHT);
+    if (LP.paint3d) LP.paint3d(state,time || state.time);
+    else drawIllustrated(state,ctx);
     ctx.save();
-    ctx.translate(shakeX, shakeY);
-    ctx.clearRect(-8, -8, WIDTH + 16, HEIGHT + 16);
-    var bg = ctx.createRadialGradient(360, 420, 90, 360, 520, 720);
-    bg.addColorStop(0, '#17152f'); bg.addColorStop(.5, '#0b1023'); bg.addColorStop(1, '#04050d');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    for (var grid = 0; grid < 18; grid += 1) {
-      ctx.strokeStyle = 'rgba(117, 146, 214, .07)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(50, 110 + grid * 52); ctx.lineTo(670, 110 + grid * 52); ctx.stroke();
+    if (!still) {
+      // The fast trailing sparks sit just behind the ball.
+      state.trail.forEach(function (point, index) {
+        glowCircle(ctx, point.x, point.y, 2 + index * .22, '#8beaff', point.life * .42);
+      });
+      state.particles.forEach(function (p) {
+        glowCircle(ctx,p.x,p.y,p.size,p.color,clamp(p.life / p.max,0,1));
+      });
     }
-    drawRoundRect(ctx, 46, 48, 628, 986, 76);
-    ctx.fillStyle = '#0c1022'; ctx.fill();
-    ctx.strokeStyle = 'rgba(130, 157, 228, .46)'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.strokeStyle = 'rgba(101, 246, 238, .14)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.save();
-    drawRoundRect(ctx, 67, 69, 586, 946, 62); ctx.clip();
-    var inner = ctx.createLinearGradient(0, 70, 0, 1015);
-    inner.addColorStop(0, '#131838'); inner.addColorStop(.5, '#0e1730'); inner.addColorStop(1, '#101326');
-    ctx.fillStyle = inner; ctx.fillRect(67, 69, 586, 946);
-    ctx.fillStyle = 'rgba(101, 246, 238, .045)'; ctx.fillRect(90, 86, 3, 830); ctx.fillRect(627, 86, 3, 830);
-    for (var star = 0; star < 42; star += 1) {
-      var sx = 92 + ((star * 97) % 530); var sy = 108 + ((star * 173) % 650);
-      ctx.fillStyle = star % 3 === 0 ? 'rgba(255,108,185,.45)' : 'rgba(101,246,238,.34)';
-      ctx.fillRect(sx, sy, star % 4 === 0 ? 3 : 2, star % 4 === 0 ? 3 : 2);
-    }
-    // The crown and shot lanes.
-    ctx.strokeStyle = 'rgba(101,246,238,.32)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(110, 246); ctx.lineTo(110, 156); ctx.quadraticCurveTo(110, 105, 170, 105); ctx.lineTo(550, 105); ctx.quadraticCurveTo(610, 105, 610, 156); ctx.lineTo(610, 246); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,108,185,.24)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(127, 247); ctx.lineTo(127, 160); ctx.quadraticCurveTo(127, 122, 174, 122); ctx.lineTo(546, 122); ctx.quadraticCurveTo(593, 122, 593, 160); ctx.lineTo(593, 247); ctx.stroke();
-    ctx.fillStyle = 'rgba(8,9,24,.6)'; drawRoundRect(ctx, 167, 86, 386, 70, 18); ctx.fill();
-    ctx.strokeStyle = 'rgba(155,123,255,.55)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#aeb8d3'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('LUMEN // PINNACLE', 360, 116);
-    ctx.fillStyle = '#6879a2'; ctx.font = '10px system-ui'; ctx.fillText('BANK THE LIGHT', 360, 137);
-    // Side lane arrows.
-    [0, 1].forEach(function (lane) {
-      var x = lane ? 610 : 110;
-      ctx.strokeStyle = lane ? 'rgba(255,108,185,.72)' : 'rgba(101,246,238,.72)'; ctx.lineWidth = 3;
-      for (var arrow = 0; arrow < 3; arrow += 1) {
-        var ay = 175 + arrow * 45;
-        ctx.beginPath(); ctx.moveTo(x - (lane ? -9 : 9), ay - 8); ctx.lineTo(x, ay); ctx.lineTo(x - (lane ? -9 : 9), ay + 8); ctx.stroke();
+    for (var i=0;i<3;i++) {
+      var b = bumpers[i], t = targets[i];
+      if (state.strikes[i]>0) {
+        ctx.strokeStyle=b.color; ctx.lineWidth=5;
+        ctx.globalAlpha=state.strikes[i];
+        ctx.beginPath();
+        ctx.arc(b.x,b.y,b.r+(1-state.strikes[i])*40,0,TAU);
+        ctx.stroke(); ctx.globalAlpha=1;
       }
+      if (state.targets[i] || state.multiballTimer>0) glowCircle(ctx,t.x+t.w/2,t.y+t.h/2,15,t.color,.35);
+    }
+    state.balls.forEach(function (ball) {
+      if (!ball.active) return;
+      var light = ball.bonus ? '#ffce69' : '#d7fffc';
+      ctx.globalAlpha=.94;
+      ctx.shadowColor=light; ctx.shadowBlur=16; ctx.strokeStyle=light; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(ball.x,ball.y,13,0,TAU); ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function drawIllustrated(state,ctx) {
+    ctx.save();
+    ctx.fillStyle='#0d0f2e';
+    ctx.fillRect(0,0,WIDTH,HEIGHT);
+    if (atlas && atlas.naturalWidth) {
+      ctx.globalAlpha=.8; ctx.drawImage(atlas,0,0,WIDTH,HEIGHT); ctx.globalAlpha=1;
+    }
+    if (moth && moth.naturalWidth) ctx.drawImage(moth,242,16,236,236);
+    ctx.lineCap='round';
+    rails.concat([[59,153,59,708,9],[661,153,661,708,9],[149,69,571,69,9]]).forEach(function (r) {
+      ctx.beginPath(); ctx.moveTo(r[0],r[1]); ctx.lineTo(r[2],r[3]);
+      ctx.strokeStyle='#98531b'; ctx.lineWidth=r[4]*2+5; ctx.stroke();
+      ctx.strokeStyle='#ffcd66'; ctx.lineWidth=r[4]*2; ctx.stroke();
+      ctx.strokeStyle='#2a1f45'; ctx.lineWidth=r[4]*1.4; ctx.stroke();
+      ctx.strokeStyle='#fff2b7'; ctx.lineWidth=r[4]*.5; ctx.stroke();
     });
     // Bumpers.
     bumpers.forEach(function (bumper, index) {
@@ -399,29 +458,15 @@
       ctx.fillStyle = '#f4f8ff'; ctx.font = '700 11px system-ui'; ctx.textAlign = 'center'; ctx.fillText(index === 2 ? 'CORE' : 'ORB', 0, 4);
       ctx.restore();
     });
-    // Prism bank.
-    targets.forEach(function (target, index) {
-      var lit = state.targets[index];
-      var gradient = ctx.createLinearGradient(target.x, target.y, target.x + target.w, target.y);
-      gradient.addColorStop(0, lit ? target.color : '#26304b'); gradient.addColorStop(1, lit ? '#f5f8ff' : '#1a2038');
-      drawRoundRect(ctx, target.x, target.y, target.w, target.h, 8); ctx.fillStyle = gradient; ctx.fill();
-      ctx.strokeStyle = lit ? target.color : 'rgba(200,215,245,.25)'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = lit ? '#10142a' : '#7a88a6'; ctx.font = '700 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText('PRISM ' + (index + 1), target.x + target.w / 2, target.y + 17);
+    targets.forEach(function (t,i) {
+      var lit=state.targets[i] || state.multiballTimer>0;
+      drawRoundRect(ctx,t.x,t.y,t.w,t.h,6);
+      ctx.fillStyle=lit ? '#1d1d36' : t.color; ctx.fill();
+      ctx.strokeStyle=lit ? t.color : '#ffcf79'; ctx.lineWidth=lit ? 2 : 5; ctx.stroke();
+      ctx.font='bold 18px Outfit'; ctx.textAlign='center';
+      ctx.fillStyle=lit ? t.color : '#27193d';
+      ctx.fillText(lit ? '◆  ◆  ◆' : '◇  ◈  ◇',t.x+t.w/2,t.y+18);
     });
-    // Table guide geometry.
-    ctx.strokeStyle = 'rgba(155,123,255,.32)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(105, 680); ctx.quadraticCurveTo(116, 770, 175, 820); ctx.moveTo(615, 680); ctx.quadraticCurveTo(604, 770, 545, 820); ctx.stroke();
-    ctx.strokeStyle = 'rgba(101,246,238,.18)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(162, 660); ctx.quadraticCurveTo(200, 750, 260, 800); ctx.moveTo(558, 660); ctx.quadraticCurveTo(520, 750, 460, 800); ctx.stroke();
-    // Bonus marker.
-    ctx.save(); ctx.translate(360, 690); ctx.rotate(Math.sin(state.time * 1.5) * .04); ctx.strokeStyle = state.multiballTimer > 0 ? '#ffc86b' : 'rgba(255,200,107,.28)'; ctx.lineWidth = 3; ctx.shadowBlur = state.multiballTimer > 0 ? 22 : 0; ctx.shadowColor = '#ffc86b'; ctx.beginPath(); ctx.arc(0, 0, 40, 0, TAU); ctx.stroke(); ctx.fillStyle = state.multiballTimer > 0 ? 'rgba(255,200,107,.18)' : 'rgba(255,200,107,.05)'; ctx.fill(); ctx.fillStyle = '#ffc86b'; ctx.font = '700 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText(state.multiballTimer > 0 ? 'MULTIBALL' : 'MULTI', 0, 3); ctx.restore();
-    // Apron and drains.
-    ctx.fillStyle = '#070914'; ctx.beginPath(); ctx.moveTo(112, 1015); ctx.lineTo(608, 1015); ctx.lineTo(510, 866); ctx.lineTo(210, 866); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,108,185,.22)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(210, 866); ctx.lineTo(112, 1015); ctx.moveTo(510, 866); ctx.lineTo(608, 1015); ctx.stroke();
-    ctx.restore();
-    // Particles and ball trail.
-    state.trail.forEach(function (point, index) { glowCircle(ctx, point.x, point.y, 3 + index * .14, '#65f6ee', point.life * .18); });
-    state.particles.forEach(function (particle) { glowCircle(ctx, particle.x, particle.y, particle.size, particle.color, clamp(particle.life / particle.max, 0, 1)); });
     // Flippers.
     ['left', 'right'].forEach(function (side) {
       var pose = flipperPose(side, state.flippers[side]);
@@ -441,10 +486,6 @@
       ctx.fillStyle = ballGradient; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, TAU); ctx.fill();
       ctx.strokeStyle = ball.bonus ? '#ffc86b' : '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
     });
-    if (state.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (state.flash * .08) + ')'; ctx.fillRect(67, 69, 586, 946); }
-    if (state.event.ttl > 0 && state.status === 'playing') {
-      ctx.save(); ctx.globalAlpha = clamp(state.event.ttl, 0, 1); ctx.textAlign = 'center'; ctx.font = '800 16px system-ui'; ctx.fillStyle = state.event.color; ctx.shadowBlur = 16; ctx.shadowColor = state.event.color; ctx.fillText(state.event.text, 360, 770); ctx.restore();
-    }
     ctx.restore();
   }
   LP.render = render;
@@ -481,64 +522,152 @@
       if (resultNode) resultNode.textContent = response.rank ? 'POSTED — RANK #' + response.rank : 'SCORE POSTED';
       return response;
     }).catch(function () {
-      if (resultNode) resultNode.textContent = 'LEADERBOARD OFFLINE — SCORE KEPT LOCAL';
+      if (resultNode) resultNode.textContent = 'Leaderboard offline. Retry when connected.';
       return { offline: true };
     });
   }
   LP.submitScore = submitScore;
 
   function boot() {
-    var canvas = root.document && root.document.getElementById('gameCanvas');
+    var doc = root.document;
+    function el(id) { return doc.getElementById(id); }
+    var canvas = el('gameCanvas');
     if (!canvas) return;
     var ctx = canvas.getContext('2d');
-    var state = createState();
-    var input = { left: false, right: false };
-    var audio = createAudio();
-    var last = performance.now();
-    var accumulator = 0;
-    var overlay = root.document.getElementById('screenOverlay');
-    var startCard = root.document.getElementById('startCard');
-    var gameOverCard = root.document.getElementById('gameOverCard');
-    var statusText = root.document.getElementById('statusText');
+    atlas = new Image(); atlas.src='assets/art/atlas.webp';
+    moth = new Image(); moth.src='assets/art/moth.webp';
+    var state = LP.state = createState();
+    var input = {left:false,right:false}, holds = new Map();
+    var audio = createAudio(), muted=false;
+    var last = performance.now(), accumulator = 0, idleTime = 0;
+    var rev=0, previousMode='';
+    var submit = el('scoreForm').querySelector('button');
+    function set(id,text) {
+      var node=el(id);
+      if (node.textContent!==String(text)) node.textContent=text;
+    }
     function updateHud() {
-      root.document.getElementById('scoreValue').textContent = formatScore(state.score);
-      root.document.getElementById('multiplierValue').textContent = '×' + state.multiplier;
-      root.document.getElementById('ballsValue').textContent = state.ballsRemaining;
-      var lit = state.targets.filter(Boolean).length;
-      root.document.getElementById('bankValue').textContent = lit + '/3';
-      state.targets.forEach(function (on, index) { root.document.getElementById('prism' + index).classList.toggle('lit', on); });
-      statusText.textContent = state.status === 'playing' ? (state.multiballTimer > 0 ? 'MULTIBALL ACTIVE' : 'TABLE LIVE') : state.status === 'over' ? 'RUN COMPLETE' : 'TABLE READY';
-      if (state.status === 'over') {
-        root.document.getElementById('finalScore').textContent = formatScore(state.score);
-        startCard.hidden = true; gameOverCard.hidden = false; overlay.hidden = false;
+      set('scoreValue',formatScore(state.score));
+      set('multiplierValue','×'+state.multiplier);
+      set('ballsValue',state.ballsRemaining);
+      var multi=state.multiballTimer>0;
+      var lit=multi ? 3 : state.targets.filter(Boolean).length;
+      set('bankValue',lit+'/3');
+      state.targets.forEach(function (on, i) { el('prism'+i).classList.toggle('lit',multi || on); });
+      var message=state.event.ttl>0 ? state.event.text : 'LIGHT THE PRISMS';
+      if (multi) message='MULTIBALL · '+Math.ceil(state.multiballTimer)+'s';
+      else if (state.status==='ready') message='TABLE READY';
+      else if (state.status==='paused') message='PAUSED';
+      else if (state.status==='over') message='RUN COMPLETE';
+      else if (state.balls[0].y>805 && Math.hypot(state.balls[0].vx,state.balls[0].vy)<35 && (input.left||input.right)) message='RELEASE TO ROLL';
+      set('statusText',message);
+      if (previousMode===state.status) return;
+      previousMode=state.status;
+      el('startCard').hidden=state.status!=='ready';
+      el('pauseCard').hidden=state.status!=='paused';
+      el('gameOverCard').hidden=state.status!=='over';
+      el('screenOverlay').hidden=state.status==='playing';
+      el('pause').disabled=state.status!=='playing' && state.status!=='paused';
+      set('pause',state.status==='paused' ? 'Resume' : 'Pause');
+      if (state.status==='over') {
+        clearInput();
+        set('finalScore',formatScore(state.score));
       }
     }
-    function begin() { start(state); startCard.hidden = true; gameOverCard.hidden = true; overlay.hidden = true; }
-    function setFlipper(side, down) { input[side] = down; state.input[side] = down; if (down) audio('flipper'); }
-    function bindButton(id, side) {
-      var button = root.document.getElementById(id);
-      ['pointerdown', 'touchstart'].forEach(function (eventName) { button.addEventListener(eventName, function (event) { event.preventDefault(); setFlipper(side, true); }); });
-      ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel'].forEach(function (eventName) { button.addEventListener(eventName, function (event) { event.preventDefault(); setFlipper(side, false); }); });
+    function refreshInput() {
+      ['left','right'].forEach(function (side) {
+        var down=Array.from(holds.values()).includes(side);
+        if (down && !input[side] && !muted) audio('flipper');
+        input[side]=down;
+        el(side+'Flipper').classList.toggle('pressed',down);
+      });
     }
-    bindButton('leftFlipper', 'left'); bindButton('rightFlipper', 'right');
-    root.document.getElementById('startButton').addEventListener('click', begin);
-    root.document.getElementById('replayButton').addEventListener('click', begin);
-    root.document.getElementById('scoreForm').addEventListener('submit', function (event) { event.preventDefault(); submitScore(state.score, root.document.getElementById('playerName').value, root.document.getElementById('scoreResult')); });
-    root.document.addEventListener('keydown', function (event) {
-      if (event.code === 'ArrowLeft' || event.code === 'KeyA') { event.preventDefault(); setFlipper('left', true); }
-      if (event.code === 'ArrowRight' || event.code === 'KeyD') { event.preventDefault(); setFlipper('right', true); }
-      if (event.code === 'Space' || event.code === 'Enter') { event.preventDefault(); if (state.status !== 'playing') begin(); }
+    function clearInput() { holds.clear(); refreshInput(); }
+    function begin() {
+      if (state.status!=='ready' && state.status!=='over') return;
+      rev++; clearInput();
+      set('scoreResult',''); submit.disabled=false;
+      start(state); updateHud();
+      last=performance.now(); accumulator=0;
+    }
+    function pause() {
+      if (state.status==='playing') state.status='paused';
+      else if (state.status==='paused') state.status='playing';
+      else return;
+      clearInput(); updateHud();
+      last=performance.now(); accumulator=0;
+    }
+    function suspend() { if (state.status==='playing') pause(); }
+    root.addEventListener('blur',suspend);
+    doc.addEventListener('visibilitychange',function () { if (doc.hidden) suspend(); });
+    function release(id) { if (holds.delete(id)) refreshInput(); }
+    function bindPointer(button,side) {
+      button.addEventListener('pointerdown',function (event) {
+        if (state.status!=='playing') return;
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        var box=canvas.getBoundingClientRect();
+        holds.set(event.pointerId,side || (event.clientX<box.left+box.width*.5 ? 'left' : 'right'));
+        refreshInput();
+      });
+      ['pointerup','pointercancel','lostpointercapture'].forEach(function (type) {
+        button.addEventListener(type,function (event) { release(event.pointerId); });
+      });
+    }
+    bindPointer(el('leftFlipper'),'left');
+    bindPointer(el('rightFlipper'),'right');
+    bindPointer(canvas);
+    el('startButton').addEventListener('click',begin);
+    el('replayButton').addEventListener('click',begin);
+    el('pause').addEventListener('click',pause);
+    el('resumeButton').addEventListener('click',pause);
+    el('audio').addEventListener('click',function () {
+      muted=!muted;
+      set('audio',muted ? 'Sound' : 'Mute');
     });
-    root.document.addEventListener('keyup', function (event) {
-      if (event.code === 'ArrowLeft' || event.code === 'KeyA') setFlipper('left', false);
-      if (event.code === 'ArrowRight' || event.code === 'KeyD') setFlipper('right', false);
+    el('scoreForm').addEventListener('submit',function (event) {
+      event.preventDefault();
+      if (state.status!=='over' || submit.disabled) return;
+      submit.disabled=true;
+      set('scoreResult','Posting…');
+      var run=rev, result=doc.createElement('span');
+      submitScore(state.score,el('playerName').value,result).then(function (reply) {
+        if (run!==rev) return;
+        set('scoreResult',result.textContent);
+        submit.disabled=!reply.offline;
+      });
     });
-    canvas.addEventListener('pointerdown', function () { if (state.status !== 'playing') begin(); });
+    var keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+    doc.addEventListener('keydown',function (event) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,textarea')) return;
+      if (keys[event.code] && state.status==='playing') {
+        event.preventDefault();
+        if (!event.repeat) { holds.set(event.code,keys[event.code]); refreshInput(); }
+      } else if (event.code==='KeyP' || event.code==='Escape') {
+        event.preventDefault(); if (!event.repeat) pause();
+      } else if ((event.code==='Space' || event.code==='Enter') && !event.target.closest('button,a')) {
+        event.preventDefault();
+        if (!event.repeat) { if (state.status==='paused') pause(); else begin(); }
+      }
+    });
+    doc.addEventListener('keyup',function (event) { release(event.code); });
     function frame(now) {
-      var elapsed = Math.min(.1, (now - last) / 1000); last = now; accumulator += elapsed;
-      while (accumulator >= FIXED_DT) { step(state, input, FIXED_DT); accumulator -= FIXED_DT; }
-      while (state.audioEvents.length) audio(state.audioEvents.shift());
-      render(state, ctx); updateHud(); root.requestAnimationFrame(frame);
+      var elapsed = clamp((now-last)/1000,0,.1); last=now;
+      if (state.status==='ready' && !still) idleTime+=elapsed;
+      if (state.status==='playing') {
+        accumulator+=elapsed;
+        while (accumulator>=FIXED_DT) {
+          step(state,input,FIXED_DT);
+          accumulator-=FIXED_DT;
+        }
+      }
+      while (state.audioEvents.length) {
+        var cue=state.audioEvents.shift();
+        if (!muted) audio(cue);
+      }
+      render(state,ctx,state.time+idleTime);
+      updateHud();
+      root.requestAnimationFrame(frame);
     }
     updateHud(); root.requestAnimationFrame(frame);
   }

@@ -93,6 +93,70 @@ describe('Lumen Pinnacle deterministic table slice', () => {
     expect(state.status).toBe('over');
   });
 
+  test('one drain consumes one reserve and automatically relaunches after the delay', () => {
+    const s = LP.createState();
+    LP.start(s);
+    s.balls[0].y = 1130;
+    LP.step(s, {}, 1 / 60);
+    for (let i = 0; i < 30; i++) LP.step(s, {}, 1 / 60);
+    expect(s.ballsRemaining).toBe(2);
+    expect(s.balls[0].active).toBe(false);
+    for (let i = 0; i < 22; i++) LP.step(s, {}, 1 / 60);
+    expect(s.ballsRemaining).toBe(2);
+    expect(s.balls[0].active).toBe(true);
+    expect(s.balls[0].vy).toBeLessThan(0);
+    expect(s.audioEvents.filter(e=>e==='drain')).toHaveLength(1);
+  });
+
+  test('an unassisted launch reaches the top and the table still drains without input', () => {
+    const s = LP.createState();
+    LP.start(s);
+    let peak = Infinity;
+    for(let i=0;i<60*60 && s.status==='playing';i++) {
+      LP.step(s, {}, 1 / 60);
+      peak = Math.min(peak, s.balls[0].y);
+    }
+    expect(peak).toBeLessThan(180);
+    expect(s.audioEvents).toContain('bumper');
+    expect(s.status).toBe('over');
+    LP.start(s);
+    expect(s.time).toBe(0);
+    expect(s.trail).toHaveLength(0);
+    expect(s.particles).toHaveLength(0);
+    expect(s.laneCooldown).toEqual([0,0]);
+  });
+
+  test('mirrored flippers return the ball in opposite directions and leave an open drain', () => {
+    const l = LP.flipperPose('left',0), r = LP.flipperPose('right',0);
+    expect(r.tip.x-l.tip.x).toBeGreaterThan(2*(12+13));
+    const hit = side => {
+      const s = LP.createState();
+      LP.start(s);
+      const p = LP.flipperPose(side,.18);
+      const ball = s.balls[0];
+      ball.x = (p.tip.x+p.pivot.x)*.5;
+      ball.y = (p.tip.y+p.pivot.y)*.5-23;
+      ball.vx = 0;
+      ball.vy = 240;
+      LP.step(s,{[side]:true},1/60);
+      expect(ball.vy).toBeLessThan(-500);
+      return ball.vx;
+    };
+    expect(hit('left')).toBeCloseTo(-hit('right'),5);
+  });
+
+  test('the last surviving multiball orb becomes the main ball', () => {
+    const s = LP.createState();
+    LP.start(s);
+    s.balls.push({...s.balls[0],bonus:true,y:400});
+    s.balls[0].y=1140;
+    s.multiballTimer=5;
+    LP.step(s,{},1/60);
+    expect(s.ballsRemaining).toBe(3);
+    expect(s.balls).toHaveLength(1);
+    expect(s.balls[0].bonus).toBe(false);
+  });
+
   test('score math respects multiplier and score formatting', () => {
     expect(LP.scoreFor(250, 3)).toBe(750);
     expect(LP.scoreFor(250, 0)).toBe(250);

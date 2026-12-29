@@ -25,6 +25,44 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'lumen-pinnacle'(p,phone) {
+    const press=s=>phone?p.tap(s):p.click(s);
+    await p.waitForFunction(()=>LP.state && (LP.paint3d || !document.querySelector('#cabinet').getContext('webgl2')));
+    if (phone) await press('#startButton');
+    else await p.keyboard.press('Space');
+    await p.waitForFunction(()=>LP.state.time>0 && LP.state.balls[0].y<700);
+    if (phone) {
+      const session=await p.context().newCDPSession(p);
+      const touchPoints=await p.evaluate(()=>['leftFlipper','rightFlipper'].map((key,id)=>{
+        const b=document.getElementById(key).getBoundingClientRect();
+        return {id,x:b.x+b.width/2,y:b.y+b.height/2};
+      }));
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints});
+      await p.waitForFunction(()=>LP.state.flippers.left>.3 && LP.state.flippers.right>.3);
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    } else {
+      await p.keyboard.down('ArrowLeft');
+      await p.waitForFunction(()=>LP.state.flippers.left>.3 && !LP.state.flippers.right);
+      await p.keyboard.up('ArrowLeft');
+    }
+    await p.waitForFunction(()=>LP.state.flippers.left===0 && LP.state.flippers.right===0);
+    await press('#pause');
+    const time=await p.evaluate(()=>LP.state.time);
+    await p.waitForTimeout(180);
+    assert.equal(await p.evaluate(()=>LP.state.time),time);
+    await press('#resumeButton');
+    await p.waitForFunction(t=>LP.state.time>t,time);
+    await p.evaluate(()=>{LP.state.ballsRemaining=1; LP.state.balls[0].y=1150;});
+    await p.waitForSelector('#gameOverCard',{state:'visible'});
+    await p.fill('#playerName','');
+    await p.keyboard.type('Ada D');
+    assert.equal(await p.inputValue('#playerName'),'Ada D');
+    assert.equal(await p.evaluate(()=>LP.state.status),'over');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>document.querySelector('#scoreResult').innerText.includes('#25'));
+    await press('#replayButton');
+    assert.equal(await p.evaluate(()=>LP.state.ballsRemaining),3);
+  },
   async 'crimson-descent'(p,phone) {
     const press=s=>phone?p.tap(s):p.click(s);
     await p.waitForFunction(()=>ready && window.descentView);

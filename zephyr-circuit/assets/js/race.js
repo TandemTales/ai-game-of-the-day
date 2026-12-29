@@ -54,6 +54,7 @@
 
   R.state = {
     phase: PHASE.ATTRACT,
+    paused: false,
     trackIndex: 0,
     track: null,
     karts: [],
@@ -81,6 +82,7 @@
     opts = opts || {};
     var st = R.state;
     st.trackIndex = trackIndex;
+    st.paused = false;
     st.track = ZC.Tracks.get(trackIndex);
     st.time = 0;
     st.accumulator = 0;
@@ -94,8 +96,13 @@
     st.brains = [];
     var playerIndex = opts.playerIndex === undefined ? R.FIELD - 1 : opts.playerIndex;
 
+    // Exchange liveries only. Every starting slot keeps its AI skill,
+    // so choosing a favourite never changes the difficulty or the grid.
+    var pick = ROSTER.findIndex(function (entry) { return entry.id === opts.racer; });
+    var swap = pick >= 0 && playerIndex >= 0 && playerIndex < R.FIELD;
     for (var i = 0; i < R.FIELD; i++) {
-      var spec = ROSTER[i % ROSTER.length];
+      var slot = !swap ? i : i === playerIndex ? pick : i === pick ? playerIndex : i;
+      var spec = ROSTER[slot % ROSTER.length];
       var kart = ZC.Kart.create({
         id: spec.id, name: spec.name, colour: spec.colour,
         isPlayer: (i === playerIndex)
@@ -106,7 +113,7 @@
       /* Every kart gets a brain, the player's included: attract mode
          drives the player too, and a null here is a crash waiting for the
          first time anyone opens the menu. */
-      st.brains.push(ZC.AI.makeBrain({ skill: spec.skill }));
+      st.brains.push(ZC.AI.makeBrain({ skill: ROSTER[i % ROSTER.length].skill }));
       if (kart.isPlayer) st.player = kart;
     }
 
@@ -140,7 +147,7 @@
     ZC.emit('race:countdown', R.state);
   };
 
-  R.restart = function () { R.load(R.state.trackIndex); R.beginCountdown(); };
+  R.restart = function () { R.load(R.state.trackIndex, R.state.cupOpts); R.beginCountdown(); };
 
   /* ------------------------------------------------------------------
      The cup
@@ -224,19 +231,13 @@
   /* ------------------------------------------------------------------
      One fixed step of the whole field.
      ------------------------------------------------------------------ */
-  var IDLE_INPUT = { throttle: 0, brake: 0, steer: 0, drift: false, item: false };
-
   function stepField(st, dt) {
     var i, j;
-    var racing = (st.phase === PHASE.RACING || st.phase === PHASE.FINISHED ||
-                  st.phase === PHASE.ATTRACT);
 
     for (i = 0; i < st.karts.length; i++) {
       var kart = st.karts[i];
       var input;
-      if (!racing) {
-        input = IDLE_INPUT;
-      } else if (kart.isPlayer && !st.attractMode) {
+      if (kart.isPlayer && !st.attractMode) {
         input = ZC.Input.state;
       } else {
         input = ZC.AI.drive(kart, st.brains[i], st.track, st.time);
@@ -258,7 +259,7 @@
     /* Items run after placement, because the roulette is weighted by
        position and a kart that has just taken the lead should be drawing
        a leader's odds. */
-    if (racing && st.items && ZC.Items) {
+    if (st.items && ZC.Items) {
       ZC.Items.step(st.items, st.karts, st.track, dt, st.time);
       ZC.Items.aiStep(st.items, st.karts, st.track, st.time, isAIDriven);
       if (st.player && !st.attractMode) {
@@ -275,11 +276,14 @@
 
   R.update = function (dt) {
     var st = R.state;
-    if (!st.track) return;
+    if (!st.track || st.paused) return;
 
     if (st.phase === PHASE.COUNTDOWN) {
       st.countdown -= dt;
       if (st.countdown <= 0) {
+        // Only the part of the frame after green counts toward the lap.
+        dt = -st.countdown;
+        st.countdown = 0;
         st.phase = PHASE.RACING;
         st.time = 0;
         ZC.emit('race:go', st);
@@ -289,6 +293,9 @@
     if (st.phase === PHASE.RACING || st.phase === PHASE.FINISHED ||
         st.phase === PHASE.ATTRACT) {
       st.time += dt;
+    } else {
+      // Kart.step advances lap timers even at rest. Never tick a parked field.
+      return;
     }
 
     /* Fixed-step simulation, decoupled from the frame rate. Catch-up is

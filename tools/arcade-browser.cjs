@@ -25,6 +25,42 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'zephyr-circuit'(p,phone) {
+    p.setDefaultTimeout(55000);
+    const press=s=>phone?p.tap(s):p.click(s);
+    await p.waitForFunction(()=>window.ZCRender?.grid.length===8 && ZCRender.grid.every(m=>m.userData.racer));
+    assert.equal(await p.locator('.zc-driver-icon').count(),8);
+    const id=phone?'thistle':'cobalt';
+    await press('[data-id="'+id+'"]');
+    assert.equal(await p.evaluate(()=>ZC.UI.racer),id);
+    await press('.zc-enter');
+    await p.waitForFunction(()=>ZC.Race.state.phase==='countdown' && ZC.Race.state.countdown<3);
+    assert.deepEqual(await p.evaluate(()=>[ZC.Race.state.player.id,ZC.Race.state.player.raceTime]),[id,0]);
+    if(phone)await press('.zc-pause');
+    else await p.keyboard.press('Escape');
+    await p.waitForSelector('.zc-timeout');
+    const seconds=await p.evaluate(()=>ZC.Race.state.countdown);
+    await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(()=>ZC.Race.state.countdown),seconds);
+    await press('.zc-timeout .zc-primary');
+    if(!phone)await p.keyboard.down('ArrowUp');
+    await p.evaluate(()=>{ZC.Race.state.countdown=.08;});
+    await p.waitForFunction(()=>ZC.Race.state.player.speed>2);
+    if(!phone)await p.keyboard.up('ArrowUp');
+    assert.equal(await p.evaluate(()=>ZCRender.grid.every(m=>m.userData.racer?.model.parent===m)),true);
+    if(phone){
+      assert.equal(await p.evaluate(()=>{
+        const b=document.querySelector('.zc-item').getBoundingClientRect();
+        return b.right<innerWidth*.54 && b.bottom<innerHeight*.3;
+      }),true);
+    }
+    await p.evaluate(()=>ZC.Race.load(1,ZC.Race.state.cupOpts));
+    await p.waitForFunction(()=>ZCRender.stage.panorama.visible && ZC.Race.state.track.id==='thermal-spire');
+    await press('.zc-grid .zc-primary');
+    assert.equal(await p.evaluate(()=>ZC.Race.state.player.id),id);
+    await p.evaluate(()=>ZC.Race.load(2,ZC.Race.state.cupOpts));
+    await p.waitForFunction(()=>ZCRender.stage.panorama.visible && ZC.Race.state.track.id==='cirrus-run');
+  },
   async 'ironwake'(p,phone) {
     p.setDefaultTimeout(45000);
     const press=s=>phone?p.tap(s):p.click(s);

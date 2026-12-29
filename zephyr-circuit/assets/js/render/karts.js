@@ -9,6 +9,7 @@
    only mutates existing transforms and allocates nothing.
    ===================================================================== */
 import * as THREE from 'three';
+import { assemble, drive } from './team.js';
 
 const ZC = window.ZC;
 const GEO = Object.create(null);
@@ -309,6 +310,7 @@ export function buildKart(colourHex, racerId = 'kestrel') {
   }
   const flame = part(root, GEO.flame, MAT.flame, 0, .50, p.rearZ - 1.12, 1, 1, 1, Math.PI / 2); flame.visible = false;
   root.userData = { id, wheels, suspension: wheelSet.suspension, sparks, flame, shell, engine, driver: driver.rig, head: driver.head, animated: driver.animated, animatedParts, spin: 0, wheelX: p.wheelX, rearZ: p.rearZ, driverBaseY: driver.baseY, driverBaseRoll: driver.baseRoll };
+  assemble(root,id);
   return root;
 }
 
@@ -324,34 +326,37 @@ export function syncKart(mesh, kart, track, dt, time) {
 
   const ud = mesh.userData, speedFrac = ZC.clamp01(Math.abs(kart.speed) / 38);
   ud.spin += kart.speed * dt * 2.2;
-  const cornerLoad = ZC.clamp(Math.abs(kart.slip) * speedFrac * .028 + Math.abs(kart.vy) * .004, 0, .07);
-  for (let i = 0; i < ud.wheels.length; i++) {
-    const w = ud.wheels[i]; w.rotation.x = ud.spin;
-    const sus = ud.suspension[i];
-    const spring = Math.sin(time * (12 + speedFrac * 8) + sus.phase) * (.004 + speedFrac * .016);
-    const sideLoad = ZC.clamp(kart.slip * speedFrac * sus.side * .020, -.022, .022);
-    const wheelY = sus.baseY + spring - cornerLoad + sideLoad;
-    w.position.y = wheelY;
-    sus.mesh.position.y = (sus.mountY + wheelY) * .5;
-    sus.mesh.scale.y = Math.max(.08, sus.mountY - wheelY);
-    if (i < 2) w.rotation.y = ZC.clamp(kart.slip * .6, -.5, .5);
-  }
-  const pulse = Math.sin(time * (10 + speedFrac * 13) + ud.wheelX) * speedFrac;
-  ud.shell.position.y = pulse * .035;
-  ud.shell.rotation.z = ZC.clamp(-kart.slip * .12, -.10, .10);
-  ud.engine.position.y = .02 + Math.sin(time * 29 + ud.wheelX) * speedFrac * .018;
-  ud.driver.position.y = ud.driverBaseY + pulse * .055;
-  ud.driver.rotation.z = ud.driverBaseRoll + ZC.clamp(-kart.slip * .30, -.27, .27);
-  ud.head.rotation.y = Math.sin(time * 2.8 + ud.rearZ) * .055 + ZC.clamp(kart.slip * .16, -.12, .12);
-  if (ud.animated) {
-    if (ud.id === 'mantis') ud.animated.rotation.z = Math.sin(time * 8) * .09;
-    else if (ud.id === 'saffron') ud.animated.rotation.z = time * .65;
-    else if (ud.id === 'ember') ud.animated.scale.y = .92 + Math.sin(time * 13) * .08;
-    else if (ud.id === 'moss') ud.animated.rotation.z = Math.sin(time * 3.5) * .13;
-    else ud.animated.rotation.z = ZC.clamp(-kart.slip * .30, -.22, .22);
-  }
-  for (let i = 0; i < ud.animatedParts.length; i++) ud.animatedParts[i].rotation.z -= dt * (9 + speedFrac * 18);
+  drive(ud,kart,dt,speedFrac);
+  if (!ud.racer) {
+    const cornerLoad = ZC.clamp(Math.abs(kart.slip) * speedFrac * .028 + Math.abs(kart.vy) * .004, 0, .07);
+    for (let i = 0; i < ud.wheels.length; i++) {
+      const w = ud.wheels[i]; w.rotation.x = ud.spin;
+      const sus = ud.suspension[i];
+      const spring = Math.sin(time * (12 + speedFrac * 8) + sus.phase) * (.004 + speedFrac * .016);
+      const sideLoad = ZC.clamp(kart.slip * speedFrac * sus.side * .020, -.022, .022);
+      const wheelY = sus.baseY + spring - cornerLoad + sideLoad;
+      w.position.y = wheelY;
+      sus.mesh.position.y = (sus.mountY + wheelY) * .5;
+      sus.mesh.scale.y = Math.max(.08, sus.mountY - wheelY);
+      if (i < 2) w.rotation.y = ZC.clamp(kart.slip * .6, -.5, .5);
+    }
+    const pulse = Math.sin(time * (10 + speedFrac * 13) + ud.wheelX) * speedFrac;
+    ud.shell.position.y = pulse * .035;
+    ud.shell.rotation.z = ZC.clamp(-kart.slip * .12, -.10, .10);
+    ud.engine.position.y = .02 + Math.sin(time * 29 + ud.wheelX) * speedFrac * .018;
+    ud.driver.position.y = ud.driverBaseY + pulse * .055;
+    ud.driver.rotation.z = ud.driverBaseRoll + ZC.clamp(-kart.slip * .30, -.27, .27);
+    ud.head.rotation.y = Math.sin(time * 2.8 + ud.rearZ) * .055 + ZC.clamp(kart.slip * .16, -.12, .12);
+    if (ud.animated) {
+      if (ud.id === 'mantis') ud.animated.rotation.z = Math.sin(time * 8) * .09;
+      else if (ud.id === 'saffron') ud.animated.rotation.z = time * .65;
+      else if (ud.id === 'ember') ud.animated.scale.y = .92 + Math.sin(time * 13) * .08;
+      else if (ud.id === 'moss') ud.animated.rotation.z = Math.sin(time * 3.5) * .13;
+      else ud.animated.rotation.z = ZC.clamp(-kart.slip * .30, -.22, .22);
+    }
+    for (let i = 0; i < ud.animatedParts.length; i++) ud.animatedParts[i].rotation.z -= dt * (9 + speedFrac * 18);
 
+  }
   const tier = kart.drift.tier, sparking = kart.drift.active && tier > 0;
   for (let i = 0; i < ud.sparks.length; i++) {
     const sp = ud.sparks[i]; sp.visible = sparking; if (!sparking) continue;

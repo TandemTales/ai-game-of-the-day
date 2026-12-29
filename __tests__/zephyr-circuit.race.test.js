@@ -307,3 +307,48 @@ describe('the cup', () => {
     }
   });
 });
+
+describe('Zephyr Cup driver choice', () => {
+  test('all eight body styles keep the same grid, AI strengths and cup identity', () => {
+    const { ZC } = fresh();
+    const R = ZC.Race;
+    const original = R.load(0);
+    const skills = original.brains.map(brain => brain.skill);
+    const point = { x:original.player.x, z:original.player.z };
+    for (const {id} of R.ROSTER) {
+      R.startCup({racer:id});
+      const st = R.state;
+      expect(st.player.id).toBe(id);
+      expect(new Set(st.karts.map(k=>k.id)).size).toBe(8);
+      expect(st.brains.map(brain=>brain.skill)).toEqual(skills);
+      expect({x:st.player.x,z:st.player.z}).toEqual(point);
+      expect(st.karts[7].isPlayer).toBe(true);
+      R.restart();
+      expect(st.player.id).toBe(id);
+      R.load(1,st.cupOpts);
+      expect(st.player.id).toBe(id);
+      expect(st.track.id).toBe('thermal-spire');
+    }
+  });
+  test('pausing freezes both the countdown and the simulation', () => {
+    const { ZC } = fresh();
+    const R = ZC.Race;
+    const s = R.startCup({racer:'ember',autoDrive:true});
+    R.beginCountdown();
+    const count = s.countdown;
+    s.paused=true;
+    for(let i=0;i<240;i++)R.update(1/60);
+    expect(s.countdown).toBe(count);
+    s.paused=false;
+    for(let i=0;i<300;i++)R.update(1/60);
+    const time = s.time, z = s.player.z;
+    expect(time).toBeCloseTo(1.8,5);
+    expect(s.player.raceTime).toBeCloseTo(time,1);
+    s.paused=true;
+    for(let i=0;i<90;i++)R.update(1/60);
+    expect(s.time).toBe(time);
+    expect(s.player.z).toBe(z);
+    R.restart();
+    expect(s.paused).toBe(false);
+  });
+});

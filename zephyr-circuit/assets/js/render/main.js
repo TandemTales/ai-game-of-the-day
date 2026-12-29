@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { Stage } from './scene.js';
 import { buildTrack } from './trackmesh.js';
 import { buildKart, syncKart } from './karts.js';
+import { Paddock } from './team.js';
+let paddock;
 import { buildItems, syncItems, disposeItems } from './items.js';
 import { createFX } from './fx.js';
 
@@ -280,6 +282,8 @@ export function resetCamera() {
    ------------------------------------------------------------------ */
 function buildScene() {
   const st = ZC.Race.state;
+  paddock?.release();
+  stage.season(st.track.theme);
 
   if (trackGroup) {
     stage.scene.remove(trackGroup);
@@ -333,7 +337,7 @@ function adaptQuality() {
     ZC.quality.tier--;
     stage.setQuality(ZC.quality.tier);
     if (fx) fx.setQuality(ZC.quality.tier);
-    qualityCooldown = 240;
+    qualityCooldown = msAvg > 58 ? 7 : 70;
   } else if (msAvg < 15 && ZC.quality.tier < 2) {
     ZC.quality.tier++;
     stage.setQuality(ZC.quality.tier);
@@ -351,17 +355,30 @@ const _fxCtx = { karts: null, player: null, camera: null, dt: 0, time: 0, phase:
 function tick(now) {
   if (!running) return;
   requestAnimationFrame(tick);
+  if (document.hidden) { lastTime=now; return; }
 
   let dt = (now - lastTime) / 1000;
   lastTime = now;
   if (!(dt > 0)) dt = 1 / 60;
   msAvg = msAvg * 0.92 + (dt * 1000) * 0.08;
-  dt = Math.min(dt, 1 / 20);
+  dt = Math.min(dt, ZC.MAX_CATCHUP * ZC.STEP_DT);
   frame++;
 
   ZC.Input.update(dt);
 
   const st = ZC.Race.state;
+  if (st.paused) {
+    // Leave the current frame and the camera exactly where the player
+    // paused. Keep lastTime moving so resuming never simulates the break.
+    ZC.Input.lateUpdate();
+    return;
+  }
+  if (st.phase === ZC.Race.PHASE.ATTRACT && ZC.UI?.display?.isConnected && !window.__lockCam) {
+    paddock.render(kartMeshes,ZC.UI,now/1000,dt);
+    ZC.Input.lateUpdate();
+    return;
+  }
+  paddock.release();
   ZC.Race.update(dt);
 
   const time = now / 1000;
@@ -411,6 +428,7 @@ export function boot() {
   if (!canvas) { console.error('[ZC] no canvas'); return; }
 
   stage = new Stage(canvas);
+  paddock = new Paddock(stage);
   ZC.Input.init(canvas);
 
   ZC.Race.load(0, { attract: true });
@@ -433,6 +451,7 @@ export function boot() {
      Deliberately the only thing this module puts on window. */
   window.ZCRender = {
     stage,
+    get grid() { return kartMeshes; },
     get fps() { return 1000 / msAvg; },
     get frame() { return frame; },
     rebuild: buildScene,

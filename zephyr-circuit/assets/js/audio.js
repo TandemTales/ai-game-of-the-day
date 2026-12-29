@@ -500,6 +500,10 @@
     return !!buildLive();
   };
 
+  A.pause = function () {
+    if (ctx && ctx.state === 'running') ctx.suspend().catch(function () {});
+  };
+
   A.toggleMute = function () {
     muted = !muted;
     try { if (ZC.store && ZC.store.set) ZC.store.set('muted', muted); } catch (e) {}

@@ -31,7 +31,7 @@
     b.addEventListener('pointerdown', function (e) {
       e.preventDefault(); e.stopPropagation(); fn(e);
     });
-    b.addEventListener('click', function (e) { e.preventDefault(); });
+    b.addEventListener('click', function (e) { e.preventDefault(); if(e.detail===0)fn(e); });
     return b;
   }
 
@@ -86,14 +86,28 @@
     hud.appendChild(els.timing);
     hud.appendChild(els.speed);
     hud.appendChild(els.charge);
+    els.route=h('canvas','zc-course-map');
+    els.route.width=316;els.route.height=242;
+    els.route.setAttribute('aria-label','Course map with your position in gold');
+    hud.appendChild(els.route);
     hud.appendChild(els.item);
+    hud.appendChild(button('zc-pause','<i></i><i></i>', function(){setPaused(true);},'Pause'));
+    global.addEventListener('keydown',function(e){
+      if(e.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;
+      if(e.code==='KeyM'&&ZC.Audio)ZC.Audio.toggleMute();
+      if(e.code==='Escape'||e.code==='KeyP')setPaused(!R.state.paused);
+      if(e.code==='Enter' && R.state.phase===R.PHASE.ATTRACT && e.target?.tagName!=='BUTTON' && e.target?.tagName!=='A')startRace();
+    });
+    document.addEventListener('visibilitychange',function(){
+      if(document.hidden)setPaused(true);
+    });
     root.appendChild(hud);
 
     els.countdown = h('div', 'zc-countdown',
       '<div class="zc-countdown-content">' +
         '<span class="zc-countdown-kicker">Get ready</span>' +
         '<b class="zc-countdown-value">3</b>' +
-        '<span class="zc-countdown-sub">Hold drift to charge</span>' +
+        '<span class="zc-countdown-sub">Ready on the grid</span>' +
         '<small class="zc-countdown-track">Round 1 · Gullwing Bay</small>' +
       '</div>');
     els.countdown.setAttribute('role', 'status');
@@ -123,6 +137,11 @@
 
     ZC.on('screen', render);
     ZC.on('race:load', function () { render(R.state.phase); });
+    ZC.on('race:countdown', function () {
+      if (countdownTimer) global.clearTimeout(countdownTimer);
+      countdownTimer=0;
+      last.cdClass='';
+    });
     ZC.on('race:go', function () { render(R.PHASE.RACING); });
     ZC.on('race:results', function () {
       /* A lap-split toast fired seconds before the flag was still on
@@ -154,10 +173,48 @@
     el.textContent = s;
   }
 
+  var mapTrack, course;
+  function showCourse(st){
+    var t=st.track;
+    if(t!==mapTrack){
+      mapTrack=t;
+      var minX=Math.min.apply(null,t.px),maxX=Math.max.apply(null,t.px);
+      var minZ=Math.min.apply(null,t.pz),maxZ=Math.max.apply(null,t.pz);
+      var k=Math.min(260/(maxX-minX),190/(maxZ-minZ));
+      course={scale:k,x:158-k*(maxX+minX)/2,y:121-k*(maxZ+minZ)/2,base:h('canvas')};
+      var base=course.base;
+      base.width=316;base.height=242;
+      var c=base.getContext('2d');
+      c.translate(course.x,course.y);
+      c.beginPath();
+      for(var i=0;i<t.count;i+=3)c.lineTo(t.px[i]*k,t.pz[i]*k);
+      c.closePath();c.lineJoin='round';
+      c.lineWidth=19;c.strokeStyle='#090d30d0';c.stroke();
+      c.lineWidth=10;c.strokeStyle='#f8f5ef';c.stroke();
+      c.translate(t.px[0]*k,t.pz[0]*k);c.rotate(Math.atan2(t.tz[0],t.tx[0]));
+      c.fillStyle='#f8bb3a';c.fillRect(-4,-16,8,32);
+    }
+    var ctx=els.route.getContext('2d');
+    ctx.clearRect(0,0,316,242);
+    ctx.drawImage(course.base,0,0);ctx.save();ctx.translate(course.x,course.y);
+    st.karts.forEach(function(kart){
+      if(kart.isPlayer)return;
+      ctx.beginPath();ctx.arc(kart.x*course.scale,kart.z*course.scale,7,0,Math.PI*2);
+      ctx.fillStyle='#'+kart.colour.toString(16).padStart(6,'0');ctx.fill();
+      ctx.strokeStyle='#1c2145';ctx.lineWidth=3;ctx.stroke();
+    });
+    ctx.translate(st.player.x*course.scale,st.player.z*course.scale);
+    ctx.rotate(-st.player.travelYaw);
+    ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(-13,-12);ctx.lineTo(0,-8);ctx.lineTo(13,-12);ctx.closePath();
+    ctx.strokeStyle='#121231';ctx.lineWidth=7;ctx.stroke();ctx.fillStyle='#ffbd18';ctx.fill();
+    ctx.restore();
+  }
+
   U.frame = function (st) {
     if (!root || !st.player || !els.hud) return;
     var p = st.player;
     var racing = st.phase === R.PHASE.RACING || st.phase === R.PHASE.FINISHED;
+    if(racing || st.phase===R.PHASE.COUNTDOWN)showCourse(st);
     root.classList.toggle('is-racing', racing || st.phase === R.PHASE.COUNTDOWN);
     root.classList.toggle('is-countdown', st.phase === R.PHASE.COUNTDOWN);
     root.classList.toggle('is-results', st.phase === R.PHASE.RESULTS);
@@ -234,7 +291,7 @@
       var cdClass = n <= 0 ? 'is-go' : 'is-' + ZC.clamp(n, 1, 3);
       setText(els.countdownValue, 'cd', cdText);
       setText(els.countdownKicker, 'cdKicker', n > 0 ? 'Get ready' : 'Launch');
-      setText(els.countdownSub, 'cdSub', n > 0 ? 'Hold drift to charge' : 'Full throttle');
+      setText(els.countdownSub, 'cdSub', n > 0 ? (ZC.Input.autoThrottle ? 'Auto throttle' : 'Hold W or ↑') : 'Full throttle');
       setText(els.countdownTrack, 'cdTrack',
         'Round ' + (st.round + 1) + ' · ' + st.track.name);
       if (last.cdClass !== cdClass) {
@@ -259,6 +316,7 @@
     var open = (phase === R.PHASE.ATTRACT || phase === R.PHASE.GRID ||
                 phase === R.PHASE.RESULTS || phase === R.PHASE.CUP);
     els.overlay.innerHTML = '';
+    els.overlay.classList.toggle('at-garage',phase===R.PHASE.ATTRACT);
     els.overlay.classList.toggle('is-open', open);
     if (!open) return;
     if (phase === R.PHASE.ATTRACT) return screenMenu();
@@ -281,28 +339,124 @@
      whole cup implemented and unit-tested; only this call was missing. */
   function startRace() {
     if (ZC.Audio && ZC.Audio.resume) ZC.Audio.resume();
-    R.startCup({});
+    R.startCup({racer:U.racer});
     R.beginCountdown();
     render(R.PHASE.COUNTDOWN);
   }
 
+  // Driver choice swaps appearance only. The starting position and AI skills
+  // stay the same, including after a restart or the next championship round.
+  U.racer = 'moss';
+  U.turn = 0;
   function screenMenu() {
     var p = panel('zc-menu');
-    p.appendChild(h('h1', 'zc-logo', 'ZEPHYR<span>CIRCUIT</span>'));
-    p.appendChild(h('p', 'zc-tag',
-      'Eight karts. Three laps. One island, and a long way down.'));
-    p.appendChild(button('zc-btn zc-primary', 'Race', startRace));
-
+    var controls = h('div','zc-entry');
+    controls.appendChild(h('div','zc-marque','<i></i>Sky racing championship<i></i>'));
+    controls.appendChild(h('h1', 'zc-logo', 'ZEPHYR<span>CIRCUIT</span>'));
+    controls.appendChild(h('p', 'zc-tag', 'Three islands &nbsp; / &nbsp; Three laps each'));
+    var grid = h('div','zc-roster');
+    grid.setAttribute('role','group');
+    grid.setAttribute('aria-label','Choose your driver');
+    var view = U.display = h('div','zc-inspect');
+    view.tabIndex=0;
+    view.setAttribute('aria-label','Rotate your kart by dragging or pressing the arrow keys');
+    var picker=h('div','zc-picker');
+    var name=h('div','zc-driver');
+    name.setAttribute('aria-live','polite');
+    function choose(driver) {
+      U.racer=driver.id;
+      U.turn=0;
+      name.textContent=driver.name;
+      p.style.setProperty('--team','#'+driver.colour.toString(16).padStart(6,'0'));
+      Array.from(grid.children).forEach(function(el){
+        el.setAttribute('aria-pressed',String(el.dataset.id===driver.id));
+      });
+    }
+    function shift(by){
+      var i=R.ROSTER.findIndex(function(driver){return driver.id===U.racer;});
+      choose(R.ROSTER[(i+by+R.ROSTER.length)%R.ROSTER.length]);
+    }
+    R.ROSTER.forEach(function (driver) {
+      var portrait=button('zc-driver-icon','<img alt="" draggable="false" src="assets/art/'+driver.id+'.webp">',
+        function(){choose(driver);},driver.name);
+      portrait.title=driver.name;
+      portrait.dataset.id=driver.id;
+      portrait.style.setProperty('--paint','#'+driver.colour.toString(16).padStart(6,'0'));
+      grid.appendChild(portrait);
+    });
+    picker.appendChild(button('zc-cycle','‹',function(){shift(-1);},'Previous driver'));
+    picker.appendChild(name);
+    picker.appendChild(button('zc-cycle','›',function(){shift(1);},'Next driver'));
+    controls.appendChild(grid);
+    controls.appendChild(button('zc-btn zc-primary zc-enter', 'Race <span aria-hidden="true">››</span>', startRace,'Race'));
     var best = R.best();
-    if (best > 0) p.appendChild(h('p', 'zc-best-line', 'Best cup: <b>' + ZC.fmtNum(best) + '</b>'));
-
-    p.appendChild(h('div', 'zc-keys',
-      '<b>W / ↑</b> throttle &nbsp;·&nbsp; <b>A D / ← →</b> steer &nbsp;·&nbsp; ' +
-      '<b>Shift</b> drift &nbsp;·&nbsp; <b>S / ↓</b> brake<br>' +
-      'Hold <b>drift</b> through a corner to bank a boost. Three tiers.'));
-    var a = h('a', 'zc-link', '← Back to Arcade');
+    if (best > 0) controls.appendChild(h('p', 'zc-best-line', 'Best cup · <b>' + ZC.fmtNum(best) + '</b>'));
+    controls.appendChild(h('div', 'zc-keys', ZC.isTouch ?
+      'Auto throttle · Steer and hold <b>Drift</b> in turns.<br>Release to boost. Tap your item to use it.' :
+      '<b>WASD / Arrows</b> Drive &nbsp; <b>Shift</b> Drift &nbsp; <b>E</b> Item &nbsp; <b>Esc</b> Pause<br>'+
+      'Hold drift through a turn. Release to boost.'));
+    var a = h('a', 'zc-link', '← Arcade');
     a.href = '../index.html';
+    var drag=null;
+    view.addEventListener('pointerdown',function(e){
+      e.preventDefault();
+      view.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,x:e.clientX,angle:U.turn};
+    });
+    view.addEventListener('pointermove',function(e){
+      if(drag&&drag.id===e.pointerId)U.turn=drag.angle+(e.clientX-drag.x)*.016;
+    });
+    view.addEventListener('lostpointercapture',function(){drag=null;});
+    view.addEventListener('keydown',function(e){
+      if(/^Arrow(Left|Right)$/.test(e.code))U.turn+=e.code==='ArrowRight' ? .49 : -.49;
+    });
+    p.appendChild(controls);
+    p.appendChild(view);
+    p.appendChild(picker);
     p.appendChild(a);
+    choose(R.ROSTER.find(function(driver){return driver.id===U.racer;}));
+  }
+
+  function setPaused(paused) {
+    var s=R.state;
+    if ((s.phase!==R.PHASE.RACING && s.phase!==R.PHASE.COUNTDOWN) || s.paused===paused) return;
+    s.paused=paused;
+    root.classList.toggle('is-paused',paused);
+    document.querySelectorAll('.is-down').forEach(function(pad){pad.classList.remove('is-down');});
+    for(var key in ZC.Input._virtual)ZC.Input.virtual(key,false);
+    if(!paused){
+      if (ZC.Audio) ZC.Audio.resume();
+      render(s.phase);
+      return;
+    }
+    if(ZC.Audio)ZC.Audio.pause();
+    U.clearToast();
+    els.overlay.innerHTML='';
+    els.overlay.classList.add('is-open');
+    var p=panel('zc-timeout');
+    p.appendChild(h('div','zc-kicker',s.track.name+' · Round '+(s.round+1)));
+    p.appendChild(h('h2',null,'Paused'));
+    p.appendChild(h('p','zc-tag','Release a charged drift to boost.'+(ZC.isTouch?' Tap an item to use it.':' Press E to use your item.')));
+    var resume=button('zc-btn zc-primary','Resume',function(){setPaused(false);});
+    p.appendChild(resume);
+    if (ZC.Audio){
+      var sound=button('zc-btn zc-ghost',ZC.Audio.isMuted()?'Sound off':'Sound on',function(){
+        ZC.Audio.toggleMute();
+        sound.textContent=ZC.Audio.isMuted()?'Sound off':'Sound on';
+      });
+      p.appendChild(sound);
+    }
+    p.appendChild(button('zc-btn zc-ghost','Restart circuit',function(){
+      setPaused(false);
+      R.restart();
+      render(R.PHASE.COUNTDOWN);
+    }));
+    p.appendChild(button('zc-btn zc-ghost','Leave championship',function(){
+      root.classList.remove('is-paused','is-racing','is-countdown');
+      els.countdown.className='zc-countdown';
+      R.load(0,{attract:true});
+    }));
+    resume.focus({preventScroll:true});
   }
 
   function screenGrid() {
@@ -420,6 +574,12 @@
     }
 
     p.appendChild(button('zc-btn zc-primary', 'Race again', startRace));
+
+    p.appendChild(button('zc-btn zc-ghost','Change driver',function(){
+      root.classList.remove('is-results','is-racing');
+      if(ZC.Audio)ZC.Audio.pause();
+      R.load(0,{attract:true});
+    }));
 
     var leaderboard = h('a', 'zc-btn zc-ghost', 'View leaderboard');
     leaderboard.href = '../leaderboard.html?gameId=zephyr-circuit';

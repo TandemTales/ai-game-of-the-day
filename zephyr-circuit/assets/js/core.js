@@ -216,7 +216,8 @@
 
   Input.init = function (canvasEl) {
     global.addEventListener('keydown', function (e) {
-      if (!Input.enabled) return;
+      if (!Input.enabled || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
+      if (e.code === 'Space' && e.target?.tagName === 'BUTTON') return;
       var n = KEYMAP[e.code];
       if (!n) return;
       Input.lastKind = 'key';

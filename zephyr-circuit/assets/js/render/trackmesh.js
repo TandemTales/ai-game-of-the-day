@@ -11,6 +11,8 @@
 import * as THREE from 'three';
 import { PALETTE } from './scene.js';
 
+import { finishSurface, festival, canopy, banner } from './festival.js';
+
 const ZC = window.ZC;
 
 /* How far past the road edge the ground continues. Must match
@@ -73,6 +75,7 @@ export function buildTrack(track) {
   group.add(buildWaterfalls(track, info));
   group.add(buildScenery(track, info));
   group.add(buildStartLine(track, info));
+  group.add(festival(track,info));
   group.name = 'trackWorld';
   return group;
 }
@@ -133,12 +136,12 @@ function buildRoad(track) {
   /* Double-sided as insurance: a kart that falls off the island looks
      back up at the underside of the road on the way down. */
   const mat = new THREE.MeshStandardMaterial({
-    vertexColors: true, side: THREE.DoubleSide, roughness: 0.88, metalness: 0.015,
+    vertexColors: true, side: THREE.DoubleSide, roughness: 0.71, metalness: 0.085,
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   mesh.name = 'road';
-  return mesh;
+  return finishSurface(mesh,'road');
 }
 
 /* ------------------------------------------------------------------
@@ -193,6 +196,7 @@ function buildAsphaltBreakup(track) {
   geo.setIndex(idx);
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
     vertexColors: true, roughness: 0.98, metalness: 0, side: THREE.DoubleSide,
+    transparent:true, opacity:.11,depthWrite:false,
   }));
   mesh.receiveShadow = true;
   mesh.renderOrder = 1;
@@ -226,6 +230,12 @@ function buildSurfaceDetail(track, info) {
     (s) => s % 73 > 58, 'road-patches'));
   group.add(makeRoadRibbon(track, patches, 0.34, 0.07, 0xb0aaa2, 0.2,
     (s) => s % 73 > 58, 'aggregate-scrub'));
+  for(const side of [-1,1]){
+    const rail=new Float32Array(track.count).fill(side*.969);
+    group.add(makeRoadRibbon(track,rail,.235,.07,0xfff4da,.9,null,'edge stripe'));
+    rail.fill(side*.928);
+    group.add(makeRoadRibbon(track,rail,.115,.07,info.theme.trim,.82,(s)=>s%9<5.8,'edge dashes'));
+  }
   group.name = 'surfaceDetail';
   return group;
 }
@@ -312,6 +322,7 @@ function buildShoulderDetail(track, info) {
   geo.setIndex(idx); geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
     vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide,
+    transparent:true,opacity:.17,depthWrite:false,
   }));
   mesh.receiveShadow = true; mesh.name = 'shoulderBreakup';
   return mesh;
@@ -353,7 +364,7 @@ function makeVergeStrip(track, info, name, innerExtra, outerDistance,
   }));
   mesh.receiveShadow = true;
   mesh.name = name;
-  return mesh;
+  return finishSurface(mesh,name);
 }
 
 /* Low groundcover is clustered rather than evenly painted around the loop.
@@ -605,7 +616,7 @@ function buildIsland(track) {
   }));
   mesh.receiveShadow = true;
   mesh.name = 'island';
-  return mesh;
+  return finishSurface(mesh,'island');
 }
 
 /* Two parallel rings of n vertices -> a quad strip between them. */
@@ -1164,24 +1175,13 @@ function buildLandmark(track, info) {
 
 function buildGrowth(track, info) {
   const group = new THREE.Group();
-  const clusterCount = 12, perCluster = 4, count = clusterCount * perCluster;
+  const clusterCount = 25, perCluster = 5, count = clusterCount * perCluster;
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.65, 0.95, 4.5, 6),
     new THREE.MeshStandardMaterial({ color: 0x614535, roughness: 1 }), count);
-  const foliage = colr(info.theme.foliage);
-  const crownMaterials = [
-    new THREE.MeshStandardMaterial({ color: foliage, roughness: 0.95, flatShading: true }),
-    new THREE.MeshStandardMaterial({
-      color: foliage.clone().lerp(colr(0x21382f), 0.28), roughness: 0.98, flatShading: true,
-    }),
-    new THREE.MeshStandardMaterial({
-      color: foliage.clone().lerp(colr(0xc19a68), 0.18), roughness: 0.96, flatShading: true,
-    }),
-  ];
-  const crownGeos = track.theme === 'dusk'
-    ? [new THREE.ConeGeometry(3.2, 9, 6), new THREE.DodecahedronGeometry(3.6, 0), new THREE.ConeGeometry(2.7, 7.5, 5)]
-    : (track.theme === 'noon'
-      ? [new THREE.DodecahedronGeometry(3.6, 0), new THREE.IcosahedronGeometry(3.1, 0), new THREE.ConeGeometry(3.4, 7, 6)]
-      : [new THREE.ConeGeometry(4.2, 8, 7), new THREE.DodecahedronGeometry(3.4, 0), new THREE.ConeGeometry(3.1, 7.3, 5)]);
+  const crownMaterials = [0,1,2].map(()=>new THREE.MeshLambertMaterial({
+    vertexColors:true,flatShading:true,side:THREE.DoubleSide,
+  }));
+  const crownGeos=[0,1,2].map(i=>canopy(i,track.theme==='dusk'));
   const crowns = crownGeos.map((geo, type) => new THREE.InstancedMesh(geo, crownMaterials[type], count));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
@@ -1193,14 +1193,14 @@ function buildGrowth(track, info) {
     const base = Math.floor(((cluster + 0.2 + seeded(cluster, 41) * 0.5) / clusterCount) * track.count);
     const i = (base + Math.floor((member - 1.5) * 4 + (seeded(j, 42) - 0.5) * 8) + track.count) % track.count;
     const sign = cluster & 1 ? info.innerSign : info.outerSign;
-    const d = sign * (track.halfWidth[i] + 8 + seeded(j, 43) * 17);
+    const d = sign * (track.halfWidth[i] + 10 + seeded(j, 43) * 16);
     const along = (seeded(j, 44) - 0.5) * 10;
     const x = track.px[i] + track.rx[i] * d + track.tx[i] * along;
     const y = track.py[i] + track.ry[i] * d;
     const z = track.pz[i] + track.rz[i] * d + track.tz[i] * along;
     const size = 0.7 + seeded(j, 45) * 0.72;
     q.setFromAxisAngle(up, seeded(j, 46) * Math.PI * 2);
-    sc.set(size, size, size); p.set(x, y + 2.25 * size, z); m.compose(p, q, sc); trunk.setMatrixAt(j, m);
+    sc.set(size, size*1.92, size); p.set(x, y + .2 * size, z); m.compose(p, q, sc); trunk.setMatrixAt(j, m);
     p.y = y + (track.theme === 'dusk' ? 7 : 6.2) * size;
     sc.set(size * (0.85 + seeded(j, 47) * 0.35), size, size * (0.85 + seeded(j, 48) * 0.35));
     m.compose(p, q, sc); crowns[j % crowns.length].setMatrixAt(j, m);
@@ -1255,8 +1255,8 @@ function buildRoadsideProps(track, info) {
   };
 
   for (let j = 0; j < rockCount; j++) {
-    const a = place(j, rockCount, 501, 5.2, 10, 13);
-    const size = 0.6 + seeded(j, 502) * 1.25;
+    const a = place(j, rockCount, 501, 12.5, 9, 7);
+    const size = 0.53 + seeded(j, 502) * 1.15;
     q.setFromAxisAngle(up, seeded(j, 503) * Math.PI * 2);
     sc.set(size * (1.1 + seeded(j, 504) * 0.55), size * (0.65 + seeded(j, 505) * 0.5), size);
     p.set(a.x, a.y + sc.y * 0.55, a.z); m.compose(p, q, sc); rockMeshes[j % rockMeshes.length].setMatrixAt(j, m);
@@ -1315,14 +1315,24 @@ function buildStartLine(track, info) {
   const frame = ZC.Track.frameAt(track, 0, {});
   const hw = frame.halfWidth;
 
-  const geo = new THREE.PlaneGeometry(hw * 2, 4, 1, 1);
-  const canvasTex = makeCheckerTexture();
-  const mat = new THREE.MeshLambertMaterial({ map: canvasTex, transparent: false });
-  const line = new THREE.Mesh(geo, mat);
-  line.position.set(frame.x, frame.y + 0.06, frame.z);
-  line.rotation.order = 'YXZ';
-  line.rotation.y = Math.atan2(frame.tx, frame.tz);
-  line.rotation.x = -Math.PI / 2;
+  // Conform the chequers to the cambered surface under the grid.
+  const lineShape=new THREE.BufferGeometry(),positions=[],uv=[],indices=[];
+  for (let j=0;j<=4;j++) {
+    const f=ZC.Track.frameAt(track,ZC.Track.wrapS(track,j-2),{});
+    for(const s of [-1,1]) {
+      const d=s*f.halfWidth;
+      positions.push(f.x+d*f.rx,f.y+d*f.ry+.105,f.z+d*f.rz);
+      uv.push(s<0?0:1,j/4);
+    }
+    const k=2*j;
+    if(j)indices.push(k-2,k-1,k,k,k-1,k+1);
+  }
+  lineShape.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  lineShape.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  lineShape.setIndex(indices);
+  const line = new THREE.Mesh(lineShape,new THREE.MeshBasicMaterial({
+    map:makeCheckerTexture(),side:THREE.DoubleSide
+  }));
   group.add(line);
 
   const gate = new THREE.Group();
@@ -1347,15 +1357,12 @@ function buildStartLine(track, info) {
   }
   const beam = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 5.4, 0.8, 0.9), dark);
   beam.position.y = 8.1; gate.add(beam);
-  const crest = new THREE.Mesh(new THREE.TorusGeometry(4.1, 0.42, 6, 24, Math.PI), glow);
-  crest.position.y = 8.1; crest.rotation.z = Math.PI; gate.add(crest);
+  banner(gate,hw,track);
   group.add(gate);
   group.name = 'startLine';
   return group;
 }
 
-/* Procedurally drawn, like every other pixel in the game — nothing is
-   fetched at runtime. */
 function makeCheckerTexture() {
   const size = 128, squares = 8;
   const cv = document.createElement('canvas');

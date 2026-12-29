@@ -1,3 +1,4 @@
+import { playFrames } from '../src/rig-time.js';
 import * as T from 'three';
 import { clone } from '../src/vendor/three/utils/SkeletonUtils.js';
 
@@ -28,7 +29,7 @@ const umbra=new T.MeshBasicMaterial({map:soft,color:0x09071a,transparent:true,op
 function figure(id,model){
   const flesh=clone(model.scene);
   const mixer=new T.AnimationMixer(flesh);
-  mixer.clipAction(model.animations[0]).play();
+  const pose=playFrames(mixer,model.animations[0]);
   const rig=new T.Group(),body=new T.Group();
   const shadow=new T.Mesh(shadowPlane,umbra);
   shadow.scale.set(.98,1,.55);
@@ -39,7 +40,7 @@ function figure(id,model){
   flesh.position.y=(floor[id]-420)*unit;
   rig.add(flesh);
   body.add(shadow,rig);
-  return {body,rig,pose(frame){mixer.setTime((frame-1)/24);}};
+  return {body,rig,pose};
 }
 
 function camera(cam,w,h,x,y,z,pitch,dist) {

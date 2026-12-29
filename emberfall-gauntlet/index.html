@@ -5846,7 +5846,7 @@
     }
     function lootIcon(kind,x,y,size){
       const cell=iconCell[kind];
-      if(treasure.naturalWidth){
+      if(treasure.complete && treasure.naturalWidth){
         const side=treasure.naturalWidth/2;
         ctx.drawImage(treasure,(cell%2)*side,Math.floor(cell/2)*side,side,side,x-size/2,y-size/2,size,size);
       }else{
@@ -5995,7 +5995,7 @@
     }
 
     function drawBackground(){
-      if (currentMap?.naturalWidth) ctx.drawImage(currentMap, ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+      if (currentMap?.complete && currentMap.naturalWidth) ctx.drawImage(currentMap, ARENA.x, ARENA.y, ARENA.w, ARENA.h);
     }
 
     let renderWidth=0,renderHeight=0;
@@ -6351,7 +6351,7 @@
           // Arcane Armor visual overlay (wizard only)
           if (currentClass === 'wizard' && UPGR.arcaneArmor && UPGR.arcaneArmorUp){
             const img = IMG.arcaneArmor;
-            if (img && img.complete){
+            if (img && img.complete && img.naturalWidth){
               const scale = 0.30;
               const w = img.width * scale;
               const h = img.height * scale;

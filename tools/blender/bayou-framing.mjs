@@ -21,7 +21,7 @@ for(const file of readdirSync(root).filter(f=>f.endsWith('.glb'))){
   for(const [k,first,last] of [['idle',1,48],['walk',49,72],['quick',73,88],['heavy',89,112],['special',113,144],['death',201,232]]) {
     let r=0,hi=0,lo=1;
     for(let n=first;n<=last;n++){
-      mixer.setTime((n-1)/24);
+      mixer.setTime(n/24);
       group.updateMatrixWorld(true);
       for(const mesh of meshes){
         if(mesh.isSkinnedMesh) mesh.skeleton.update();

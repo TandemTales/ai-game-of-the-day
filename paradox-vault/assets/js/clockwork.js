@@ -1,6 +1,7 @@
 // Animated exhibits and a small, reusable 3D render surface for the heist.
 // Only imported on HTTP(S). The classic scripts and Cycles film strips work
 // from disk as well as when WebGL or hardware acceleration is unavailable.
+import { playFrames } from '../../../src/rig-time.js';
 import * as T from 'three';
 import { GLTFLoader } from '../../../src/vendor/three/loaders/GLTFLoader.js';
 import { clone } from '../../../src/vendor/three/utils/SkeletonUtils.js';
@@ -61,18 +62,19 @@ export function open() {
     if (!obj) {
       const actor=clone(models[id].scene);
       const mixer=new T.AnimationMixer(actor);
-      mixer.clipAction(models[id].animations[0]).play();
+      const pose=playFrames(mixer,models[id].animations[0]);
       const pivot=new T.Group();
       pivot.add(actor);
       scene.add(pivot);
-      obj=pool[id][index]={pivot,mixer};
+      obj=pool[id][index]={pivot,pose};
     }
-    const {pivot,mixer}=obj;
+    const {pivot,pose}=obj;
     pivot.visible=true;
     pivot.position.copy(new T.Vector3(x,y,0).applyQuaternion(lens.quaternion));
     pivot.scale.setScalar(1/span);
     pivot.rotation.y=Math.PI+turn;
-    mixer.setTime(frame/24);
+    // The board and portrait clocks start at zero. Blender's frames start at one.
+    pose(frame+1);
     return true;
   }
   function viewport(width,height,pitch,scale) {

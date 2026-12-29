@@ -1,5 +1,6 @@
 // The boathouse uses the original skinned models. Play one interval of the
 // shared action timeline and allow an unrestricted orbit around the cast.
+import { playFrames } from '../src/rig-time.js';
 import * as T from 'three';
 import { order, sizes } from './framing.js';
 import { GLTFLoader } from '../src/vendor/three/loaders/GLTFLoader.js';
@@ -38,7 +39,7 @@ export function showcase(holder, fallback) {
   kicker.position.set(-6,1,-6);
   scene.add(orbit, new T.HemisphereLight(0xfff3ec,0x9587c0,2.12),lamp,rim,kicker);
   holder.append(surface);
-  let lens, current, mixer, serial=0, yaw, pitch, drag, still, frame, start, previous, req;
+  let lens, current, mixer, samplePose, serial=0, yaw, pitch, drag, still, frame, start, previous, req;
   let selected='', clip='idle', clipStart=0, needsUpdate=true;
   function release() {
     cancelAnimationFrame(req);
@@ -47,7 +48,7 @@ export function showcase(holder, fallback) {
       mixer.stopAllAction();
       mixer.uncacheRoot(current.scene);
       dispose(current);
-      current=mixer=null;
+      current=mixer=samplePose=null;
       renderer.renderLists.dispose();
     }
     serial++;
@@ -70,7 +71,7 @@ export function showcase(holder, fallback) {
       model.scene.scale.setScalar(1/816);
       model.scene.position.y=416/816;
       mixer=new T.AnimationMixer(model.scene);
-      mixer.clipAction(model.animations[0]).play();
+      samplePose=playFrames(mixer,model.animations[0]);
       orbit.add(model.scene);
       start=performance.now();
       yaw=Math.PI+.35;
@@ -113,7 +114,7 @@ export function showcase(holder, fallback) {
       else frame=first+n;
     }
     orbit.rotation.y=yaw+(still || stop ? 0 : .135*Math.sin(t*.67));
-    mixer.setTime((frame-1)/24);
+    samplePose(frame);
     // The widest pose is often a staff tip or a wing rather than the body.
     // Use the full sweep of this action for a stable frame at every yaw.
     const sample=sizes[selected][Math.max(0,order.indexOf(clip))];

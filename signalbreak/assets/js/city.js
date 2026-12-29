@@ -1,3 +1,4 @@
+import { playFrames } from '../../../src/rig-time.js';
 import * as T from 'three';
 import { GLTFLoader } from '../../../src/vendor/three/loaders/GLTFLoader.js';
 import { clone } from '../../../src/vendor/three/utils/SkeletonUtils.js';
@@ -53,14 +54,14 @@ const contact=new T.Mesh(new T.PlaneGeometry(.92,.72).rotateX(-Math.PI/2),
 function member(model) {
   const root=clone(model.scene);
   const mixer=new T.AnimationMixer(root);
-  mixer.clipAction(model.animations[0]).play();
+  const pose=playFrames(mixer,model.animations[0]);
   const body=new T.Group();
   root.scale.setScalar(1/860);
   root.position.y=.501;
   const shadow=contact.clone();shadow.position.y=.008;
   body.add(root,shadow);
   root.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
-  return {body,mixer,pose(frame){mixer.setTime((frame-1)/24);}};
+  return {body,mixer,pose};
 }
 
 // The field guide borrows the board renderer while orders are paused. It

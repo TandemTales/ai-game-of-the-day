@@ -435,10 +435,10 @@
     ctx.save();
     ctx.fillStyle='#0d0f2e';
     ctx.fillRect(0,0,WIDTH,HEIGHT);
-    if (atlas && atlas.naturalWidth) {
+    if (atlas && atlas.complete && atlas.naturalWidth) {
       ctx.globalAlpha=.8; ctx.drawImage(atlas,0,0,WIDTH,HEIGHT); ctx.globalAlpha=1;
     }
-    if (moth && moth.naturalWidth) ctx.drawImage(moth,242,16,236,236);
+    if (moth && moth.complete && moth.naturalWidth) ctx.drawImage(moth,242,16,236,236);
     ctx.lineCap='round';
     rails.concat([[59,153,59,708,9],[661,153,661,708,9],[149,69,571,69,9]]).forEach(function (r) {
       ctx.beginPath(); ctx.moveTo(r[0],r[1]); ctx.lineTo(r[2],r[3]);

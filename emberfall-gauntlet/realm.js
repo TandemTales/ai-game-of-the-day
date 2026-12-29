@@ -156,6 +156,7 @@ function gameFrame(g,e){
 // once into a scrollable backing canvas. The actors use a pose atlas made
 // with the same lights and skeleton clips, plus live hover, aim and hit FX.
 const sheets=new Map();
+const ready=img=>!!img?.complete&&img.naturalWidth>0;
 function loadSheet(id){
   if(sheets.has(id))return;
   const image=new Image();
@@ -195,10 +196,10 @@ function atlasRenderer(renderer){
   cache.width=cache.height=1024*density;
   let layout,revision=0,current;
   const layer={
-    has(e){return !!sheets.get(actorId(current,e))?.naturalWidth;},
+    has(e){return ready(sheets.get(actorId(current,e)));},
     draw(e){
       const g=current,id=actorId(g,e),img=sheets.get(id);
-      if(!img?.naturalWidth)return;
+      if(!ready(img))return;
       const {ctx}=g,size=actorSize(g,e);
       const angle=facing(g,e),n=angles(id);
       const col=(Math.round(angle*n/(pi*2))+n)%n;
@@ -221,7 +222,7 @@ function atlasRenderer(renderer){
   brush.globalCompositeOperation='source-in';brush.fillStyle='#08041dcc';brush.fillRect(0,0,96,96);
   return g=>{
     surface.hidden=true;
-    if(!sheets.get(g.hero)?.naturalWidth||!g.map?.naturalWidth)return false;
+    if(!ready(sheets.get(g.hero))||!ready(g.map))return false;
     if(layout!==g.colliders||revision!==artRevision()){
       layout=g.colliders;
       revision=artRevision();
@@ -285,7 +286,7 @@ function adventure(renderer){
     pose(gameFrame(g,e));
   }
   return g=>{
-    if(!models.has(g.hero)||!g.map?.naturalWidth)return false;
+    if(!models.has(g.hero)||!ready(g.map))return false;
     if(layout!==g.colliders || board?.revision!==artRevision()){
       board?.dispose();
       layout=g.colliders;

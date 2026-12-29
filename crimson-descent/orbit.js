@@ -1,3 +1,4 @@
+import { loopClip } from '../src/rig-time.js';
 import * as T from 'three';
 import { GLTFLoader } from '../src/vendor/three/loaders/GLTFLoader.js';
 import { clone } from '../src/vendor/three/utils/SkeletonUtils.js';
@@ -140,7 +141,7 @@ async function orbit(){
     base.add(model);
     scene.add(base);
     const mixer=new T.AnimationMixer(model);
-    mixer.clipAction(source.animations[0]).play();
+    mixer.clipAction(loopClip(source.animations[0])).play();
     const part={model,base,mixer};
     pool[id].push(part);
     return part;

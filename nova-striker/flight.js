@@ -1,3 +1,4 @@
+import { loopClip } from '../src/rig-time.js';
 import * as T from 'three';
 import { GLTFLoader } from '../src/vendor/three/loaders/GLTFLoader.js';
 import { clone } from '../src/vendor/three/utils/SkeletonUtils.js';
@@ -61,7 +62,7 @@ async function createFlightView() {
     root.add(mesh);
     mesh.rotation.x = Math.PI/2; // Blender +Y is the nose of the interceptor
     const mixer = new T.AnimationMixer(mesh);
-    mixer.clipAction(model.animations[0]).play();
+    mixer.clipAction(loopClip(model.animations[0])).play();
     const boss = type.startsWith('X');
     function mount(shape,mat,x,y,z,w,h,angle) {
       const part = new T.Mesh(shape,mat);

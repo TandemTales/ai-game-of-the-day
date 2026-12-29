@@ -1,3 +1,4 @@
+import { playFrames } from '../../../src/rig-time.js';
 import * as T from './vendor/three.module.min.js';
 import { GLTFLoader } from '../../../src/vendor/three/loaders/GLTFLoader.js';
 
@@ -11,7 +12,7 @@ export async function loadSovereign() {
   scene.scale.setScalar(size);
   scene.position.y=373*size;
   const mixer=new T.AnimationMixer(scene);
-  mixer.clipAction(animations[0]).play();
+  const pose=playFrames(mixer,animations[0]);
   const turrets=['Port','Starboard'].map(name=>scene.getObjectByName(name));
   const eye=new T.Object3D();
   eye.position.set(0,201,-23);
@@ -52,7 +53,7 @@ export async function loadSovereign() {
     last=t;
     // The 40-frame stride is baked as a diagonal gait. Flex the shoulder
     // joints on actual siege attacks, never from a speculative cooldown.
-    mixer.setTime(active && enemy.alive ? (4+(t*11)%40)/24 : 0);
+    pose(active && enemy.alive ? 5+(t*11)%40 : 1);
     const yaw=enemy.angle-heading;
     if(active && enemy.alive) heading+=Math.atan2(Math.sin(yaw),Math.cos(yaw))*(1-Math.exp(-dt*.83));
     scene.rotation.y=Math.PI+heading;

@@ -306,6 +306,10 @@ Run at the repository root. The first command builds the editable scene and comp
 
 See [Pulse Loom testing](../../pulse-loom/TESTING.md) for rehearsal, timing, browser and rig checks.
 
+## Animation checks
+
+Each Blender timeline starts at frame 1 at 24 fps. [The frame player](../../src/rig-time.js) accepts the frame number marked in the Blender file, including the last pose. Use `loopClip` on the free-running two-second cycles to remove the leading frame of hold. After changes to a rig, run `node tools/blender/check-rigs.mjs` from the repository root with Node 22.14+ and Three r185 installed. The [check](../../tools/blender/check-rigs.mjs) compares sampled bone transforms with the shipped clip data at every frame, including the endpoints, fractional time and backwards seeks. You can pass a game folder to check its models alone. The Pulse Loom browser test also compares the animated endpoints against independent measurements from Blender.
+
 ## Image prompts
 
 ### [docs/art/nova-striker/turnaround.png](../../docs/art/nova-striker/turnaround.png)

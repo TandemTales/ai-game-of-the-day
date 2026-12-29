@@ -1,5 +1,6 @@
 /* A single copy of each animated racer follows its spot in the field through
    the paddock and all three rounds. A missing asset keeps the procedural kart. */
+import { loopClip } from '../../../../src/rig-time.js';
 import * as T from 'three';
 import { GLTFLoader } from '../../../../src/vendor/three/loaders/GLTFLoader.js';
 
@@ -60,7 +61,7 @@ async function loadRacer(id) {
     }
   });
   const mixer=new T.AnimationMixer(model);
-  mixer.clipAction(data.animations[0]).play();
+  mixer.clipAction(loopClip(data.animations[0])).play();
   const bone=name=>model.getObjectByName(name);
   const wheels=['FrontLeft','FrontRight','BackLeft','BackRight'].map(name=>({
     spin:bone(name),strut:bone('Strut'+name)

@@ -60,7 +60,7 @@ function visible(x,y,r=48) {
 function drawStill(id,x,y,height,angle=0) {
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
   const img=stills[id];
-  if(img.naturalWidth){
+  if(img.complete && img.naturalWidth){
     const h=height*(id==='saucer'?1.35:1.10);
     const w=h*img.width/img.height;
     ctx.drawImage(img,-w/2,-h/2,w,h);

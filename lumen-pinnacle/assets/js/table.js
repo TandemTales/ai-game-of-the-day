@@ -1,3 +1,4 @@
+import { loopClip } from '../../../src/rig-time.js';
 import * as T from 'three';
 import { GLTFLoader } from '../../../src/vendor/three/loaders/GLTFLoader.js';
 
@@ -197,7 +198,7 @@ async function buildTable(LP) {
   });
   crown.add(moth.scene);
   const mixer=new T.AnimationMixer(moth.scene);
-  moth.animations.forEach(clip=>mixer.clipAction(clip).play());
+  moth.animations.forEach(clip=>mixer.clipAction(loopClip(clip)).play());
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let frame=-1, oldSize=0;
   const white=new T.Color('#fff9d9'), dark=new T.Color('#a24b34'), bright=new T.Color('#7cfff5');

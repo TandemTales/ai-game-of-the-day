@@ -25,6 +25,74 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'midnight-menagerie'(p,phone) {
+    const press=selector=>phone?p.tap(selector):p.click(selector);
+    const resume=async()=>{await p.reload({waitUntil:'domcontentloaded'});await press('#continueBtn');};
+    await press('#newRunBtn');
+    await press('.map-node.available');
+    await p.waitForSelector('#hand .card');
+    assert.equal(await p.locator('#hand .card').count(),5);
+    const opening=await p.evaluate(()=>JSON.stringify(G.cb));
+    await resume();
+    assert.equal(await p.evaluate(()=>JSON.stringify(G.cb)),opening,'Restore the original encounter');
+    await p.evaluate(()=>{
+      G.run.pets.push('biscuit');
+      startCombat('fight',['sheetsneak','graverat']);
+      G.cb.hand=[makeCard('jab'),makeCard('hide'),makeCard('sniffout')];
+      renderCombat();
+    });
+    assert.equal(await p.locator('#pBlockBadge').innerText(),'5');
+    const hp=await p.evaluate(()=>G.cb.enemies[0].hp);
+    await press('#hand [data-card="jab"]');
+    await press('#enemyRow .targetable');
+    assert.deepEqual(await p.evaluate(()=>[G.cb.energy,G.cb.enemies[0].hp]),[2,hp-6]);
+    await resume();
+    assert.deepEqual(await p.evaluate(()=>[G.cb.energy,G.cb.enemies[0].hp]),[2,hp-6]);
+    await press('#hand [data-card="sniffout"]');
+    if(phone)await press('#hand .sel');
+    await p.waitForSelector('#modal.visible');
+    await p.keyboard.press('Escape');
+    assert.ok(await p.locator('#modal.visible').count(),'Discard must resolve');
+    await press('#modal .card');
+    await p.waitForFunction(()=>!G.cb.busy);
+    await p.evaluate(()=>{
+      G.cb.hand=[makeCard('hideseek')];G.cb.energy=3;
+      G.cb.block=0;
+      G.cb.enemies.forEach(e=>{e.move=Object.keys(ENEMIES[e.id].moves).find(k=>ENEMIES[e.id].moves[k].type==='attack');});
+      renderCombat();
+    });
+    const incoming=await p.evaluate(()=>G.cb.enemies.reduce((n,e)=>n+(ENEMIES[e.id].moves[e.move].hits||1),0));
+    await press('#hand .card');
+    if(phone)await press('#hand .sel');
+    await press('#endTurnBtn');
+    await p.waitForFunction(()=>G.cb.turn===2&&!G.cb.busy);
+    assert.equal(await p.evaluate(()=>G.run.hp),60-incoming,'Ghostly limits each hit until next turn');
+    await p.evaluate(()=>{
+      G.run.pos=Object.keys(G.run.map.nodes).find(k=>G.run.map.nodes[k].type==='boss');
+      G.run.floor=15;
+      startCombat('boss',['gluttonoven']);
+      G.cb.enemies[0].hp=4;
+      G.cb.hand=[makeCard('moonfang')];
+      G.run.hp=30;renderCombat();saveRun();
+    });
+    await resume();
+    assert.equal(await p.evaluate(()=>G.cb.kind),'boss');
+    await press('#hand .card');
+    if(phone)await press('#hand .sel');
+    await p.waitForSelector('#screen-reward.active');
+    assert.equal(await p.evaluate(()=>G.run.hp),38,'Killing blow heal and Scout both apply');
+    await press('.reward-item');
+    const coins=await p.evaluate(()=>G.run.coins);
+    await resume();
+    assert.ok(await p.locator('#screen-reward.active .taken').count());
+    assert.equal(await p.evaluate(()=>G.run.coins),coins);
+    await press('#rewardDoneBtn');
+    assert.deepEqual(await p.evaluate(()=>[G.run.act,G.run.floor]),[2,0]);
+    await press('#menuBtn');
+    await press('button:has-text("Save and return")');
+    await press('#continueBtn');
+    assert.equal(await p.evaluate(()=>G.screen),'map');
+  },
   async 'gearwell'(p,phone) {
     const press=sel=>phone?p.tap(sel):p.click(sel);
     await press('#mute');

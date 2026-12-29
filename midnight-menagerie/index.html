@@ -12,932 +12,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Midnight Menagerie - Bot Built Arcade</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="../images/botbuiltarcade-icon-face.png">
-  <style>
-    :root {
-      --gold: #FFD700;
-      --moon: #d9f3ff;
-      --violet: #8b5cf6;
-      --rose: #fb7185;
-      --ink: #f8f1dc;
-      --green: #6ee7a0;
-      --red: #ff6b6b;
-      --blue: #7dd3fc;
-      --orange: #fbbf6b;
-      --panel: rgba(10, 8, 26, 0.92);
-      --panel-edge: rgba(255, 215, 0, 0.55);
-      --card-w: 124px;
-      --card-h: 176px;
-    }
-
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-    html, body { height: 100%; min-height: 100dvh; }
-
-    body {
-      margin: 0;
-      color: var(--ink);
-      font-family: 'Press Start 2P', system-ui, sans-serif;
-      background:
-        radial-gradient(circle at 20% 12%, rgba(139, 92, 246, 0.14), transparent 30%),
-        radial-gradient(circle at 82% 8%, rgba(217, 243, 255, 0.10), transparent 26%),
-        linear-gradient(180deg, #07061a 0%, #0e0c2c 52%, #150d22 100%);
-      overflow: hidden;
-      touch-action: manipulation;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    button { font: inherit; cursor: pointer; }
-
-    #app {
-      position: relative;
-      width: 100%;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* ============ TOP BAR ============ */
-    #topbar {
-      display: none;
-      align-items: center;
-      gap: 8px;
-      padding: calc(5px + env(safe-area-inset-top)) 10px 5px;
-      background: linear-gradient(180deg, rgba(6, 5, 18, 0.97), rgba(10, 8, 28, 0.88));
-      border-bottom: 2px solid rgba(255, 215, 0, 0.35);
-      font-size: 10px;
-      z-index: 40;
-      flex-wrap: wrap;
-    }
-    #topbar.visible { display: flex; }
-
-    .tb-stat {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-      padding: 4px 6px;
-      border-radius: 6px;
-      background: rgba(255,255,255,0.05);
-    }
-    .tb-stat .ico { font-size: 12px; font-family: system-ui, sans-serif; }
-    #tbName { color: var(--gold); }
-    #tbHp b { color: var(--red); }
-    #tbCoins b { color: var(--gold); }
-    #tbFloor b { color: var(--moon); }
-    .tb-spacer { flex: 1; }
-
-    .tb-btn {
-      min-height: 30px;
-      padding: 5px 8px;
-      border: 2px solid rgba(217, 243, 255, 0.4);
-      border-radius: 6px;
-      background: rgba(20, 16, 50, 0.9);
-      color: var(--moon);
-      font-size: 9px;
-    }
-    .tb-btn:active { background: rgba(139, 92, 246, 0.6); }
-
-    #petBar {
-      display: none;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 10px;
-      background: rgba(8, 6, 22, 0.9);
-      border-bottom: 1px solid rgba(139, 92, 246, 0.3);
-      overflow-x: auto;
-      scrollbar-width: thin;
-      z-index: 39;
-      min-height: 38px;
-    }
-    #petBar.visible { display: flex; }
-
-    .pet-chip {
-      flex: 0 0 auto;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 32px;
-      height: 32px;
-      border: 2px solid rgba(255, 215, 0, 0.45);
-      border-radius: 8px;
-      background: rgba(30, 22, 64, 0.9);
-      font-size: 17px;
-      font-family: system-ui, sans-serif;
-      cursor: pointer;
-      position: relative;
-    }
-    .pet-chip .ctr {
-      position: absolute;
-      bottom: -3px;
-      right: -3px;
-      font-family: 'Press Start 2P', monospace;
-      font-size: 7px;
-      background: #2d225f;
-      border: 1px solid var(--gold);
-      border-radius: 4px;
-      padding: 1px 2px;
-      color: var(--gold);
-    }
-
-    /* treats (potion) slots */
-    .treat-slot {
-      flex: 0 0 auto;
-      width: 32px;
-      height: 32px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 2px dashed rgba(217, 243, 255, 0.3);
-      border-radius: 50%;
-      background: rgba(12, 10, 32, 0.8);
-      font-size: 16px;
-      font-family: system-ui, sans-serif;
-      cursor: pointer;
-    }
-    .treat-slot.filled { border-style: solid; border-color: var(--green); }
-    .treat-divider { flex: 0 0 2px; height: 26px; background: rgba(217,243,255,0.2); margin: 0 4px; }
-
-    /* ============ SCREENS ============ */
-    .screen {
-      position: absolute;
-      inset: 0;
-      display: none;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .screen.active { display: flex; }
-    #screens {
-      position: relative;
-      flex: 1;
-      min-height: 0;
-    }
-
-    .scroll-y { overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-
-    h1, h2, h3 { margin: 0; line-height: 1.4; }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 42px;
-      padding: 10px 16px;
-      border: 2px solid var(--gold);
-      border-radius: 8px;
-      background: linear-gradient(135deg, #2d225f, #42276f);
-      color: #fff;
-      font-size: 11px;
-      text-decoration: none;
-      box-shadow: 0 0 16px rgba(139, 92, 246, 0.28);
-      text-align: center;
-    }
-    .btn:hover, .btn:focus-visible { outline: none; box-shadow: 0 0 20px rgba(255, 215, 0, 0.4); }
-    .btn:active { transform: translateY(1px); }
-    .btn:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
-    .btn.ghost { border-color: rgba(217, 243, 255, 0.45); background: rgba(16, 13, 42, 0.85); color: var(--moon); box-shadow: none; }
-    .btn.danger { border-color: var(--rose); background: linear-gradient(135deg, #4a1530, #6b1f3c); }
-    .btn.small { min-height: 32px; padding: 6px 10px; font-size: 9px; }
-
-    /* ============ TITLE SCREEN ============ */
-    #screen-title {
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 20px;
-      gap: 0;
-      overflow-y: auto;
-    }
-    .title-moon {
-      font-size: clamp(44px, 11vw, 84px);
-      font-family: system-ui, sans-serif;
-      line-height: 1;
-      filter: drop-shadow(0 0 24px rgba(217, 243, 255, 0.6));
-      margin-bottom: 6px;
-    }
-    #screen-title h1 {
-      color: var(--gold);
-      font-size: clamp(18px, 5vw, 38px);
-      text-shadow: 0 0 18px rgba(255, 215, 0, 0.45), 3px 3px 0 #41245f;
-      margin-bottom: 8px;
-    }
-    .title-sub {
-      color: var(--moon);
-      font-size: clamp(9px, 2.2vw, 12px);
-      line-height: 1.9;
-      max-width: 560px;
-      margin: 0 auto 18px;
-      opacity: 0.92;
-    }
-    .title-actions { display: flex; flex-direction: column; gap: 10px; width: min(320px, 86vw); margin: 0 auto; }
-    .title-foot { margin-top: 18px; font-size: 8px; color: rgba(217, 243, 255, 0.55); line-height: 1.8; }
-    .title-foot a { color: var(--moon); }
-
-    /* ============ MAP SCREEN ============ */
-    #mapHeader {
-      text-align: center;
-      padding: 8px 10px 4px;
-      font-size: clamp(10px, 2.6vw, 14px);
-      color: var(--gold);
-      text-shadow: 0 0 12px rgba(255, 215, 0, 0.35);
-    }
-    #mapSub { text-align: center; font-size: 8px; color: rgba(217,243,255,0.6); padding-bottom: 6px; }
-    #mapScroll {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      -webkit-overflow-scrolling: touch;
-      position: relative;
-    }
-    #mapCanvasWrap { position: relative; width: 100%; }
-    #mapSvg { display: block; width: 100%; height: auto; }
-
-    .map-node {
-      position: absolute;
-      width: 46px;
-      height: 46px;
-      margin: -23px 0 0 -23px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 50%;
-      border: 2px solid rgba(217, 243, 255, 0.35);
-      background: radial-gradient(circle at 32% 28%, #2a2152, #150f33);
-      font-size: 20px;
-      font-family: system-ui, sans-serif;
-      color: var(--moon);
-      cursor: default;
-      transition: transform 0.15s, box-shadow 0.15s;
-      z-index: 2;
-    }
-    .map-node.available {
-      border-color: var(--gold);
-      cursor: pointer;
-      box-shadow: 0 0 14px rgba(255, 215, 0, 0.55);
-      animation: nodePulse 1.6s ease-in-out infinite;
-    }
-    .map-node.visited { opacity: 0.45; }
-    .map-node.current { border-color: var(--green); box-shadow: 0 0 16px rgba(110, 231, 160, 0.7); }
-    .map-node.boss { width: 64px; height: 64px; margin: -32px 0 0 -32px; font-size: 30px; border-width: 3px; }
-    .map-node.unreachable { opacity: 0.3; }
-    @keyframes nodePulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.12); }
-    }
-
-    /* ============ COMBAT SCREEN ============ */
-    #screen-combat { background: transparent; }
-    #combatArena {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      overflow: hidden;
-      background:
-        radial-gradient(ellipse at 50% 110%, rgba(139, 92, 246, 0.16), transparent 52%),
-        linear-gradient(180deg, rgba(8, 6, 24, 0.4), rgba(14, 9, 34, 0.85));
-    }
-    #combatBgDeco {
-      position: absolute; inset: 0; pointer-events: none; overflow: hidden;
-      font-family: system-ui, sans-serif; opacity: 0.16; font-size: 26px;
-    }
-    #combatBgDeco span { position: absolute; }
-
-    #enemyRow {
-      flex: 1.18;
-      min-height: 0;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-evenly;
-      gap: 4px;
-      padding: 40px 6px 6px;
-      position: relative;
-      z-index: 2;
-    }
-
-    .enemy {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      max-width: 32%;
-      min-width: 0;
-      cursor: pointer;
-      position: relative;
-      transition: transform 0.12s;
-      padding: 4px;
-      border-radius: 10px;
-    }
-    .enemy.targetable { animation: targetGlow 1s ease-in-out infinite; border-radius: 12px; }
-    @keyframes targetGlow {
-      0%, 100% { box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.0); }
-      50% { box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.65); }
-    }
-    .enemy.dying { animation: dieFade 0.5s forwards; pointer-events: none; }
-    @keyframes dieFade { to { opacity: 0; transform: translateY(18px) scale(0.8); } }
-
-    .enemy .intent {
-      font-size: 9px;
-      font-family: 'Press Start 2P', monospace;
-      color: var(--moon);
-      background: rgba(8, 6, 24, 0.88);
-      border: 1px solid rgba(217, 243, 255, 0.35);
-      border-radius: 6px;
-      padding: 3px 6px;
-      white-space: nowrap;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      min-height: 22px;
-    }
-    .enemy .intent .iico { font-family: system-ui, sans-serif; font-size: 12px; }
-
-    .enemy .sprite {
-      font-family: system-ui, sans-serif;
-      font-size: clamp(38px, 9.5vw, 72px);
-      line-height: 1.1;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
-      transition: transform 0.12s;
-    }
-    .enemy.elite .sprite { filter: drop-shadow(0 0 14px rgba(251, 113, 133, 0.8)); }
-    .enemy.boss .sprite { font-size: clamp(54px, 13vw, 100px); filter: drop-shadow(0 0 18px rgba(139, 92, 246, 0.9)); }
-    .enemy .ename { font-size: 8px; color: rgba(248, 241, 220, 0.85); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-
-    .hp-bar {
-      width: clamp(64px, 16vw, 110px);
-      height: 12px;
-      border: 1px solid rgba(0, 0, 0, 0.7);
-      border-radius: 6px;
-      background: #29132a;
-      position: relative;
-      overflow: hidden;
-    }
-    .hp-bar .fill {
-      position: absolute; inset: 0;
-      background: linear-gradient(180deg, #f0566a, #b21d3e);
-      border-radius: 5px;
-      transition: width 0.25s;
-    }
-    .hp-bar .blk {
-      position: absolute; inset: 0;
-      background: rgba(125, 211, 252, 0.35);
-      border-radius: 5px;
-      transition: width 0.25s;
-    }
-    .hp-bar .txt {
-      position: absolute; inset: 0;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 8px; color: #fff; text-shadow: 1px 1px 0 #000;
-      font-family: 'Press Start 2P', monospace;
-    }
-    .block-badge {
-      position: absolute;
-      left: -7px; top: -7px;
-      min-width: 20px; height: 20px;
-      padding: 0 3px;
-      display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at 35% 30%, #9fdcff, #2f7fb8);
-      border: 1px solid #d9f3ff;
-      border-radius: 6px;
-      color: #062033;
-      font-size: 9px;
-      font-family: 'Press Start 2P', monospace;
-      z-index: 3;
-    }
-    .hp-wrap { position: relative; }
-
-    .status-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 2px;
-      justify-content: center;
-      min-height: 16px;
-      max-width: 130px;
-    }
-    .status-chip {
-      font-size: 8px;
-      font-family: 'Press Start 2P', monospace;
-      background: rgba(20, 14, 44, 0.92);
-      border: 1px solid rgba(217, 243, 255, 0.4);
-      border-radius: 4px;
-      padding: 2px 3px;
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      cursor: pointer;
-    }
-    .status-chip .sico { font-family: system-ui, sans-serif; font-size: 10px; }
-    .status-chip.buff { border-color: rgba(110, 231, 160, 0.65); }
-    .status-chip.debuff { border-color: rgba(251, 113, 133, 0.65); }
-
-    /* player row */
-    #playerRow {
-      flex: 0.9;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: clamp(8px, 3vw, 30px);
-      padding: 4px 8px 8px;
-      position: relative;
-      z-index: 2;
-    }
-    #playerBox {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      position: relative;
-    }
-    #playerSprite {
-      font-family: system-ui, sans-serif;
-      font-size: clamp(44px, 10vw, 76px);
-      line-height: 1.1;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
-      transition: transform 0.12s;
-    }
-    #combatPets {
-      display: flex;
-      flex-wrap: wrap-reverse;
-      gap: 2px;
-      max-width: clamp(90px, 24vw, 200px);
-      align-items: flex-end;
-      justify-content: center;
-      font-family: system-ui, sans-serif;
-      font-size: clamp(20px, 4.6vw, 34px);
-    }
-    #combatPets .cpet { filter: drop-shadow(0 3px 5px rgba(0,0,0,0.55)); animation: petBob 2.4s ease-in-out infinite; }
-    @keyframes petBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-
-    .bump-attack { animation: bumpA 0.28s; }
-    @keyframes bumpA { 30% { transform: translateX(16px) } }
-    .bump-attack-left { animation: bumpAL 0.28s; }
-    @keyframes bumpAL { 30% { transform: translateX(-16px) } }
-    .bump-hurt { animation: bumpH 0.3s; }
-    @keyframes bumpH { 25% { transform: translateX(-7px); filter: brightness(2) } 60% { transform: translateX(5px) } }
-
-    /* floating combat text */
-    .float-num {
-      position: absolute;
-      font-family: 'Press Start 2P', monospace;
-      font-size: 14px;
-      pointer-events: none;
-      z-index: 30;
-      animation: floatUp 0.85s forwards;
-      text-shadow: 2px 2px 0 #000;
-    }
-    @keyframes floatUp {
-      0% { opacity: 0; transform: translateY(4px) scale(0.7); }
-      18% { opacity: 1; transform: translateY(-4px) scale(1.15); }
-      100% { opacity: 0; transform: translateY(-34px) scale(1); }
-    }
-
-    /* hand + combat controls */
-    #combatBottom {
-      flex: 0 0 auto;
-      display: flex;
-      flex-direction: column;
-      background: linear-gradient(180deg, rgba(9, 7, 26, 0.6), rgba(7, 5, 20, 0.95));
-      border-top: 2px solid rgba(139, 92, 246, 0.35);
-      z-index: 5;
-      position: relative;
-    }
-    #combatHud {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 10px 2px;
-      font-size: 9px;
-    }
-    #energyOrb {
-      width: 46px; height: 46px;
-      flex: 0 0 46px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 34% 28%, #ffe9a3, #d4a017 58%, #7c5a00);
-      border: 2px solid #fff3c2;
-      box-shadow: 0 0 16px rgba(255, 215, 0, 0.55);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      color: #231a02;
-      text-shadow: 0 1px 0 rgba(255,255,255,0.5);
-    }
-    #drawPileBtn, #discardPileBtn, #exhaustPileBtn {
-      min-height: 34px;
-      padding: 4px 8px;
-      border: 1px solid rgba(217, 243, 255, 0.4);
-      border-radius: 6px;
-      background: rgba(18, 14, 46, 0.9);
-      color: var(--moon);
-      font-size: 9px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    #endTurnBtn {
-      margin-left: auto;
-      min-height: 44px;
-      padding: 8px 14px;
-      border: 2px solid var(--gold);
-      border-radius: 10px;
-      background: linear-gradient(135deg, #5b3b13, #8a5a16);
-      color: #fff;
-      font-size: 10px;
-      box-shadow: 0 0 14px rgba(255, 215, 0, 0.35);
-    }
-    #endTurnBtn:disabled { opacity: 0.5; }
-
-    #handWrap {
-      position: relative;
-      padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
-      min-height: calc(var(--card-h) + 18px);
-      display: flex;
-      justify-content: center;
-      align-items: flex-end;
-    }
-    #hand {
-      display: flex;
-      justify-content: center;
-      align-items: flex-end;
-      width: 100%;
-      max-width: 980px;
-    }
-
-    /* ============ CARDS ============ */
-    .card {
-      width: var(--card-w);
-      height: var(--card-h);
-      flex: 0 1 auto;
-      border-radius: 10px;
-      border: 2px solid #6b5a9e;
-      background: linear-gradient(165deg, #241b4d 0%, #171132 70%, #1d1340 100%);
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      cursor: pointer;
-      transition: transform 0.14s, box-shadow 0.14s, margin 0.14s;
-      overflow: hidden;
-      touch-action: none;
-    }
-    .card .c-cost {
-      position: absolute;
-      top: -1px; left: -1px;
-      width: 26px; height: 26px;
-      border-radius: 0 0 10px 0;
-      background: radial-gradient(circle at 35% 30%, #ffe9a3, #c89414);
-      color: #231a02;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 12px;
-      border: 1px solid #fff3c2;
-      z-index: 2;
-    }
-    .card .c-name {
-      margin: 4px 6px 2px 26px;
-      font-size: 7px;
-      line-height: 1.3;
-      color: var(--gold);
-      text-align: center;
-      min-height: 20px;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .card .c-art {
-      font-family: system-ui, sans-serif;
-      font-size: 30px;
-      text-align: center;
-      padding: 1px 0;
-      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));
-    }
-    .card .c-type {
-      font-size: 6px;
-      text-align: center;
-      color: rgba(217, 243, 255, 0.65);
-      letter-spacing: 1px;
-      padding-bottom: 2px;
-      text-transform: uppercase;
-    }
-    .card .c-text {
-      flex: 1;
-      margin: 0 5px 5px;
-      padding: 4px 3px;
-      background: rgba(8, 6, 22, 0.65);
-      border-radius: 6px;
-      font-family: 'VT323', monospace;
-      font-size: 13px;
-      line-height: 1.18;
-      color: #e9e2ff;
-      text-align: center;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-    .card .c-text b { color: var(--gold); font-weight: normal; }
-
-    .card.attack { border-color: #a8455a; background: linear-gradient(165deg, #4d1b2b 0%, #2a1020 70%, #401326 100%); }
-    .card.skill { border-color: #4a7ba6; background: linear-gradient(165deg, #1b3a4d 0%, #101f2a 70%, #132c40 100%); }
-    .card.power { border-color: #b08a3e; background: linear-gradient(165deg, #4d3d1b 0%, #2a2010 70%, #403213 100%); }
-    .card.curse, .card.status-card { border-color: #555; background: linear-gradient(165deg, #2a2a2e 0%, #131316 70%, #1f1f24 100%); filter: saturate(0.7); }
-    .card.upgraded .c-name { color: #aef4c2; }
-    .card.unplayable-cost { filter: brightness(0.55) saturate(0.6); }
-
-    #hand .card { margin: 0 calc(min(0.4vw, 4px) - 14px); }
-    #hand .card:first-child { margin-left: 0; }
-    #hand .card:last-child { margin-right: 0; }
-    #hand .card:hover, #hand .card.sel {
-      transform: translateY(-34px) scale(1.18);
-      z-index: 20;
-      box-shadow: 0 0 18px rgba(255, 215, 0, 0.5), 0 10px 22px rgba(0,0,0,0.6);
-      margin: 0 12px;
-    }
-    #hand .card.sel { border-color: var(--gold); }
-
-    /* card rows in overlays/rewards */
-    .card-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      justify-content: center;
-      padding: 8px;
-    }
-    .card-row .card:hover { transform: translateY(-6px) scale(1.06); box-shadow: 0 0 16px rgba(255, 215, 0, 0.45); }
-    .card-row .card.sel { border-color: var(--gold); box-shadow: 0 0 18px rgba(255, 215, 0, 0.6); transform: scale(1.06); }
-
-    /* ============ GENERIC PANEL SCREENS (reward/shop/rest/event) ============ */
-    .panel-screen {
-      align-items: center;
-      padding: 14px 12px calc(16px + env(safe-area-inset-bottom));
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .panel-screen h2 {
-      color: var(--gold);
-      font-size: clamp(13px, 3.4vw, 20px);
-      text-align: center;
-      text-shadow: 0 0 12px rgba(255, 215, 0, 0.35);
-      margin: 6px 0 4px;
-    }
-    .panel-screen .sub {
-      font-size: 9px;
-      color: rgba(217, 243, 255, 0.75);
-      text-align: center;
-      line-height: 1.8;
-      max-width: 600px;
-      margin-bottom: 10px;
-    }
-    .panel-box {
-      width: min(680px, 96vw);
-      border: 2px solid var(--panel-edge);
-      border-radius: 12px;
-      background: var(--panel);
-      padding: 14px;
-      margin-bottom: 12px;
-      box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
-    }
-
-    .reward-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      min-height: 52px;
-      margin-bottom: 8px;
-      padding: 8px 12px;
-      border: 2px solid rgba(217, 243, 255, 0.35);
-      border-radius: 10px;
-      background: rgba(22, 17, 52, 0.9);
-      color: var(--ink);
-      font-size: 10px;
-      text-align: left;
-    }
-    .reward-item:hover { border-color: var(--gold); }
-    .reward-item .ri-ico { font-family: system-ui, sans-serif; font-size: 22px; flex: 0 0 30px; text-align: center; }
-    .reward-item.taken { opacity: 0.4; pointer-events: none; }
-    .reward-item small { display: block; font-family: 'VT323', monospace; font-size: 13px; color: rgba(217,243,255,0.8); margin-top: 3px; line-height: 1.1; }
-
-    /* shop */
-    .shop-grid { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-    .shop-entry { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-    .price-tag {
-      font-size: 9px;
-      color: var(--gold);
-      background: rgba(8, 6, 22, 0.9);
-      border: 1px solid rgba(255, 215, 0, 0.5);
-      border-radius: 6px;
-      padding: 3px 7px;
-    }
-    .price-tag.cant { color: var(--rose); border-color: rgba(251, 113, 133, 0.5); }
-    .shop-entry.sold { opacity: 0.35; pointer-events: none; }
-    .shop-relic {
-      width: 78px; height: 78px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 36px;
-      font-family: system-ui, sans-serif;
-      border: 2px solid rgba(255, 215, 0, 0.5);
-      border-radius: 12px;
-      background: radial-gradient(circle at 35% 30%, #342659, #181030);
-      cursor: pointer;
-    }
-    .shop-relic:hover { box-shadow: 0 0 14px rgba(255, 215, 0, 0.5); }
-
-    /* event art */
-    .event-art {
-      font-family: system-ui, sans-serif;
-      font-size: clamp(46px, 12vw, 80px);
-      text-align: center;
-      filter: drop-shadow(0 0 18px rgba(139, 92, 246, 0.55));
-      margin: 4px 0 8px;
-    }
-    .event-text {
-      font-family: 'VT323', monospace;
-      font-size: 17px;
-      line-height: 1.35;
-      color: #e9e2ff;
-      margin-bottom: 14px;
-      white-space: pre-line;
-    }
-    .event-choices { display: flex; flex-direction: column; gap: 9px; }
-    .event-choice {
-      padding: 10px 12px;
-      border: 2px solid rgba(217, 243, 255, 0.4);
-      border-radius: 10px;
-      background: rgba(24, 18, 56, 0.92);
-      color: var(--ink);
-      font-size: 10px;
-      line-height: 1.7;
-      text-align: left;
-    }
-    .event-choice:hover:not(:disabled) { border-color: var(--gold); }
-    .event-choice b { color: var(--gold); }
-    .event-choice:disabled { opacity: 0.45; }
-
-    /* ============ MODAL / OVERLAY ============ */
-    #modal {
-      position: fixed;
-      inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      background: rgba(4, 3, 14, 0.78);
-      z-index: 80;
-      padding: 14px;
-    }
-    #modal.visible { display: flex; }
-    #modalBox {
-      width: min(760px, 96vw);
-      max-height: min(86dvh, 720px);
-      display: flex;
-      flex-direction: column;
-      border: 2px solid var(--panel-edge);
-      border-radius: 12px;
-      background: var(--panel);
-      box-shadow: 0 0 36px rgba(0, 0, 0, 0.7);
-      overflow: hidden;
-    }
-    #modalTitle {
-      padding: 12px 14px 8px;
-      color: var(--gold);
-      font-size: 12px;
-      text-align: center;
-      line-height: 1.5;
-    }
-    #modalBody {
-      padding: 4px 10px 12px;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      font-size: 10px;
-      line-height: 1.8;
-    }
-    #modalActions {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-      flex-wrap: wrap;
-      padding: 10px;
-      border-top: 1px solid rgba(217, 243, 255, 0.18);
-    }
-
-    .modal-list-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 9px;
-      padding: 7px 6px;
-      border-bottom: 1px solid rgba(217, 243, 255, 0.12);
-      font-size: 9px;
-      line-height: 1.6;
-    }
-    .modal-list-item .mico { font-family: system-ui, sans-serif; font-size: 20px; flex: 0 0 26px; text-align: center; }
-    .modal-list-item b { color: var(--gold); }
-    .modal-list-item small { color: rgba(217, 243, 255, 0.8); font-family: 'VT323', monospace; font-size: 13px; }
-
-    /* toast */
-    #toast {
-      position: fixed;
-      left: 50%;
-      bottom: calc(20% + env(safe-area-inset-bottom));
-      transform: translateX(-50%);
-      background: rgba(10, 8, 30, 0.95);
-      border: 2px solid var(--gold);
-      color: var(--ink);
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-size: 10px;
-      z-index: 90;
-      display: none;
-      text-align: center;
-      line-height: 1.7;
-      max-width: 90vw;
-    }
-    #toast.visible { display: block; animation: toastIn 0.2s; }
-    @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(8px); } }
-
-    /* targeting hint banner */
-    #targetHint {
-      position: absolute;
-      top: 6px; left: 50%;
-      transform: translateX(-50%);
-      background: rgba(10, 8, 30, 0.92);
-      border: 1px solid var(--gold);
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 9px;
-      color: var(--gold);
-      z-index: 25;
-      display: none;
-      white-space: nowrap;
-    }
-    #targetHint.visible { display: block; }
-
-    /* turn banner */
-    #turnBanner {
-      position: absolute;
-      top: 38%; left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: clamp(13px, 4vw, 22px);
-      color: var(--moon);
-      text-shadow: 0 0 16px rgba(217, 243, 255, 0.6), 2px 2px 0 #000;
-      z-index: 26;
-      pointer-events: none;
-      opacity: 0;
-    }
-    #turnBanner.show { animation: bannerFlash 1s; }
-    @keyframes bannerFlash {
-      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
-      22% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
-      78% { opacity: 1; }
-      100% { opacity: 0; }
-    }
-
-    /* ============ GAME OVER / VICTORY ============ */
-    #screen-gameover { align-items: center; justify-content: center; text-align: center; padding: 18px; overflow-y: auto; }
-    .go-art { font-size: clamp(50px, 13vw, 90px); font-family: system-ui, sans-serif; margin-bottom: 8px; }
-    #goTitle { color: var(--gold); font-size: clamp(16px, 4.4vw, 28px); margin-bottom: 10px; }
-    #goStats {
-      font-size: 10px;
-      line-height: 2.1;
-      color: var(--moon);
-      margin-bottom: 16px;
-      background: var(--panel);
-      border: 2px solid var(--panel-edge);
-      border-radius: 12px;
-      padding: 12px 22px;
-    }
-    #goStats b { color: var(--gold); }
-
-    @media (max-width: 700px) {
-      :root { --card-w: 96px; --card-h: 142px; }
-      .card .c-art { font-size: 23px; }
-      .card .c-text { font-size: 11px; }
-      .card .c-name { font-size: 6.5px; min-height: 17px; }
-      #hand .card { margin: 0 -17px; }
-      #hand .card:hover { transform: none; margin: 0 -17px; box-shadow: 0 4px 10px rgba(0,0,0,0.55); }
-      #hand .card.sel { transform: translateY(-46px) scale(1.32); margin: 0 16px; z-index: 20; box-shadow: 0 0 18px rgba(255, 215, 0, 0.5); }
-    }
-    @media (max-width: 420px) {
-      :root { --card-w: 86px; --card-h: 130px; }
-      #topbar { font-size: 8px; gap: 4px; }
-      .tb-stat { padding: 3px 4px; }
-    }
-    @media (min-width: 1100px) {
-      :root { --card-w: 138px; --card-h: 196px; }
-    }
-  </style>
+  <link rel="stylesheet" href="../src/arcade-type.css">
+  <link rel="stylesheet" href="assets/sigils.css">
+  <link rel="stylesheet" href="manor.css">
 </head>
 <body>
   <div id="app">
     <div id="topbar">
-      <span class="tb-stat" id="tbName">🧒 Briar</span>
+      <span class="tb-stat" id="tbName">Briar</span>
       <span class="tb-stat" id="tbHp"><span class="ico">❤️</span><b id="tbHpVal">60/60</b></span>
-      <span class="tb-stat" id="tbCoins"><span class="ico">🪙</span><b id="tbCoinsVal">0</b></span>
-      <span class="tb-stat" id="tbFloor"><span class="ico">🚪</span><b id="tbFloorVal">1</b></span>
+      <span class="tb-stat" id="tbCoins"><span class="sigil" data-id="coins" aria-hidden="true"></span><b id="tbCoinsVal">0</b></span>
+      <span class="tb-stat" id="tbFloor">Room <b id="tbFloorVal">1</b></span>
       <span class="tb-spacer"></span>
-      <button class="tb-btn" id="deckBtn" type="button">🎴 Deck</button>
-      <button class="tb-btn" id="menuBtn" type="button">☰</button>
+      <button class="tb-btn" id="deckBtn" type="button"><span class="sigil" data-id="deck" aria-hidden="true"></span> Deck</button>
+      <button class="tb-btn" id="menuBtn" type="button" aria-label="Menu">☰</button>
     </div>
     <div id="petBar"></div>
 
@@ -945,41 +34,42 @@
       <!-- TITLE -->
       <section class="screen active" id="screen-title">
         <div>
-          <div class="title-moon">🌕</div>
-          <h1>Midnight<br>Menagerie</h1>
-          <p class="title-sub">Young Briar's pets vanished into Hollowmoor Manor. Build a deck of tricks and treats, befriend strange critters in the dark, and battle the manor's ghosts room by room — all the way to the attic.</p>
+          <div class="eyebrow">Hollowmoor Manor</div>
+          <h1>Midnight<br><em>Menagerie</em></h1>
+          <p class="title-sub">Briar’s pets have vanished into the manor. Collect cards, befriend lost critters and outwit the ghosts on your way to the attic.</p>
           <div class="title-actions">
-            <button class="btn" id="newRunBtn" type="button">🕯️ New Adventure</button>
-            <button class="btn ghost" id="continueBtn" type="button" style="display:none">▶️ Continue Night</button>
-            <button class="btn ghost" id="howBtn" type="button">📖 How To Play</button>
-            <button class="btn ghost" id="compendiumBtn" type="button">🐾 Pet Compendium</button>
-            <a class="btn ghost" href="../index.html">🏠 Bot Built Arcade</a>
+            <button class="btn" id="continueBtn" type="button" style="display:none">Continue Night</button>
+            <button class="btn" id="newRunBtn" type="button">New Adventure</button>
+            <button class="btn ghost" id="howBtn" type="button">How to Play</button>
+            <button class="btn ghost" id="compendiumBtn" type="button">Pet Compendium</button>
           </div>
-          <p class="title-foot">A deck-building dungeon crawl • Works with mouse or touch<br>Best runs land on the <a href="../leaderboard.html?gameId=midnight-menagerie">leaderboard</a></p>
+          <p class="title-foot"><a href="../index.html">Bot Built Arcade</a> <span>✦</span> <a href="../leaderboard.html?gameId=midnight-menagerie">Leaderboard</a></p>
         </div>
       </section>
 
       <!-- MAP -->
       <section class="screen" id="screen-map">
+        <div id="mapChapter" class="eyebrow"></div>
         <div id="mapHeader">Hollowmoor Manor</div>
         <div id="mapSub">Choose your next room</div>
-        <div id="mapScroll"><div id="mapCanvasWrap"><svg id="mapSvg"></svg></div></div>
+        <div id="mapScroll"><div id="mapCanvasWrap"><svg id="mapSvg" aria-hidden="true"></svg></div></div>
+        <div id="mapKey"></div>
       </section>
 
       <!-- COMBAT -->
       <section class="screen" id="screen-combat">
         <div id="combatArena">
           <div id="combatBgDeco"></div>
-          <div id="targetHint">Tap an enemy to aim — tap the card again to cancel</div>
-          <div id="turnBanner">Your Turn</div>
+          <div id="targetHint" role="status"></div>
+          <div id="turnBanner" aria-live="polite">Your Turn</div>
           <div id="enemyRow"></div>
           <div id="playerRow">
             <div id="combatPets"></div>
             <div id="playerBox">
               <div class="status-row" id="playerStatuses"></div>
-              <div id="playerSprite">🧒</div>
+              <div id="playerSprite" role="img" aria-label="Briar"></div>
               <div class="hp-wrap">
-                <div class="hp-bar" style="width: clamp(90px, 22vw, 140px)">
+                <div class="hp-bar">
                   <div class="fill" id="pHpFill"></div>
                   <div class="blk" id="pBlkFill" style="display:none"></div>
                   <div class="txt" id="pHpTxt">60/60</div>
@@ -991,11 +81,11 @@
         </div>
         <div id="combatBottom">
           <div id="combatHud">
-            <div id="energyOrb">3/3</div>
-            <button id="drawPileBtn" type="button">📚 <span id="drawCount">0</span></button>
-            <button id="discardPileBtn" type="button">🗑️ <span id="discardCount">0</span></button>
-            <button id="exhaustPileBtn" type="button">🕳️ <span id="exhaustCount">0</span></button>
-            <button id="endTurnBtn" type="button">End Turn ➤</button>
+            <div class="energy"><span id="energyOrb">3/3</span> Energy</div>
+            <button id="drawPileBtn" type="button">Draw <span id="drawCount">0</span></button>
+            <button id="discardPileBtn" type="button">Discard <span id="discardCount">0</span></button>
+            <button id="exhaustPileBtn" type="button">Exhaust <span id="exhaustCount">0</span></button>
+            <button id="endTurnBtn" type="button">End Turn</button>
           </div>
           <div id="handWrap"><div id="hand"></div></div>
         </div>
@@ -1019,7 +109,7 @@
 
       <!-- SHOP -->
       <section class="screen panel-screen" id="screen-shop">
-        <h2>🛒 Peddler's Parlor</h2>
+        <h2>Peddler’s Parlor</h2>
         <p class="sub">A friendly ghost in a moth-eaten coat grins. "Spend your shinies, little keeper."<br><span id="shopCoins"></span></p>
         <div class="panel-box">
           <h3 style="font-size:10px;color:var(--moon);text-align:center;margin-bottom:8px">Cards</h3>
@@ -1037,7 +127,7 @@
 
       <!-- REST -->
       <section class="screen panel-screen" id="screen-rest">
-        <h2>🛏️ Cozy Hideout</h2>
+        <h2>Cozy Hideout</h2>
         <p class="sub">A blanket fort glows with candlelight. The pets curl up beside you. Choose one comfort.</p>
         <div class="panel-box" id="restChoices"></div>
         <button class="btn" id="restLeaveBtn" type="button" style="display:none">Continue ➤</button>
@@ -1071,13 +161,13 @@
 
   <!-- MODAL -->
   <div id="modal">
-    <div id="modalBox">
+    <div id="modalBox" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
       <div id="modalTitle"></div>
       <div id="modalBody"></div>
       <div id="modalActions"></div>
     </div>
   </div>
-  <div id="toast"></div>
+  <div id="toast" role="status"></div>
 
   <script>
   'use strict';
@@ -1087,6 +177,7 @@
 
   /* ---------------- utils ---------------- */
   const $ = id => document.getElementById(id);
+  const sigil = id => '<span class="sigil" data-id="' + esc(id) + '" aria-hidden="true"></span>';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -1813,7 +904,7 @@
       text: 'A stone well hums in the cellar dark. Coins glitter far below, and the water whispers your name like an old friend.',
       choices: (run) => [
         { label: '<b>Toss in 20 coins.</b> Forget a card (remove it from your deck).', disabled: run.coins < 20,
-          do() { G.run.coins -= 20; queueCardRemove(1, 'The well hums approvingly. A memory dissolves into the water.'); return null; } },
+          do() { queueCardRemove(1, 'The well hums approvingly. A memory dissolves into the water.', () => { G.run.coins -= 20; }); return null; } },
         { label: '<b>Reach for the coins.</b> Lose 7 HP, gain 35 coins.',
           do() { loseHpEvent(7); gainCoins(35); return 'Cold fingers close around yours for a moment. You yank back a fistful of coins.'; } },
         { label: '<b>Back away.</b>', do() { return 'The whispering fades to a disappointed gurgle.'; } }
@@ -1876,7 +967,7 @@
       text: 'A translucent washerwoman scrubs sheets that bleed shadow. "Stains," she mutters, "I can take out ANY stain, dearie."',
       choices: (run) => [
         { label: '<b>Hand over a stain.</b> Lose 6 HP: remove a card from your deck.',
-          do() { loseHpEvent(6); queueCardRemove(1, '"There. Good as new," she says, wringing out something that screams faintly.'); return null; } },
+          do() { queueCardRemove(1, '"There. Good as new," she says, wringing out something that screams faintly.', () => loseHpEvent(6)); return null; } },
         { label: '<b>Donate 10 coins to the basket.</b> Heal 10 HP.', disabled: run.coins < 10,
           do() { G.run.coins -= 10; healPlayer(10); return 'She tucks a warm, lavender-scented blanket around you for a moment.'; } },
         { label: '<b>Wave and move on.</b>', do() { return 'She waves a soapy hand. Bubbles follow you down the hall.'; } }
@@ -1952,13 +1043,14 @@
 
   const G = {
     run: null,   // persistent run state
-    cb: null,    // combat state (transient)
+    cb: null,    // last settled combat action
     screen: 'title',
     pendingRewards: null,
     eventCombatReward: false
   };
 
   function newRun() {
+    G.cb = null;
     G.run = {
       hpMax: 60, hp: 60, coins: 40,
       act: 1, floor: 0, pos: -1,
@@ -1979,9 +1071,39 @@
   }
 
   /* ---------------- save / load ---------------- */
+  // Persist complete decisions. A half-resolved attack or modal choice must
+  // never become a completed room on reload.
   function saveRun() {
-    if (!G.run) return;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 2, run: G.run, uidCounter })); } catch (e) {}
+    if (!G.run || G.run.victory || G.run.hp <= 0) return;
+    const snapshot = { v: 2, run: G.run, uidCounter, screen: G.screen };
+    switch (G.screen) {
+      case 'combat':
+        if (!G.cb || G.cb.busy || G.cb.over) return;
+        snapshot.combat = { ...G.cb, selected: null };
+        break;
+      case 'reward':
+        snapshot.rewards = G.pendingRewards;
+        snapshot.title = $('rewardTitle').textContent;
+        break;
+      case 'rest':
+        snapshot.rest = $('restLeaveBtn').style.display === 'none' ? '' : $('restChoices').textContent;
+        break;
+      case 'shop': snapshot.shop = shopState; break;
+      case 'event':
+        if (!eventState || eventState.choosing) return;
+        snapshot.event = eventState;
+        break;
+      case 'map': break;
+      default: return;
+    }
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
+      return true;
+    } catch (e) {
+      if (!G.warned) toast('Saving is unavailable in this browser. Keep this tab open.');
+      G.warned = true;
+      return false;
+    }
   }
   function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
   function loadRun() {
@@ -1991,7 +1113,30 @@
       const data = JSON.parse(raw);
       if (!data || data.v !== 2 || !data.run || !data.run.map) return false;
       G.run = data.run;
+      G.cb = null;
       uidCounter = Math.max(uidCounter, data.uidCounter || 1);
+      if (data.screen === 'combat' && data.combat) {
+        G.cb = data.combat;
+        mountArena();
+        renderCombat();
+        banner('Your turn');
+      } else if (data.screen === 'reward' && data.rewards) {
+        G.pendingRewards = data.rewards;
+        showRewards(data.title);
+      } else if (data.screen === 'shop' && data.shop) {
+        shopState = data.shop;
+        showScreen('shop');
+        renderShop();
+      } else if (data.screen === 'rest') {
+        if (data.rest) restDone(data.rest);
+        else showRest();
+      } else if (data.screen === 'event' && data.event) {
+        showEvent(data.event);
+      } else if (G.run.map.nodes[G.run.pos]?.type === 'boss') {
+        // Older map-only saves could strand a player on a boss with no exit.
+        if (G.run.stats.bosses >= G.run.act) roomDone();
+        else startCombat('boss');
+      } else showMap();
       return true;
     } catch (e) { return false; }
   }
@@ -2112,7 +1257,7 @@
     const candidates = list.filter(n => n.r >= 3 && n.r <= 12 && (n.type === 'fight' || n.type === 'event'));
     if (candidates.length) pick(candidates).type = type;
   }
-  const NODE_ICONS = { fight: '👻', elite: '😈', event: '❓', rest: '🛏️', shop: '🛒', chest: '🎁', boss: '💀' };
+  const NODE_ICONS = { fight: 'sheetsneak', elite: 'hauntedarmor', event: 'event', rest: 'rest', shop: 'shop', chest: 'chest', boss: 'mothermidnight' };
   const NODE_LABELS = { fight: 'Haunt', elite: 'Dread Haunt', event: 'Strange Room', rest: 'Cozy Hideout', shop: 'Peddler', chest: 'Treasure', boss: 'BOSS' };
 
   /* =====================================================================
@@ -2120,6 +1265,9 @@
      ===================================================================== */
   function showScreen(name) {
     G.screen = name;
+    $('app').dataset.act = G.run?.act || 1;
+    $('app').dataset.screen = name;
+    $('screen-' + name).scrollTop = 0;
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     $('screen-' + name).classList.add('active');
     const inRun = !!G.run && name !== 'title' && name !== 'gameover';
@@ -2152,9 +1300,23 @@
       act.appendChild(b);
     });
     $('modal').classList.add('visible');
+    $('modalBody').scrollTop = 0;
+    $('app').inert = true;
+    $('modalBox').focus({ preventScroll:true });
   }
-  function closeModal() { $('modal').classList.remove('visible'); }
-  $('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+  function closeModal() {
+    $('modal').classList.remove('visible');
+    $('app').inert = false;
+  }
+  function dismissModal() {
+    // A mandatory discard is waiting on the chosen card. Closing the modal
+    // here would leave playCard awaiting a promise that can never resolve.
+    if (!$('modalActions').childElementCount) return toast('Choose a card to discard.');
+    if (G.screen === 'event' && eventState?.choosing) {
+      $('modalActions').querySelector('button').click();
+    } else closeModal();
+  }
+  $('modal').addEventListener('click', e => { if (e.target === $('modal')) dismissModal(); });
 
   /* topbar + pet bar */
   function renderTopbar() {
@@ -2162,7 +1324,7 @@
     $('tbHpVal').textContent = `${G.run.hp}/${G.run.hpMax}`;
     $('tbCoinsVal').textContent = G.run.coins;
     const absFloor = (G.run.act - 1) * FLOORS_PER_ACT + G.run.floor;
-    $('tbFloorVal').textContent = absFloor;
+    $('tbFloorVal').textContent = G.screen === 'map' ? absFloor + 1 : absFloor;
     renderPetBar();
   }
   function renderPetBar() {
@@ -2173,9 +1335,10 @@
       const chip = document.createElement('button');
       chip.className = 'pet-chip';
       chip.type = 'button';
-      chip.textContent = p.icon;
+      chip.innerHTML = sigil(id);
+      chip.setAttribute('aria-label',p.name);
       chip.title = p.name;
-      chip.addEventListener('click', () => { Sound.click(); openModal(`${p.icon} ${esc(p.name)}`, `<div style="text-align:center;font-size:10px;line-height:1.9">${esc(p.desc)}</div>`); });
+      chip.addEventListener('click', () => { Sound.click(); openModal(`${sigil(p.id)} ${esc(p.name)}`, `<div style="text-align:center;font-size:10px;line-height:1.9">${esc(p.desc)}</div>`); });
       bar.appendChild(chip);
     });
     const div = document.createElement('div'); div.className = 'treat-divider'; bar.appendChild(div);
@@ -2184,7 +1347,10 @@
       const slot = document.createElement('button');
       slot.className = 'treat-slot' + (t ? ' filled' : '');
       slot.type = 'button';
-      slot.textContent = t ? TREATS[t].icon : '';
+      slot.innerHTML = t ? sigil(t) : '';
+      slot.title = t ? TREATS[t].name : 'Empty treat pocket';
+      slot.disabled = !t;
+      slot.setAttribute('aria-label', slot.title);
       if (t) slot.addEventListener('click', () => { Sound.click(); showTreatModal(i); });
       bar.appendChild(slot);
     }
@@ -2197,6 +1363,7 @@
     const canUse = inCombat || !t.combatOnly;
     const blocked = G.run.pets.includes('crownedtoad');
     const actions = [];
+    if (inCombat && G.cb.busy) return toast('Wait for your turn.');
     if (blocked) {
       actions.push({ label: 'Crowned Toad forbids it', cls: 'ghost' });
     } else if (canUse) {
@@ -2206,14 +1373,16 @@
     }
     actions.push({ label: 'Toss it', cls: 'danger', onClick: () => { G.run.treats.splice(idx, 1); renderTopbar(); closeModal(); saveRun(); } });
     actions.push({ label: 'Keep it', cls: 'ghost' });
-    openModal(`${t.icon} ${esc(t.name)}`, `<div style="text-align:center;font-size:10px;line-height:1.9">${esc(t.desc)}</div>`, actions);
+    openModal(`${sigil(t.id)} ${esc(t.name)}`, `<div style="text-align:center;font-size:10px;line-height:1.9">${esc(t.desc)}</div>`, actions);
   }
 
   /* card DOM builder */
   function cardEl(card, opts) {
     opts = opts || {};
     const d = cdef(card);
-    const el = document.createElement('div');
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.dataset.card = card.id;
     el.className = `card ${d.type === 'status' ? 'status-card' : d.type}${card.up ? ' upgraded' : ''}`;
     el.dataset.uid = card.uid;
     const cost = cardCost(card);
@@ -2221,7 +1390,7 @@
     el.innerHTML = `
       <div class="c-cost">${costTxt}</div>
       <div class="c-name">${esc(cardName(card))}</div>
-      <div class="c-art">${d.icon}</div>
+      <div class="c-art">${sigil(card.id)}</div>
       <div class="c-type">${d.type}</div>
       <div class="c-text"><span>${cardText(card, opts.combat)}</span></div>`;
     return el;
@@ -2271,6 +1440,9 @@
       act.appendChild(b);
     });
     $('modal').classList.add('visible');
+    $('modalBody').scrollTop = 0;
+    $('app').inert = true;
+    $('modalBox').focus({ preventScroll:true });
   }
 
   /* =====================================================================
@@ -2286,9 +1458,13 @@
   }
 
   function showMap() {
+    G.cb = G.pendingRewards = null;
     showScreen('map');
-    $('mapHeader').textContent = `Hollowmoor Manor — ${ACT_NAMES[G.run.act]}`;
-    $('mapSub').textContent = `Act ${G.run.act} of 3 · Choose your next room`;
+    $('mapChapter').textContent = `Hollowmoor Manor · Act ${G.run.act} of 3`;
+    $('mapHeader').textContent = ACT_NAMES[G.run.act];
+    $('mapSub').textContent = `Room ${G.run.floor+1} of 15 · Choose a golden doorway`;
+    $('mapKey').innerHTML = Object.keys(NODE_ICONS).map(k =>
+      '<span>' + sigil(NODE_ICONS[k]) + NODE_LABELS[k] + '</span>').join('');
     renderMap();
     saveRun();
   }
@@ -2298,16 +1474,16 @@
     const wrap = $('mapCanvasWrap');
     wrap.querySelectorAll('.map-node').forEach(n => n.remove());
     const svg = $('mapSvg');
-    const W = Math.max(320, wrap.clientWidth || $('mapScroll').clientWidth || 360);
-    const rowH = 86;
+    const W = wrap.clientWidth || $('mapScroll').clientWidth || 360;
+    const rowH = W < 460 ? 74 : 106;
     const H = (m.rows + 1) * rowH;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('width', W);
     svg.setAttribute('height', H);
     svg.style.height = H + 'px';
     wrap.style.height = H + 'px';
-    const colX = c => W * (0.12 + 0.76 * (c / (MAP_COLS - 1)));
-    const rowY = r => H - (r + 1) * rowH + rowH * 0.4;
+    const colX = c => W * (0.08 + 0.84 * (c / (MAP_COLS - 1)));
+    const rowY = r => H - (r + 1) * rowH + rowH * 0.24;
     const posOf = n => n.type === 'boss' ? { x: W / 2, y: rowY(n.r) } : { x: colX(n.c), y: rowY(n.r) };
     // edges
     let edges = '';
@@ -2318,7 +1494,9 @@
         if (!t) return;
         const b = posOf(t);
         const onPath = G.run.pos === `${n.r}-${n.c}`;
-        edges += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${onPath ? 'rgba(255,215,0,0.55)' : 'rgba(217,243,255,0.18)'}" stroke-width="2.5" stroke-dasharray="5 6"/>`;
+        const travelled = n.visited && t.visited;
+        edges += `<path d="M${a.x} ${a.y} C${a.x} ${a.y-rowH*.52},${b.x} ${b.y+rowH*.52},${b.x} ${b.y}"
+          class="${onPath ? 'next' : travelled ? 'travelled' : ''}" />`;
       });
     });
     svg.innerHTML = edges;
@@ -2332,14 +1510,20 @@
       el.className = 'map-node' + (n.type === 'boss' ? ' boss' : '');
       el.style.left = p.x + 'px';
       el.style.top = p.y + 'px';
-      el.textContent = NODE_ICONS[n.type];
+      el.innerHTML = sigil(NODE_ICONS[n.type]);
+      el.dataset.room = n.type;
+      el.setAttribute('aria-label', 'Room ' + (n.r+1) + ', ' + NODE_LABELS[n.type]);
+      el.disabled = !avail.includes(key);
       el.title = NODE_LABELS[n.type];
-      if (key === G.run.pos) el.classList.add('current');
+      if (key === G.run.pos) {
+        el.classList.add('current');
+        el.innerHTML = '<span class="keeper"></span>';
+      }
       else if (n.visited) el.classList.add('visited');
       else if (avail.includes(key)) {
         el.classList.add('available');
         el.addEventListener('click', () => { Sound.click(); enterNode(key); });
-      } else el.classList.add('unreachable');
+      } else el.classList.add(n.r < G.run.floor ? 'unreachable' : 'upcoming');
       wrap.appendChild(el);
     });
     // scroll: keep current/start area in view
@@ -2353,12 +1537,11 @@
 
   function enterNode(key) {
     const n = G.run.map.nodes[key];
-    if (!n) return;
+    if (!n || G.screen !== 'map' || !availableNodeKeys().includes(key)) return;
     G.run.pos = key;
     n.visited = true;
     G.run.floor += 1;
     renderTopbar();
-    saveRun();
     switch (n.type) {
       case 'fight': startCombat('fight'); break;
       case 'elite': startCombat('elite'); break;
@@ -2368,6 +1551,7 @@
       case 'chest': showChest(); break;
       case 'event': showEvent(); break;
     }
+    saveRun();
   }
 
   /* called after a room resolves */
@@ -2437,14 +1621,19 @@
       if (pets.includes('webster')) addStatus(e, 'poison', 1, true);
       if (pets.includes('goosey')) addStatus(e, 'vuln', 1, true);
     });
-    showScreen('combat');
-    $('enemyRow').innerHTML = '';
-    $('combatPets').innerHTML = '';
-    renderCombatBg();
+    mountArena();
     if (pets.includes('buzz')) enemies.forEach(e => { e.hp = Math.max(1, e.hp - 3); });
     enemies.forEach(e => nextEnemyMove(e));
     renderCombat();
     startPlayerTurn();
+    saveRun();
+  }
+  function mountArena() {
+    showScreen('combat');
+    $('enemyRow').innerHTML = '';
+    $('combatPets').innerHTML = '';
+    $('handWrap').scrollLeft = 0;
+    renderCombatBg();
   }
 
   /* ---------------- statuses ---------------- */
@@ -2467,12 +1656,11 @@
     if (s[key] <= 0) delete s[key];
     if (!silent && def) floatText(isPlayer ? playerAnchor() : enemyAnchor(t), `${def.icon}${n > 0 ? '+' : ''}${n}`, def.buff ? '#6ee7a0' : '#fb7185');
   }
-  function tickTurnStatuses(t) {
+  function tickTurnStatuses(t, keys) {
     const s = (t === 'player') ? G.cb.statuses : t.statuses;
-    ['vuln', 'weak', 'frail'].forEach(k => {
+    keys.forEach(k => {
       if (s[k]) { s[k] -= 1; if (s[k] <= 0) delete s[k]; }
     });
-    if (s.intang) { s.intang -= 1; if (s.intang <= 0) delete s.intang; }
   }
 
   /* ---------------- damage math ---------------- */
@@ -2532,6 +1720,7 @@
       G.run.hp -= dmg;
       G.run.stats.dmgTaken += dmg;
       Sound.hurt();
+      playBriar('hit');
       $('playerSprite').classList.remove('bump-hurt'); void $('playerSprite').offsetWidth;
       $('playerSprite').classList.add('bump-hurt');
       floatText(playerAnchor(), `-${dmg}`, '#ff6b6b');
@@ -2572,6 +1761,7 @@
       dmg -= absorbed;
     }
     if (dmg > 0) {
+      dmg = Math.min(dmg, e.hp);
       e.hp -= dmg;
       G.run.stats.dmgDealt += dmg;
       Sound.hit();
@@ -2595,7 +1785,9 @@
     if (G.run.pets.includes('flutter')) { G.run.hp = clamp(G.run.hp + 2, 0, G.run.hpMax); floatText(playerAnchor(), '+2', '#6ee7a0'); }
     if (livingEnemies().length === 0 && !G.cb.over) {
       G.cb.over = true;
-      setTimeout(() => combatVictory(), 600);
+      const fight = G.cb;
+      playBriar('cheer');
+      setTimeout(() => { if (G.cb === fight) combatVictory(); }, 680);
     }
   }
   const livingEnemies = () => G.cb.enemies.filter(e => e.hp > 0);
@@ -2642,7 +1834,7 @@
     cb.firstAttackDone = false;
     cb.firstCardDone = false;
     // block expiry
-    if (!getStat('player', 'barricade')) {
+    if (cb.turn > 1 && !getStat('player', 'barricade')) {
       if (G.run.pets.includes('puff')) cb.block = Math.min(cb.block, 6);
       else cb.block = 0;
     }
@@ -2659,9 +1851,11 @@
     if (pwStr) addStatus('player', 'str', pwStr, true);
     // smolder
     if (G.run.pets.includes('smolder')) livingEnemies().forEach(e => damageEnemy(e, 2, {}));
+    if (cb.over) return;
     // poison on player
     const pois = getStat('player', 'poison');
     if (pois) { damagePlayer(pois, { ignoreBlock: true }); addStatus('player', 'poison', -1, true); }
+    if (cb.over) return;
     // draw
     let n = 5 + getStat('player', 'pwDraw');
     if (G.run.pets.includes('oracleowl')) n += 1;
@@ -2678,6 +1872,7 @@
     cb.selected = null;
     // end-of-turn hand effects
     for (const c of cb.hand.slice()) {
+      if (cb.over) break;
       const d = cdef(c);
       if (d.sp === 'frightEnd') damagePlayer(2, { ignoreBlock: true });
       if (d.sp === 'coldEnd') damagePlayer(1, { ignoreBlock: true });
@@ -2693,13 +1888,22 @@
     for (const c of cb.hand.slice()) {
       if (cval(c, 'ethereal')) { exhaustCard(c); } else discardCard(c);
     }
-    tickTurnStatuses('player');
+    // Expire attack modifiers after the affected attack window. A single
+    // Ghostly charge must still be present while the other side attacks.
+    tickTurnStatuses('player', ['weak', 'frail']);
+    livingEnemies().forEach(e => tickTurnStatuses(e, ['intang', 'vuln']));
+    const defenses = [getStat('player', 'vuln'), getStat('player', 'intang')];
     renderCombat();
     await wait(280);
     await enemyTurn();
-    if (!cb.over) startPlayerTurn();
+    if (!cb.over) {
+      if (defenses[0]) addStatus('player', 'vuln', -1, true);
+      if (defenses[1]) addStatus('player', 'intang', -1, true);
+      startPlayerTurn();
+    }
     cb.busy = false;
     renderCombat();
+    saveRun();
   }
 
   async function enemyTurn() {
@@ -2724,7 +1928,7 @@
       if (rit) addStatus(e, 'str', rit, true);
       const met = getStat(e, 'metal');
       if (met) e.block += met;
-      tickTurnStatuses(e);
+      tickTurnStatuses(e, ['weak', 'frail']);
       nextEnemyMove(e);
       renderCombat();
       await wait(260);
@@ -2755,9 +1959,10 @@
       const grow = getStat(e, 'grow');
       const growBonus = grow ? grow * Math.max(0, e.attackCount || 0) : 0;
       for (let i = 0; i < hits; i++) {
-        if (G.cb.over) return;
+        if (G.cb.over || e.hp <= 0) return;
         const dmg = attackDamage(mv.d + growBonus, e, 'player');
         damagePlayer(dmg, {});
+        if (G.cb.over) return;
         // thorns reflect
         const th = getStat('player', 'thorns');
         if (th && e.hp > 0) damageEnemy(e, th, {});
@@ -2765,6 +1970,7 @@
       }
       e.attackCount = (e.attackCount || 0) + 1;
     }
+    if (e.hp <= 0 || G.cb.over) return;
     // block component
     if (mv.b != null) { e.block += mv.b; Sound.block(); }
     // effects
@@ -2826,13 +2032,13 @@
     const d = cdef(card);
     if (d.unplayable) return false;
     const cost = cardCost(card);
-    if (cost === -1) return true; // X cost
+    if (cost === -1) return G.cb.energy > 0;
     return G.cb.energy >= cost;
   }
 
   async function playCard(card, target) {
     const cb = G.cb;
-    if (cb.over || cb.busy) return;
+    if (cb.over || cb.busy || !cb.hand.includes(card)) return;
     if (!canPlayCard(card)) { toast('Not enough energy!'); return; }
     const d = cdef(card);
     cb.busy = true;
@@ -2881,6 +2087,7 @@
     }
     cb.busy = false;
     renderCombat();
+    saveRun();
   }
 
   async function resolveCardEffects(card, target, xValue) {
@@ -2889,9 +2096,11 @@
     const sp = d.sp;
     if (target && target.hp <= 0) target = livingEnemies()[0];
 
+    playBriar(d.type === 'attack' ? 'cast' : 'guard');
     // player attack animation
     if (d.type === 'attack') {
       const ps = $('playerSprite');
+      (d.target === 'all' ? livingEnemies() : [target]).filter(Boolean).forEach(e => spark(enemyEl(e)?.querySelector('.sprite')));
       ps.classList.remove('bump-attack'); void ps.offsetWidth; ps.classList.add('bump-attack');
     }
 
@@ -2917,18 +2126,20 @@
           // thorns from enemy
           const th = getStat(t, 'thorns');
           if (th && t.hp > 0) damagePlayer(th, {});
-          if (cb.over) return;
+          if (G.run.hp === 0) return;
           // on-kill effects
           if (before > 0 && t.hp <= 0) {
             if (sp === 'killEnergy') { cb.energy += 1; floatText(playerAnchor(), '⚡+1', '#ffd700'); }
             if (sp === 'killHeal') healPlayer(cval(card, 'm'));
           }
         }
+        if (cb.over || targets.every(t => t.hp <= 0)) break;
         if (hits > 1) await wait(150);
       }
       if (sp === 'lifesteal') healPlayer(cval(card, 'h'));
     }
 
+    if (cb.over) return;
     /* ---- venom scaling attack ---- */
     if (sp === 'venomScale' && target) {
       const dmg = (getStat(target, 'poison') || 0) * cval(card, 'm');
@@ -2991,20 +2202,44 @@
   /* =====================================================================
      COMBAT RENDERING
      ===================================================================== */
-  const BG_DECOS = { 1: ['🕯️', '🪑', '🖼️', '🕸️', '🚪', '🧹'], 2: ['🪞', '🕰️', '🖼️', '🕯️', '📚', '🗝️'], 3: ['📦', '🕸️', '🪆', '🦴', '🕯️', '🌫️'] };
-  function renderCombatBg() {
-    const deco = $('combatBgDeco');
-    deco.innerHTML = '';
-    const set = BG_DECOS[G.run.act] || BG_DECOS[1];
-    for (let i = 0; i < 9; i++) {
-      const s = document.createElement('span');
-      s.textContent = pick(set);
-      s.style.left = (4 + Math.random() * 88) + '%';
-      s.style.top = (4 + Math.random() * 78) + '%';
-      s.style.fontSize = (16 + Math.random() * 22) + 'px';
-      s.style.transform = `rotate(${rand(-18, 18)}deg)`;
-      deco.appendChild(s);
+  const CLIPS = {
+    idle: [0, 24], run: [24, 16], cast: [40, 12],
+    guard: [52, 12], hit: [64, 12], cheer: [76, 16]
+  };
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let poseTimer;
+  function playBriar(name) {
+    clearTimeout(poseTimer);
+    const sprite = $('playerSprite');
+    const [offset, count] = CLIPS[name];
+    const start = performance.now();
+    function update() {
+      if (G.screen !== 'combat') return;
+      const frame = Math.floor((performance.now() - start) / (name === 'idle' ? 92 : 46));
+      if (frame >= count && name !== 'idle') return playBriar('idle');
+      const cell = still.matches ? 0 : offset + frame % count;
+      sprite.style.backgroundPosition = (cell % 12) * 100 / 11 + '% ' + Math.floor(cell / 12) * 100 / 7 + '%';
+      if (!still.matches) poseTimer = setTimeout(update, name === 'idle' ? 78 : 42);
     }
+    update();
+  }
+  function renderCombatBg() {
+    $('combatBgDeco').innerHTML = Array.from({length: 16}, (_, i) =>
+      '<i style="--x:' + ((i*47+8)%100) + '%;--y:' + ((i*17+39)%97) + '%;--d:-' + i*.77 + 's"></i>').join('');
+    playBriar('run');
+  }
+
+  function spark(target) {
+    if (still.matches || !target) return;
+    const arena = $('combatArena'), a = arena.getBoundingClientRect();
+    const start = $('playerSprite').getBoundingClientRect(), end = target.getBoundingClientRect();
+    const x = start.left + start.width*.61, y = start.top + start.height*.43;
+    const dx = end.left + end.width*.5 - x, dy = end.top + end.height*.48 - y;
+    const el = document.createElement('i');
+    el.className = 'lantern-streak';
+    el.style.cssText = `left:${x-a.left}px;top:${y-a.top}px;width:${Math.hypot(dx,dy)}px;transform:rotate(${Math.atan2(dy,dx)}rad)`;
+    arena.appendChild(el);
+    setTimeout(() => el.remove(), 450);
   }
 
   function enemyEl(e) { return document.querySelector(`.enemy[data-eid="${e.eid}"]`); }
@@ -3039,13 +2274,33 @@
     if (mv.type === 'attack') {
       const hits = mv.hits || 1;
       const grow = getStat(e, 'grow') ? getStat(e, 'grow') * Math.max(0, e.attackCount || 0) : 0;
-      const dmg = attackDamage((mv.d || 0) + grow, e, 'player');
+      const raw = attackDamage((mv.d || 0) + grow, e, 'player');
+      const dmg = getStat('player', 'intang') ? Math.min(1,raw) : raw;
       return `<span class="iico">⚔️</span>${dmg}${hits > 1 ? '×' + hits : ''}`;
     }
-    if (mv.type === 'block') return '<span class="iico">🛡️</span>';
-    if (mv.type === 'buff') return '<span class="iico">💪</span>';
+    if (mv.type === 'block') return '<span class="iico">🛡️</span>' + (mv.b || '');
+    if (mv.type === 'buff') return '<span class="iico">💪</span>' + (mv.b ? ' 🛡️'+mv.b : '');
     if (mv.type === 'debuff') return '<span class="iico">🌀</span>';
     return '<span class="iico">❔</span>';
+  }
+
+  function intentDetails(e) {
+    const mv = ENEMIES[e.id].moves[e.move];
+    if (!mv) return '';
+    const fx = mv.fx || {};
+    const effects = [];
+    if (mv.b) effects.push('Gains ' + mv.b + ' Block');
+    if (fx.selfHeal) effects.push('Heals ' + fx.selfHeal + ' HP');
+    if (fx.strAll) effects.push('All ghosts gain ' + fx.strAll + ' Courage');
+    if (fx.stripBlock) effects.push('Removes your Block');
+    if (fx.addStatusCard) effects.push('Puts ' + CARDS[fx.addStatusCard].name + ' into your discard pile');
+    for (const key of ['str','thorns','metal','intang','ritual','enrage','grow']) {
+      if (fx[key]) effects.push('Gains ' + fx[key] + ' ' + STATUS[key].name);
+    }
+    for (const key of ['weak','weakP','frailP','vulnP','poisonP']) {
+      if (fx[key]) effects.push('Gives you ' + fx[key] + ' ' + STATUS[key.replace('P','')].name);
+    }
+    return effects.map(esc).join('<br>');
   }
 
   function statusRowHtml(s) {
@@ -3061,16 +2316,22 @@
     const cb = G.cb;
     // enemies
     const row = $('enemyRow');
+    row.style.setProperty('--count', cb.enemies.length);
     cb.enemies.forEach(e => {
       let el = enemyEl(e);
       if (!el) {
         el = document.createElement('div');
+        el.tabIndex = 0;
+        el.setAttribute('role','button');
+        el.onkeydown = event => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); el.click(); }
+        };
         el.className = 'enemy' + (e.elite ? ' elite' : '') + (e.boss ? ' boss' : '');
         el.dataset.eid = e.eid;
         el.innerHTML = `
           <div class="intent"></div>
           <div class="status-row"></div>
-          <div class="sprite">${e.icon}</div>
+          <div class="sprite">${sigil(e.id)}</div>
           <div class="ename">${esc(e.name)}</div>
           <div class="hp-wrap">
             <div class="hp-bar"><div class="fill"></div><div class="txt"></div></div>
@@ -3079,15 +2340,16 @@
         el.addEventListener('click', () => onEnemyTap(e));
         row.appendChild(el);
       }
-      if (e.hp <= 0) { el.classList.add('dying'); el.querySelector('.intent').style.visibility = 'hidden'; }
+      if (e.hp <= 0) { el.tabIndex = -1; el.classList.add('dying'); el.querySelector('.intent').style.visibility = 'hidden'; }
       el.querySelector('.intent').innerHTML = intentHtml(e);
+      el.querySelector('.intent').title = ENEMIES[e.id].moves[e.move]?.name || '';
       el.querySelector('.status-row').innerHTML = statusRowHtml(e.statuses);
       el.querySelector('.fill').style.width = (e.hp / e.hpMax * 100) + '%';
       el.querySelector('.txt').textContent = `${e.hp}/${e.hpMax}`;
       const bb = el.querySelector('.block-badge');
       bb.style.display = e.block > 0 ? 'flex' : 'none';
       bb.textContent = e.block;
-      el.classList.toggle('targetable', !!(cb.selected && needsTarget(cb.selected) && e.hp > 0));
+      el.classList.toggle('targetable', !!(cb.selected && cdef(cb.selected).target === 'enemy' && e.hp > 0));
     });
     // player
     $('pHpFill').style.width = (G.run.hp / G.run.hpMax * 100) + '%';
@@ -3098,15 +2360,22 @@
     // pets in arena
     const petBox = $('combatPets');
     if (petBox.childElementCount !== G.run.pets.length) {
-      petBox.innerHTML = G.run.pets.map((p, i) => `<span class="cpet" style="animation-delay:${(i % 5) * 0.3}s">${PETS[p].icon}</span>`).join('');
+      petBox.innerHTML = G.run.pets.map((p, i) => `<span class="cpet" style="animation-delay:${(i % 5) * 0.3}s">${sigil(p)}</span>`).join('');
     }
     // hud
-    $('energyOrb').textContent = `${cb.energy}/${cb.energyMax}`;
+    $('energyOrb').textContent = cb.energy;
     $('drawCount').textContent = cb.draw.length;
     $('discardCount').textContent = cb.discard.length;
     $('exhaustCount').textContent = cb.exhaust.length;
     $('endTurnBtn').disabled = cb.busy || cb.over;
-    $('targetHint').classList.toggle('visible', !!(cb.selected && needsTarget(cb.selected)));
+    const hint = $('targetHint');
+    hint.textContent = cb.selected
+      ? needsTarget(cb.selected) ? 'Choose a ghost · Tap the card to cancel'
+        : 'Tap ' + cardName(cb.selected) + ' again to play'
+      : cb.busy || cb.over ? '' : !cb.hand.some(canPlayCard) ? 'No playable cards · End your turn'
+        : cb.turn === 1 && !cb.cardsThisTurn ? HAS_HOVER ? 'Play a card · E ends your turn' : 'Swipe to browse · Tap a card to select' : '';
+    hint.classList.toggle('visible', !!hint.textContent);
+    $('endTurnBtn').classList.toggle('ready', !cb.busy && !cb.hand.some(canPlayCard));
     renderTopbar();
     renderHand();
     // status chip tooltips
@@ -3140,7 +2409,7 @@
   /* ---------------- combat input (tap-to-play, works for mouse + touch) ---------------- */
   function onCardTap(card) {
     const cb = G.cb;
-    if (cb.over || cb.busy) return;
+    if (cb.over || cb.busy || !cb.hand.includes(card)) return;
     const d = cdef(card);
     if (d.unplayable) { toast(cardText(card, false).replace(/<[^>]+>/g, ''), 1400); return; }
     if (cb.selected && cb.selected.uid === card.uid) {
@@ -3166,7 +2435,7 @@
   function onEnemyTap(e) {
     const cb = G.cb;
     if (cb.over || cb.busy) return;
-    if (cb.selected && needsTarget(cb.selected) && e.hp > 0) {
+    if (cb.selected && cdef(cb.selected).target === 'enemy' && e.hp > 0) {
       const card = cb.selected;
       cb.selected = null;
       playCard(card, e);
@@ -3174,8 +2443,8 @@
       // inspect enemy
       const d = ENEMIES[e.id];
       const mv = d.moves[e.move];
-      openModal(`${e.icon} ${esc(e.name)}`,
-        `<div style="text-align:center;line-height:2">HP: <b>${e.hp}/${e.hpMax}</b>${e.block ? ` · Block: <b>${e.block}</b>` : ''}<br>Next: <b>${mv ? esc(mv.name) : '?'}</b> ${intentHtml(e)}</div>`);
+      openModal(`${sigil(e.id)} ${esc(e.name)}`,
+        `<div style="text-align:center;line-height:2">HP: <b>${e.hp}/${e.hpMax}</b>${e.block ? ` · Block: <b>${e.block}</b>` : ''}<br>Next: <b>${mv ? esc(mv.name) : '?'}</b> ${intentHtml(e)}<br>${intentDetails(e)}</div>`);
     }
   }
 
@@ -3215,7 +2484,7 @@
   function showRewards(title) {
     showScreen('reward');
     $('rewardTitle').textContent = title || 'Room Cleared!';
-    $('rewardSub').textContent = 'Gather your spoils before moving on.';
+    $('rewardSub').textContent = 'Take what you want. Unclaimed rewards stay behind.';
     renderRewards();
     saveRun();
   }
@@ -3225,8 +2494,9 @@
     G.pendingRewards.forEach((r, i) => {
       const b = document.createElement('button');
       b.className = 'reward-item' + (r.taken ? ' taken' : '');
+      b.disabled = !!r.taken;
       b.type = 'button';
-      b.innerHTML = `<span class="ri-ico">${r.icon}</span><span>${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>`;
+      b.innerHTML = `<span class="ri-ico">${sigil(r.id || (r.type === 'coins' ? 'coins' : r.type === 'bosspet' ? 'chest' : 'deck'))}</span><span>${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>`;
       b.addEventListener('click', () => takeReward(r, b));
       list.appendChild(b);
     });
@@ -3244,7 +2514,9 @@
         });
         return;
       case 'bosspet': {
-        const choices = shuffle(petPool('boss', G.run.pets)).slice(0, 3);
+        r.offers ||= shuffle(petPool('boss', G.run.pets)).slice(0, 3).map(p => p.id);
+        saveRun();
+        const choices = r.offers.map(id => PETS[id]);
         if (!choices.length) { r.taken = true; gainCoins(50); break; }
         showBossPetChoice(choices, r);
         return;
@@ -3256,7 +2528,7 @@
   function showBossPetChoice(choices, reward) {
     const body = choices.map(p => `
       <button class="reward-item" data-pet="${p.id}" type="button">
-        <span class="ri-ico">${p.icon}</span>
+        <span class="ri-ico">${sigil(p.id)}</span>
         <span>${esc(p.name)}<small>${esc(p.desc)}</small></span>
       </button>`).join('');
     openModal('🎁 Choose a Legendary Companion', body, [{ label: 'Decide later', cls: 'ghost' }]);
@@ -3279,7 +2551,7 @@
     cardPickCb = cb;
     showScreen('cardpick');
     $('cardpickTitle').textContent = title;
-    $('cardpickSub').textContent = sub;
+    $('cardpickSub').textContent = sub + ' Select a card twice to keep it.';
     $('cardpickSkipBtn').style.display = noSkip ? 'none' : '';
     const row = $('cardpickRow');
     row.innerHTML = '';
@@ -3304,11 +2576,13 @@
   function runDefeat() {
     if (G.cb) G.cb.over = true;
     Sound.lose();
-    setTimeout(() => endRun(false), 700);
+    const run = G.run;
+    clearSave();
+    setTimeout(() => { if (run === G.run) endRun(false); }, 700);
   }
   function runVictory() {
     G.run.victory = true;
-    setTimeout(() => endRun(true), 400);
+    endRun(true);
   }
 
   /* =====================================================================
@@ -3322,9 +2596,9 @@
     const canHeal = !G.run.pets.includes('bonepup');
     const healAmt = Math.floor(G.run.hpMax * 0.3);
     const opts = [
-      { icon: '😴', label: `Nap — heal ${healAmt} HP (30%)`, disabled: !canHeal, sub: canHeal ? '' : 'Bone Pup keeps you wide awake!', act() { healPlayer(healAmt); } },
-      { icon: '🎓', label: 'Train — upgrade a card', act() { queueCardUpgrade(null, () => restDone('You practice a trick until it\'s perfect.')); return 'wait'; } },
-      { icon: '🍖', label: 'Snack time — gain a random treat', act() { gainTreat(randomTreat()); } }
+      { art: 'rest', label: `Nap — heal ${healAmt} HP (30%)`, disabled: !canHeal, sub: canHeal ? '' : 'Bone Pup keeps you wide awake!', act() { healPlayer(healAmt); } },
+      { art: 'hoot', label: 'Train — upgrade a card', act() { queueCardUpgrade(null, () => restDone('You practice a trick until it\'s perfect.')); return 'wait'; } },
+      { art: 'cookie', label: 'Snack time — gain a random treat', disabled: G.run.treats.length >= G.run.treatSlots, sub: G.run.treats.length >= G.run.treatSlots ? 'Your pockets are full.' : '', act() { gainTreat(randomTreat()); } }
     ];
     opts.forEach(o => {
       const b = document.createElement('button');
@@ -3332,7 +2606,7 @@
       b.type = 'button';
       b.disabled = !!o.disabled;
       if (o.disabled) b.style.opacity = 0.45;
-      b.innerHTML = `<span class="ri-ico">${o.icon}</span><span>${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>`;
+      b.innerHTML = `<span class="ri-ico">${sigil(o.art)}</span><span>${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>`;
       b.addEventListener('click', () => {
         if (o.disabled) return;
         Sound.click();
@@ -3387,7 +2661,7 @@
       const p = PETS[shopState.pet.id];
       const wrap = document.createElement('div');
       wrap.className = 'shop-entry' + (shopState.pet.sold ? ' sold' : '');
-      wrap.innerHTML = `<div class="shop-relic">${p.icon}</div><div style="font-size:8px;max-width:110px;text-align:center;line-height:1.6">${esc(p.name)}</div><div class="price-tag${G.run.coins < shopState.pet.price ? ' cant' : ''}">🪙 ${shopState.pet.price}</div>`;
+      wrap.innerHTML = `<button type="button" class="shop-relic" title="${esc(p.desc)}">${sigil(p.id)}</button><div style="font-size:8px;max-width:110px;text-align:center;line-height:1.6">${esc(p.name)}</div><div class="price-tag${G.run.coins < shopState.pet.price ? ' cant' : ''}">🪙 ${shopState.pet.price}</div>`;
       wrap.querySelector('.shop-relic').addEventListener('click', () => buyPet());
       relEl.appendChild(wrap);
     }
@@ -3395,7 +2669,7 @@
       const t = TREATS[entry.id];
       const wrap = document.createElement('div');
       wrap.className = 'shop-entry' + (entry.sold ? ' sold' : '');
-      wrap.innerHTML = `<div class="shop-relic">${t.icon}</div><div style="font-size:8px;max-width:110px;text-align:center;line-height:1.6">${esc(t.name)}</div><div class="price-tag${G.run.coins < entry.price ? ' cant' : ''}">🪙 ${entry.price}</div>`;
+      wrap.innerHTML = `<button type="button" class="shop-relic" title="${esc(t.desc)}">${sigil(t.id)}</button><div style="font-size:8px;max-width:110px;text-align:center;line-height:1.6">${esc(t.name)}</div><div class="price-tag${G.run.coins < entry.price ? ' cant' : ''}">🪙 ${entry.price}</div>`;
       wrap.querySelector('.shop-relic').addEventListener('click', () => buyTreat(entry));
       relEl.appendChild(wrap);
     });
@@ -3459,18 +2733,22 @@
   }
 
   /* ---------------- events ---------------- */
-  let pendingAfterPick = null;
-  function showEvent() {
+  let eventState = null;
+  function showEvent(saved) {
     const unseen = EVENTS.filter(e => !G.run.seenEvents.includes(e.id));
-    const ev = pick(unseen.length ? unseen : EVENTS);
-    G.run.seenEvents.push(ev.id);
-    if (G.run.seenEvents.length > EVENTS.length - 3) G.run.seenEvents = [];
+    const ev = EVENTS.find(e => e.id === saved?.id) || pick(unseen.length ? unseen : EVENTS);
+    eventState = { id: ev.id };
+    if (!saved) {
+      G.run.seenEvents.push(ev.id);
+      if (G.run.seenEvents.length > EVENTS.length - 3) G.run.seenEvents = [];
+    }
     showScreen('event');
-    $('eventArt').textContent = ev.art;
+    $('eventArt').innerHTML = sigil('event');
     $('eventTitle').textContent = ev.title;
     $('eventText').textContent = ev.text;
     const box = $('eventChoices');
     box.innerHTML = '';
+    if (saved?.result) return eventResult(saved.result);
     ev.choices(G.run).forEach(ch => {
       const b = document.createElement('button');
       b.className = 'event-choice';
@@ -3479,6 +2757,7 @@
       b.disabled = !!ch.disabled;
       b.addEventListener('click', () => {
         Sound.click();
+        eventState.choosing = true;
         const result = ch.do();
         if (result != null) eventResult(result);
         saveRun();
@@ -3487,6 +2766,9 @@
     });
   }
   function eventResult(text) {
+    eventState.result = text;
+    eventState.choosing = false;
+    saveRun();
     $('eventText').textContent = text;
     const box = $('eventChoices');
     box.innerHTML = '';
@@ -3502,7 +2784,7 @@
   /* ---------------- deck operations with picker ---------------- */
   function queueCardRemove(n, doneMsg, onDone) {
     const removable = G.run.deck.slice();
-    if (!removable.length) { if (doneMsg) eventResult('Your deck is empty.'); return; }
+    if (removable.length <= 1) { if (doneMsg) eventResult('You need one card to stay in the manor.'); else toast('Keep at least one card.'); return; }
     showCardListModal('✂️ Choose a card to forget', removable, {
       onPick: (c) => {
         const i = G.run.deck.findIndex(x => x.uid === c.uid);
@@ -3510,7 +2792,7 @@
         closeModal();
         toast(`${cdef(c).icon} ${cardName(c)} forgotten`);
         if (onDone) onDone();
-        else if (doneMsg != null && G.screen === 'event') eventResult(doneMsg);
+        if (doneMsg != null && G.screen === 'event') eventResult(doneMsg);
         saveRun();
       },
       actions: [{ label: 'Cancel', onClick: () => { closeModal(); if (G.screen === 'event') eventResult('You decide to keep your memories.'); } }]
@@ -3537,6 +2819,7 @@
     });
   }
   function queueCardTransform(doneMsg) {
+    if (!G.run.deck.length) return eventResult('Your deck is empty.');
     showCardListModal('🔄 Choose a card to transform', G.run.deck.slice(), {
       onPick: (c) => {
         const i = G.run.deck.findIndex(x => x.uid === c.uid);
@@ -3577,7 +2860,7 @@
     const score = computeScore();
     const s = G.run.stats;
     const absFloor = (G.run.act - 1) * FLOORS_PER_ACT + G.run.floor;
-    $('goArt').textContent = won ? '🌅' : '👻';
+    $('goArt').innerHTML = sigil(won ? 'grouphug' : 'sheetsneak');
     $('goTitle').textContent = won ? 'Dawn Breaks Over Hollowmoor!' : 'The Manor Keeps You';
     $('goStats').innerHTML =
       (won ? 'Mother Midnight dissolves into moonlight.<br>Every lost pet is found. You walk out into the sunrise.<br><br>'
@@ -3617,8 +2900,9 @@
   function showHowTo() {
     openModal('📖 How To Play', `
       <div style="line-height:2">
-      <b>🗺️ The Manor:</b> climb 3 floors of rooms. Tap a glowing room to enter it. Each act ends in a boss.<br><br>
-      <b>⚔️ Combat:</b> play cards from your hand using Energy (the gold orb). Tap a card — if it needs a target, tap an enemy next. Tap <i>End Turn</i> when done. Enemy intentions are shown above their heads.<br><br>
+      <b>Explore the manor</b> by choosing a glowing doorway. Each of the three acts has 15 rooms and ends in a boss fight. The game saves each choice and settled turn on this device.<br><br>
+      <b>Spend Energy</b> to play the cards in your hand. The number on a card is its cost. ${HAS_HOVER ? 'Click a card or press its number. Choose a ghost if several are alive.' : 'Swipe the hand to see more cards. Tap once to select, then tap a glowing enemy or tap the card again to play it.'}<br><br>
+      <b>Watch the ghosts.</b> The signs above them show their next moves. Tap a ghost to inspect it. End your turn to let them act and draw a fresh hand. Press E to end your turn or D to inspect your deck.<br><br>
       <b>🛡️ Block</b> soaks damage but fades at the start of your turn.<br><br>
       <b>🐾 Pets</b> are permanent companions with passive powers — collect them from chests, elites, shops and events. Tap their icons any time to re-read what they do.<br><br>
       <b>🍪 Treats</b> are one-use items. Tap one in the top bar to use it (most work only in combat).<br><br>
@@ -3635,15 +2919,20 @@
       if (!pets.length) return;
       html += `<div style="color:var(--gold);margin:8px 0 4px;font-size:10px">${names[g]}</div>`;
       pets.forEach(p => {
-        html += `<div class="modal-list-item"><span class="mico">${p.icon}</span><span><b>${esc(p.name)}</b><br><small>${esc(p.desc)}</small></span></div>`;
+        html += `<div class="modal-list-item"><span class="mico">${sigil(p.id)}</span><span><b>${esc(p.name)}</b><br><small>${esc(p.desc)}</small></span></div>`;
       });
     });
     openModal('🐾 Pet Compendium', html);
   }
   function showMenu() {
+    if (G.screen === 'combat' && (G.cb.over || G.cb.busy)) return toast('Wait for your turn.');
     openModal('☰ Menu', `<div style="text-align:center;line-height:2">Floor ${(G.run.act - 1) * FLOORS_PER_ACT + G.run.floor} · ${ACT_NAMES[G.run.act]}<br>Score so far: <b>${computeScore()}</b></div>`, [
       { label: Sound.muted ? '🔇 Sound: Off' : '🔊 Sound: On', onClick: () => { Sound.muted = !Sound.muted; localStorage.setItem('mm2_mute', Sound.muted ? '1' : '0'); closeModal(); showMenu(); } },
       { label: '📖 How To Play', onClick: () => { closeModal(); showHowTo(); } },
+      { label: 'Save and return to title', onClick: () => {
+          if (!saveRun()) { toast('Finish this choice before leaving.'); return; }
+          closeModal(); G.run = G.cb = null; showTitle();
+        } },
       { label: '🏳️ Abandon Run', cls: 'danger', onClick: () => {
           closeModal();
           openModal('Abandon this night?', '<div style="text-align:center">Your progress will be lost to the manor.</div>', [
@@ -3676,8 +2965,7 @@
   });
   $('continueBtn').addEventListener('click', () => {
     Sound.ensure(); Sound.click();
-    if (loadRun()) showMap();
-    else { toast('Could not load the save.'); showTitle(); }
+    if (!loadRun()) { toast('Could not load the save.'); showTitle(); }
   });
   $('howBtn').addEventListener('click', () => { Sound.click(); showHowTo(); });
   $('compendiumBtn').addEventListener('click', () => { Sound.click(); showCompendium(); });
@@ -3704,13 +2992,15 @@
 
   /* keyboard (desktop): 1-9 play card, E/Enter end turn, D deck */
   window.addEventListener('keydown', (e) => {
-    if ($('modal').classList.contains('visible')) { if (e.key === 'Escape') closeModal(); return; }
-    if (G.screen !== 'combat' || !G.cb || G.cb.over || G.cb.busy) return;
+    if ($('modal').classList.contains('visible')) { if (e.key === 'Escape') dismissModal(); return; }
+    if (G.screen !== 'combat' || !G.cb || G.cb.over || G.cb.busy || e.repeat) return;
     if (e.key >= '1' && e.key <= '9') {
       const idx = +e.key - 1;
       const c = G.cb.hand[idx];
       if (c) onCardTap(c);
-    } else if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') {
+    } else if (e.key.toLowerCase() === 'd') {
+      $('deckBtn').click();
+    } else if (e.key.toLowerCase() === 'e' || (e.key === 'Enter' && !e.target.closest('button,[role="button"]'))) {
       endTurn();
     } else if (e.key === 'Escape' && G.cb.selected) {
       G.cb.selected = null;

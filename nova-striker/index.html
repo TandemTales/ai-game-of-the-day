@@ -12,162 +12,48 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nova Striker - Bot Built Arcade</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="flight.css">
+  <script type="importmap">
+    {"imports":{"three":"../zephyr-circuit/assets/js/vendor/three.module.min.js"}}
+  </script>
+  <script type="module" src="flight.js"></script>
   <link rel="icon" type="image/png" href="../images/botbuiltarcade-icon-face.png">
-  <style>
-    :root {
-      --gold: #FFD700;
-      --teal: #5F9EA0;
-      --ink: #F5F5DC;
-      --bg1: #0b0f1a;
-      --bg2: #121a2a;
-      --accent: #ff4d6d;
-      --neon: #00e5ff;
-    }
-    * { box-sizing: border-box; }
-    html, body { min-height: 100%; touch-action: none; overscroll-behavior: none; }
-    body {
-      margin: 0;
-      background: radial-gradient(circle at 30% 10%, rgba(0,229,255,0.08), transparent 50%),
-                  radial-gradient(circle at 80% 70%, rgba(255,77,109,0.07), transparent 50%),
-                  linear-gradient(135deg, var(--bg1), var(--bg2));
-      color: var(--ink);
-      font-family: 'Press Start 2P', cursive;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      overflow-y: auto;
-      min-height: 100vh;
-    }
-    #wrap { width: min(100%, 980px); padding: 20px; }
-    .panel {
-      background: rgba(0,0,0,0.78);
-      border: 4px solid var(--gold);
-      border-radius: 16px;
-      box-shadow: 0 0 40px rgba(255,215,0,0.25);
-      padding: 18px;
-    }
-    header {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;
-    }
-    .title { display:flex; align-items:center; gap:12px; }
-    .title h1 {
-      margin: 0; font-size: 22px; letter-spacing: 1px;
-      background: linear-gradient(90deg, var(--gold), #ffa500);
-      background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
-    .meta { font-size: 12px; color: var(--teal); }
-    .btn { display:inline-block; text-decoration:none; color:#fff; border:2px solid var(--gold);
-      background: linear-gradient(45deg, var(--teal), #4682B4); padding:10px 14px; border-radius:10px;
-      box-shadow: 0 4px 15px rgba(95,158,160,0.4); transition: transform .15s ease, box-shadow .15s ease; font-size:12px; white-space:nowrap; }
-    .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(95,158,160,0.6); }
-
-    .hud { display:flex; align-items:center; justify-content: space-between; margin: 8px 0 12px; font-size:12px; color:#9fe; }
-
-    .stage { position:relative; background:
-        radial-gradient(circle at 50% 20%, rgba(0,229,255,0.06), rgba(0,0,0,0.25)),
-        linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.2)), #060910;
-      border-radius: 14px; border: 2px solid rgba(0,229,255,0.25); box-shadow: inset 0 0 30px rgba(0,229,255,0.25);
-      padding: 12px; overflow: hidden; }
-    canvas { width: 100%; height: auto; display:block; background: transparent; touch-action: none; }
-
-    .overlay { position:absolute; inset:12px; display:none; align-items:center; justify-content:center; text-align:center; border-radius:10px; background: rgba(0,0,0,0.6); border:2px dashed rgba(255,215,0,0.4); touch-action:none; }
-    .overlay.show { display:flex; }
-    .overlay h2 { margin:0 0 12px; font-size:18px; color: var(--gold); }
-    .overlay p { margin:4px 0; font-size:12px; color:#9fd; }
-
-    .controls { margin-top: 10px; font-size: 11px; color:#8ec; opacity: .9; }
-
-    .mobile-slider {
-      margin-top: 16px;
-      background: rgba(0,0,0,0.45);
-      border: 2px solid rgba(0,229,255,0.35);
-      border-radius: 12px;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 6px 20px rgba(0,229,255,0.18);
-    }
-    .mobile-slider label {
-      font-size: 11px;
-      text-align: center;
-      color: var(--neon);
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-    .mobile-slider input[type="range"] {
-      width: 100%;
-      -webkit-appearance: none;
-      height: 8px;
-      border-radius: 6px;
-      background: rgba(255,255,255,0.12);
-      outline: none;
-      accent-color: var(--neon);
-    }
-    .mobile-slider input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--neon);
-      border: 2px solid rgba(255,215,0,0.8);
-      box-shadow: 0 0 12px rgba(0,229,255,0.7);
-      cursor: pointer;
-    }
-    .mobile-slider input[type="range"]::-moz-range-thumb {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--neon);
-      border: 2px solid rgba(255,215,0,0.8);
-      box-shadow: 0 0 12px rgba(0,229,255,0.7);
-      cursor: pointer;
-    }
-
-    .wave-banner { position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); padding:10px 20px; background:rgba(0,0,0,0.6); border:2px solid rgba(255,215,0,0.4); border-radius:8px; color:var(--gold); font-size:20px; opacity:0; pointer-events:none; transition:opacity 0.5s; }
-    .wave-banner.show { opacity:1; }
-    /* Audio toggle icon button */
-    .audio-toggle { display:flex; align-items:center; gap:8px; }
-    #audioIcon { position: relative; width: 28px; height: 22px; cursor: pointer; border:1px solid rgba(255,215,0,0.35); border-radius:6px; background: rgba(0,0,0,0.25); overflow: hidden; }
-    #audioIcon img { width: 100%; height: 100%; object-fit: contain; display:block; }
-
-    @media (max-width: 560px) { .title h1{font-size:18px;} .meta{display:none;} .btn{font-size:10px; padding:8px 10px;} }
-  </style>
 </head>
 <body>
   <div id="wrap">
     <div class="panel">
       <header>
         <div class="title">
-          <img id="logo" src="../images/botbuiltarcade-icon-face.png" alt="BotBuilt" width="36" height="36" style="border-radius:50%; border:2px solid var(--gold)">
+          <img id="logo" src="../images/botbuiltarcade-icon-face.png" alt="BotBuilt" width="36" height="36">
           <div>
             <h1>Nova Striker</h1>
           </div>
         </div>
-        <a class="btn" href="../index.html">⟵ Back to Home</a>
+        <a class="btn" href="../index.html">← Arcade</a>
       </header>
 
       <div class="hud">
-        <div>Score: <span id="score">0</span></div>
-        <div>Wave: <span id="wave">1</span></div>
-        <div>Lives: <span id="lives">5</span></div>
-        <div class="audio-toggle" title="Toggle Audio (M)">
-          <div id="audioIcon">
+        <div>Score <span id="score">0</span></div>
+        <div>Wave <span id="wave">1</span></div>
+        <div>Lives <span id="lives">5</span></div>
+        <div class="audio-toggle">
+          <button type="button" id="pause" title="Pause or resume (P)" disabled>Pause</button>
+          <button type="button" id="audioIcon" title="Toggle audio (M)" aria-label="Toggle audio">
             <img id="audioIconImg" src="assets/unmuted.png" alt="Audio">
-          </div>
+          </button>
         </div>
       </div>
 
       <div class="stage">
+        <canvas id="flight" aria-hidden="true" hidden></canvas>
         <canvas id="game" width="900" height="600"></canvas>
         <div id="wave-banner" class="wave-banner"></div>
-        <div class="overlay" id="overlay">
+        <div class="overlay intro" id="overlay" role="button" tabindex="0">
           <div>
+            <small>Orbital patrol · 15 waves</small>
             <h2 id="ov-title">Nova Striker</h2>
-            <p id="ov-sub">Tap/Click or press Space to launch</p>
-            <div class="controls">Move: Arrow Keys / A & D / Drag / Slider. Shoot: Auto-fire. Pause: P. Audio: M</div>
+            <p id="ov-sub">Tap or press Space to launch</p>
+            <div class="controls">Steer with A / D, arrows or drag. Your ship fires automatically.</div>
           </div>
         </div>
       </div>
@@ -181,26 +67,6 @@
   <script>
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
-
-    function resizeCanvas() {
-      const stage = document.querySelector('.stage');
-      if (!stage) return;
-      // Compute how much space remains from the top of the stage to the bottom of the viewport
-      const stageRect = stage.getBoundingClientRect();
-      const cs = getComputedStyle(stage);
-      const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-      const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-      // Width available inside the stage content box (exclude padding)
-      const contentWidth = Math.max(0, stage.clientWidth - padX);
-      // Height available to show the canvas fully (exclude padding)
-      const remainingViewport = Math.max(0, window.innerHeight - stageRect.top - 12); // small breathing room
-      const contentHeight = Math.max(0, remainingViewport - padY);
-      const scale = Math.max(0.1, Math.min(contentWidth / canvas.width, contentHeight / canvas.height));
-      canvas.style.width = (canvas.width * scale) + 'px';
-      canvas.style.height = (canvas.height * scale) + 'px';
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
 
     // Assets
     const SPRITES = {
@@ -265,23 +131,8 @@
       currentMusic.src = MUSIC_FILES[musicIndex];
       if (!muted && running && !paused) currentMusic.play().catch(() => {});
     });
-    (async () => {
-      try {
-        const res = await fetch('assets/');
-        const txt = await res.text();
-        const matches = [...txt.matchAll(/href="([^"]+\.mp3)"/gi)];
-        const found = matches.map(m => 'assets/' + m[1]);
-        if (found.length) {
-          MUSIC_FILES.length = 0;
-          MUSIC_FILES.push(...found);
-          musicIndex = 0;
-          currentMusic.src = MUSIC_FILES[0];
-        }
-      } catch (e) {}
-    })();
-
-    let loaded = 0; const needed = Object.keys(SPRITES).length;
-    for (const k in SPRITES) SPRITES[k].addEventListener('load', () => { if (++loaded === needed) init(); });
+    // A bad optional sprite must not leave the entire game waiting forever.
+    Promise.all(Object.values(SPRITES).map(img => img.decode().catch(() => {}))).then(init);
 
     // HUD
     const scoreEl = document.getElementById('score');
@@ -293,6 +144,7 @@
     const waveBanner = document.getElementById('wave-banner');
     const audioIcon = document.getElementById('audioIcon');
     const audioIconImg = document.getElementById('audioIconImg');
+    const pauseButton = document.getElementById('pause');
     const logoEl = document.getElementById('logo');
     const sliderEl = document.getElementById('controlSlider');
 
@@ -330,8 +182,8 @@
     // Special weapon timers
     let missileT = 0;   // accumulates until firing a homing missile (if owned)
     let laserT = 0;     // accumulates for laser cadence when owned
-    // End-of-wave delay handle
-    let endWaveTimeout = null;
+    // Count the breather in simulation time, so pausing freezes transitions.
+    let breather = 0;
     // End-of-game delay handle (for death -> leaderboard)
     let endGameTimeout = null;
     // Player death state during end-game delay
@@ -382,6 +234,7 @@
     function updateAudioIcon() {
       if (!audioIconImg) return;
       audioIconImg.src = muted ? 'assets/muted.png' : 'assets/unmuted.png';
+      audioIcon.setAttribute('aria-pressed',String(!muted));
       audioIconImg.alt = muted ? 'Muted' : 'Audio';
     }
 
@@ -406,9 +259,10 @@
     }
 
     function init() {
+      sliderEl.disabled = true;
       makeStars();
       setupWave(1);
-      showOverlay('Nova Striker', 'Tap/Click or press Space to launch');
+      showOverlay('Nova Striker', 'Tap or press Space to launch');
       draw();
       attachControls();
       if (logoEl) {
@@ -432,11 +286,24 @@
     }
 
     function attachControls() {
-      const stageEl = document.querySelector('.stage');
+      pauseButton.addEventListener('click', togglePause);
+      window.addEventListener('blur', () => {
+        input.left = input.right = false;
+        dragging = sliderActive = false;
+        activePointerId = null;
+        if (running && !paused) togglePause();
+      });
       window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && e.target.matches?.('button:focus-visible')) return;
+        if (e.code === 'Space' || e.code === 'Enter' && e.target === overlayEl) {
+          e.preventDefault();
+          if (!e.repeat) launch();
+          return;
+        }
+        if (e.target === sliderEl && e.code.startsWith('Arrow')) return;
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
         if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
-        if (e.code === 'Space') launch();
+        if (e.repeat) return;
         if (e.code === 'KeyP') togglePause();
         if (e.code === 'KeyM') toggleAudio();
       });
@@ -446,18 +313,21 @@
       });
       // Clickable audio icon
       if (audioIcon) audioIcon.addEventListener('click', toggleAudio);
-      // Pointer controls: allow starting outside the stage and keep tracking even when leaving the canvas while dragging
+      // Pointer controls: only the playfield starts a run. A drag may leave the playfield.
       let dragging = false;
       let activePointerId = null;
       function moveToPointer(e) {
         const rect = canvas.getBoundingClientRect();
         const scaleX = W / rect.width;
         const x = (e.clientX - rect.left) * scaleX;
+        if (paused || playerDead) return;
         P.x = Math.max(P.w/2, Math.min(W - P.w/2, x));
         updateSliderFromPlayer();
       }
       function onPointerDown(e) {
+        if (e.button !== 0 || dragging) return;
         e.preventDefault();
+        if (paused) { togglePause(); return; }
         dragging = true;
         activePointerId = e.pointerId;
         // Capture the pointer to continue receiving events outside the canvas/overlay
@@ -484,10 +354,6 @@
         // In case capture is lost (e.g., OS gesture), stop dragging
         el.addEventListener('lostpointercapture', () => { dragging = false; activePointerId = null; });
       });
-      // Start drag even if pointerdown happens outside the play area
-      window.addEventListener('pointerdown', (e) => {
-        if (!stageEl.contains(e.target)) onPointerDown(e);
-      }, { passive: false });
       // Continue tracking while outside the play area
       window.addEventListener('pointermove', onPointerMove, { passive: false });
       window.addEventListener('pointerup', endDrag);
@@ -496,7 +362,7 @@
       // Desktop: always move toward mouse cursor without needing to click/drag
       // This only reacts to real mouse pointers and ignores touch/stylus
       window.addEventListener('pointermove', (e) => {
-        if (e.pointerType === 'mouse') {
+        if (e.pointerType === 'mouse' && running && !paused && !dragging && e.target === canvas) {
           moveToPointer(e);
         }
       });
@@ -508,6 +374,7 @@
         };
         sliderEl.addEventListener('pointerdown', () => { sliderActive = true; });
         sliderEl.addEventListener('input', (e) => {
+          if (!running || paused) return;
           sliderActive = true;
           sliderValueToPlayer(Number(e.target.value));
         });
@@ -523,10 +390,13 @@
     }
 
     function togglePause() {
+      if (!running || playerDead) return;
       paused = !paused;
+      pauseButton.textContent = paused ? 'Resume' : 'Pause';
+      sliderEl.disabled = paused;
       if (paused) {
         if (!muted) currentMusic.pause();
-        showOverlay('Paused', 'Press P to resume');
+        showOverlay('Paused', 'Tap or press P to resume');
       } else {
         if (!muted) currentMusic.play().catch(console.error);
         hideOverlay();
@@ -625,6 +495,9 @@
 
     function launch() {
       if (paused) { togglePause(); return; }
+      if (gameOverHandled) restart();
+      overlayEl.classList.remove('intro');
+      pauseButton.disabled = sliderEl.disabled = false;
       if (!running) {
         hideOverlay();
         running = true;
@@ -644,7 +517,7 @@
     function setupWave(n) {
       wave = n; waveEl.textContent = wave;
       // Clear any pending end-of-wave popup
-      if (endWaveTimeout) { clearTimeout(endWaveTimeout); endWaveTimeout = null; }
+      breather = 0;
       enemies = [];
       bullets = [];
       lasers = [];
@@ -1203,7 +1076,7 @@
             const cur = Math.atan2(b.vy, b.vx);
             let delta = desired - cur;
             // Wrap to [-PI, PI]
-            delta = ((delta + Math.PI) % (Math.PI*2)) - Math.PI;
+            delta = ((delta + Math.PI*3) % (Math.PI*2)) - Math.PI;
             const maxTurn = MISS.turn * dt60;
             const newAng = cur + Math.max(-maxTurn, Math.min(maxTurn, delta));
             b.vx = Math.cos(newAng) * (b.spd || MISS.speed);
@@ -1416,20 +1289,15 @@
       // Next wave (wait if upgrades/shield are still on-screen). Require all enemies to be truly defeated.
       // Suppress wave advancement during post-death delay.
       if (!playerDead && !enemies.some(e => e.hp > 0) && !drops.some(d => (d.type === 'U' || d.type === 'S' || d.type === 'L') && d.y >= 0 && d.y <= H)) {
-        // Schedule the next wave after a short breather, only once
-        if (!endWaveTimeout) {
-          endWaveTimeout = setTimeout(() => {
-            endWaveTimeout = null;
-            if (wave >= 15) {
-              victory();
-            } else {
-              setupWave(wave + 1);
-              const label = isBossWave(wave)
-                ? ((wave === 15) ? 'Final Boss' : ('Boss Wave ' + Math.floor(wave/4)))
-                : ('Wave ' + wave);
-              showWaveBanner(label);
-            }
-          }, 2000);
+        // Ignore remaining game time while paused.
+        breather += dt;
+        if (breather >= 2) {
+          breather = 0;
+          if (wave >= 15) return victory();
+          setupWave(wave + 1);
+          showWaveBanner(isBossWave(wave)
+            ? (wave === 15 ? 'Final Boss' : 'Boss Wave ' + Math.floor(wave/4))
+            : 'Wave ' + wave);
         }
       }
     }
@@ -1447,10 +1315,11 @@
         if (!endGameTimeout) {
           endGameTimeout = setTimeout(() => {
             endGameTimeout = null;
-            running = false; // finally stop the game
-            showOverlay('Game Over', 'Press Space to restart');
+            currentMusic.pause();
+            running = false;
+            showOverlay('Game Over', 'Tap or press Space to retry');
             if (!gameOverHandled) { gameOverHandled = true; maybeSubmitLeaderboard(false).catch(console.error); }
-            window.addEventListener('keydown', restartOnce, { once: true });
+            pauseButton.disabled = sliderEl.disabled = true;
           }, 2000);
         }
       } else {
@@ -1466,15 +1335,16 @@
 
     function victory() {
       running = false;
-      showOverlay('You Won!', 'Press Space to restart');
+      currentMusic.pause();
+      showOverlay('You Won!', 'Tap or press Space to retry');
       if (!gameOverHandled) { gameOverHandled = true; maybeSubmitLeaderboard(true).catch(console.error); }
-      window.addEventListener('keydown', restartOnce, { once: true });
+      pauseButton.disabled = sliderEl.disabled = true;
     }
 
-    function restartOnce(e) {
-      if (e.code === 'Space') {
+    function restart() {
+        pickupMsgs = [];
         // Clear any pending end-of-wave popup
-        if (endWaveTimeout) { clearTimeout(endWaveTimeout); endWaveTimeout = null; }
+        breather = 0;
         // Clear any pending end-of-game popup
         if (endGameTimeout) { clearTimeout(endGameTimeout); endGameTimeout = null; }
         playerDead = false;
@@ -1483,16 +1353,18 @@
         missileT = 0; laserT = 0; lasers = [];
         invulnT = 0; shieldActive = false; shieldPulse = 0;
         cheatInvuln = false; logoClicks = 0;
-        gameOverHandled = false; setupWave(1); showOverlay('Nova Striker', 'Tap/Click or press Space to launch');
-      }
+        gameOverHandled = false; setupWave(1);
     }
 
+    let resultNumber = 0;
     async function maybeSubmitLeaderboard(won=false) {
+      const result = ++resultNumber;
       let dest = `../leaderboard.html?gameId=${encodeURIComponent(GAME_ID)}`;
       try {
         const res = await fetch(`/api/leaderboard/rank?gameId=${encodeURIComponent(GAME_ID)}&score=${encodeURIComponent(score)}`, { headers: { 'Accept': 'application/json' } });
         if (res.ok) {
           const data = await res.json();
+          if (!gameOverHandled || result !== resultNumber) return;
           const rank = Number(data?.rank);
           const qualifies = Number.isFinite(rank) && rank > 0 && rank <= 20;
           if (qualifies) {
@@ -1515,7 +1387,7 @@
           }
         }
       } catch (e) { console.error(e); }
-      finally { location.href = dest; }
+      finally { if (gameOverHandled && result === resultNumber) location.href = dest; }
     }
 
     // RENDERING
@@ -1524,14 +1396,22 @@
       ctx.fillStyle = 'rgba(255,255,255,0.7)';
       for (const s of stars) { ctx.globalAlpha = 0.4 + (s.s/2); ctx.fillRect(s.x, s.y, s.s, s.s); }
       ctx.restore();
-      // scanlines glow grid
-      ctx.save(); ctx.strokeStyle = 'rgba(0,229,255,0.05)'; ctx.lineWidth = 1; const step = 40;
-      for (let y=0; y<=H; y+=step) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-      ctx.restore();
     }
 
-    function drawSprite(img, x, y, w, h) { ctx.drawImage(img, x - w/2, y - h/2, w, h); }
+    function exhaust(ts) {
+      for (const d of [-5,5]) {
+        const x = P.x+d, y=P.y+25;
+        const length = 17+4*Math.sin(ts*.035+d);
+        const g = ctx.createLinearGradient(x,y,x,y+length);
+        g.addColorStop(0,'#fff'); g.addColorStop(.32,'#79fbff'); g.addColorStop(1,'#105dff00');
+        ctx.beginPath(); ctx.moveTo(x-3,y); ctx.lineTo(x+3,y); ctx.lineTo(x,y+length);
+        ctx.fillStyle=g; ctx.fill();
+      }
+    }
+
+    function drawSprite(img, x, y, w, h) { if (!img.naturalWidth) { ctx.fillStyle="#ff8461"; ctx.fillRect(x-w*.4,y-h*.4,w*.8,h*.8); return; } ctx.drawImage(img, x - w/2, y - h/2, w, h); }
     function drawRotSprite(img, x, y, w, h, rot) {
+      if (!img.naturalWidth) return drawSprite(img,x,y,w,h);
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(img, -w/2, -h/2, w, h); ctx.restore();
     }
 
@@ -1554,7 +1434,7 @@
       for (const m of pickupMsgs) m.t += dt;
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.font = '12px "Press Start 2P", cursive';
+      ctx.font = 'bold 16px Outfit, sans-serif';
       for (const m of pickupMsgs) {
         const hold = m.hold || 0;
         let a = 1;
@@ -1579,13 +1459,20 @@
       const dt = Math.min(0.05, (ts - lastTime) / 1000) || 0.016; lastTime = ts;
       ctx.clearRect(0,0,W,H);
       drawStars();
-      drawPickupMsgs(dt);
-
-      // Enemies
-      for (const e of enemies) if (e.hp > 0) {
-        if (e.boss) {
-          // Removed boss glow ring
+      drawPickupMsgs(paused ? 0 : dt);
+      const intro = overlayEl.classList.contains('intro');
+      const visible = !playerDead && (invulnT <= 0 || Math.floor(invulnT * 8) % 2 === 0);
+      if (window.novaView) {
+        try { window.novaView(paused ? 0 : dt,P,visible,enemies,intro); }
+        catch (error) {
+          console.warn('Returning to illustrated ships', error);
+          document.getElementById('flight').hidden = true;
+          window.novaView = null;
         }
+      }
+
+      // Illustrated fallback
+      if (!window.novaView) for (const e of enemies) if (e.hp > 0) {
         const img = e.boss
           ? (e.type === 'X1' ? SPRITES.boss1
              : e.type === 'X2' ? SPRITES.boss2
@@ -1649,15 +1536,11 @@
         drawRotSprite(SPRITES.meteor, m.x, m.y, m.w, m.h, m.rot);
       }
 
-      // Player (hidden after death; blink while invulnerable otherwise)
-      if (!playerDead) {
-        if (invulnT > 0) {
-          // Simple blink at ~8 Hz using remaining time
-          const blinkOn = (Math.floor(invulnT * 8) % 2) === 0;
-          if (blinkOn) drawSprite(SPRITES.player, P.x, P.y, P.w, P.h);
-        } else {
-          drawSprite(SPRITES.player, P.x, P.y, P.w, P.h);
-        }
+      if (intro && !window.novaView) {
+        drawRotSprite(SPRITES.player,675,290,335,335,-.43);
+      } else if (!intro && visible) {
+        exhaust(ts);
+        if (!window.novaView) drawSprite(SPRITES.player, P.x, P.y, P.w, P.h);
       }
 
       // Active shield visual: glowing ring around the player (not shown after death)

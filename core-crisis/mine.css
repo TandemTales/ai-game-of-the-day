@@ -1,0 +1,65 @@
+@import "../src/arcade-type.css";
+body {font-family:Outfit,system-ui,sans-serif; background:linear-gradient(#021622d4,#081725de),url(assets/deep-mine.webp) center/cover}
+.wrap {height:100dvh; touch-action:none}
+canvas {image-rendering:auto; box-shadow:0 0 55px #0009}
+.hud {z-index:2; padding:10px; height:max-content}
+.topbar {gap:6px;flex-wrap:wrap;padding-right:195px}
+.chip, .upgrade-notify, #audioIcon, .btn-primary {
+  font:700 14px Outfit,system-ui; color:#f1fcff; border:1px solid #80e4ee66;
+  border-radius:8px; background:#061621ee; box-shadow:0 3px 8px #03101e66
+}
+.chip {padding:6px 10px}
+.jet-label,.heat-label {font-size:12px;font-weight:700;opacity:1;line-height:1}
+.jet-label {color:#77f7ec}
+.jetbar,.heatbar {height:14px}
+.heatbar-text,.jetbar-text {font-size:11px;text-shadow:0 1px 3px black,1px 0 2px black}
+#heatHud,#jetHud {min-width:0;width:clamp(106px,18vw,224px);gap:3px}
+#heatHud.danger {border-color:#ff7958;box-shadow:0 0 16px #ff461a88}
+.audio-toggle {position:absolute;top:10px;right:94px;gap:6px}
+#audioIcon {width:38px;height:38px;padding:7px;cursor:pointer}
+.btn-primary {padding:9px 13px;min-height:38px;letter-spacing:.02em}
+.btn-primary:hover,#audioIcon:hover {background:#1e4157}
+.panel {width:min(91vw,500px); border:1px solid #68ccdc77; border-top:4px solid #62f7e4; text-align:left;
+  box-shadow:0 18px 60px #02081099,inset 0 0 42px #16425977; background:linear-gradient(135deg,#0c2634f5,#04111def); padding:clamp(18px,3vw,38px);border-radius:14px}
+.panel::before {content:"COLONY   /   MINE  07";font-size:12px;letter-spacing:.22em;color:#74f3d9;font-weight:700}
+.panel .title {font:400 clamp(32px,5.2vw,58px)/1 Bungee,Outfit,sans-serif; margin:14px 0;color:#ffbc4c;background:none;-webkit-text-fill-color:currentColor;text-shadow:0 3px 0 #923d27}
+.small {color:#cce4ed; font:500 clamp(14px,1.4vw,17px)/1.4 Outfit,system-ui}
+.row {justify-content:flex-start;margin:20px 0}
+.row .btn-primary {font-size:16px;padding:12px 18px}
+.row button {color:#101f2b;background:linear-gradient(#ffcf71,#ff9b32);border-color:#ffe28a}
+.row button:hover {background:#ffe29a}
+#mobileCtrls {grid-template-columns:1fr 1.5fr; bottom:max(env(safe-area-inset-bottom),6vh); width:min(92vw,440px);z-index:1}
+#mobileCtrls.hidden {display:none}
+#mobileCtrls button {touch-action:none;font-size:17px;min-height:64px}
+#jump {background:#72ecde;color:#102738}
+@media (orientation:landscape) {
+  #mobileCtrls {width:100%;bottom:3px;display:flex;justify-content:flex-end; padding-right:8px;pointer-events:none}
+  #mobileCtrls button {font-size:14px;min-height:36px;padding:8px 18px;pointer-events:auto}
+  #jump {display:none}
+}
+@media (max-width:740px) {
+  .hud {padding:6px}
+  .topbar {padding-right:0;gap:4px}
+  #scoreHud {flex-basis:100%;background:none;box-shadow:none;border:0;text-shadow:0 1px 4px black;padding:10px 0;white-space:nowrap}
+  .audio-toggle {top:6px;right:78px}
+  .back {top:6px;right:6px}
+  .btn-primary,.chip {font-size:12px;padding:6px 9px}
+  #heatHud,#jetHud {width:100px}
+  .jet-label,.heat-label {font-size:10px}
+}
+@media (max-height:520px) {
+  .center {padding-top:40px}
+  .panel {padding:12px 20px;max-width:420px}
+  .panel::before {display:none}
+  .panel .title {font-size:30px;margin:0 0 6px}
+  .small {font-size:13px}
+  .row {margin:8px 0}
+  .row .btn-primary {padding:6px 10px;font-size:14px}
+  .topbar {padding-right:170px}
+  #scoreHud {flex-basis:auto}
+}
+@media (max-height:420px) {
+  .jet-label,.heat-label {font-size:10px}
+  #heatHud,#jetHud {width:80px}
+  .chip {padding:4px}
+}

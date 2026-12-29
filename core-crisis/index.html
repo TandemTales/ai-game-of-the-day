@@ -143,6 +143,7 @@
       pointer-events: none;
     }
   </style>
+  <link rel="stylesheet" href="mine.css">
   <!-- Simple, original 2D runner with custom SVG art and parallax scenery. -->
   <!-- GAME_ID used by leaderboard APIs -->
   <script>
@@ -179,11 +180,12 @@
           <div class="jet-label">Shield</div>
         </div>
         <div class="audio-toggle" title="Toggle Audio (M)">
-          <div id="audioIcon">
+          <button id="pauseBtn" class="btn btn-primary" hidden>Pause</button>
+          <button id="audioIcon" aria-label="Toggle audio">
             <img id="audioIconImg" src="../nova-striker/assets/unmuted.png" alt="Audio">
-          </div>
+          </button>
         </div>
-      <a href="../index.html" class="btn btn-primary back">← Back to Home</a>
+      <a href="../index.html" class="btn btn-primary back">← Arcade</a>
     </div>
     <div id="bossHud" class="hidden">
       <div class="boss-label">Boss</div>
@@ -196,16 +198,19 @@
     <div class="center" id="startScreen">
       <div class="panel">
         <div class="title">Core Crisis</div>
-        <div class="small">Dash across floating isles, vault hazards, and snatch radiant shards while the world streams by in gleaming parallax.</div>
+        <div class="small">Race through the mine. Grab coolant before you overheat and chain gems for a score bonus.</div>
         <div class="row">
-          <button id="startBtn" class="btn btn-primary">Start</button>
+          <button disabled id="startBtn" class="btn btn-primary">Start</button>
           <a class="btn btn-primary" href="../leaderboard.html?gameId=core-crisis">Leaderboard</a>
         </div>
-        <div class="small" style="margin-top:10px">Controls: Left-click hold/Space to glide (after picking up Glider), Right-click to dive. Tap anywhere on mobile.</div>
+        <div class="small" style="margin-top:10px">Tap or press Space to jump. Jump again in midair. Hold to glide once equipped. Dive with ↓ or right-click.</div>
       </div>
     </div>
 
-    <div id="mobileCtrls" class="hidden"></div>
+    <div id="mobileCtrls" class="hidden">
+      <button id="dive" class="btn btn-primary">Dive ↓</button>
+      <button id="jump" class="btn btn-primary">Jump ↑</button>
+    </div>
 
     <div class="center hidden" id="gameOver">
       <div class="panel">
@@ -250,20 +255,19 @@
     function resize() {
       const ratio = 16/9;
       let w = window.innerWidth;
-      const topOffset = isTouch ? topbar.offsetHeight : 0;
+      const topOffset = isTouch && innerHeight>innerWidth ? Math.max(90, topbar.offsetHeight+20) : 0;
       let h = window.innerHeight - topOffset;
       if (w/h > ratio) { w = h * ratio; } else { h = w / ratio; }
       canvas.style.width = w + 'px';
       canvas.style.height = h + 'px';
-      canvas.style.top = topOffset + 'px';
+      canvas.style.top = (innerHeight-h)/2+'px';
+      canvas.style.left = (innerWidth-w)/2+'px';
     }
     window.addEventListener('resize', resize); resize();
 
     // Asset loading
     const ASSETS = {
-      sky: 'assets/parallax-sky.svg',
-      hills: 'assets/rr_parallax_background.png',
-      fg: 'assets/rr_parallax_foreground.png',
+      mine: 'assets/deep-mine.webp',
       // Player running spritesheet (4 frames)
       playerRun: 'assets/Bot_animation_running.png',
       playerRunGun: 'assets/Bot_animation_running_gun.png',
@@ -306,7 +310,7 @@
     const IMG = {};
     function loadImage(path) { return new Promise(res=>{ const i=new Image(); i.src=path; i.onload=()=>res(i); i.onerror=()=>res(i); }); }
     Promise.all(Object.entries(ASSETS).map(async ([k,p])=> IMG[k] = await loadImage(p))).then(()=>{
-      init();
+      ready = true; startBtn.disabled = false;
       showStart();
       draw(0);
       // Initialize mute state from storage and wire icon
@@ -554,8 +558,8 @@
       cog: new Audio('assets/sfx_cog.wav'),
       upgrade: new Audio('assets/sfx_upgrade.wav'),
       enemyHit: new Audio('assets/sfx_enemy_hit.wav'),
-      bossLaser: new Audio('assets/sfx_boss_laser.wav'),
-      bossHit: new Audio('assets/sfx_boss_hit.wav'),
+      bossLaser: 'beam',
+      bossHit: new Audio('assets/sfx_enemy_hit.wav'),
       bossKill: new Audio('assets/sfx_boss_killed.wav')
     };
     const SFX_VOLUME = 3;
@@ -570,6 +574,19 @@
     function playSfx(s) {
       if (muted) return;
       try {
+        if (s === SFX.bossLaser) {
+          if (!audioCtx) return;
+          const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+          const t = audioCtx.currentTime;
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(880,t);
+          osc.frequency.exponentialRampToValueAtTime(60,t+.32);
+          gain.gain.setValueAtTime(.12,t);
+          gain.gain.exponentialRampToValueAtTime(.001,t+.35);
+          osc.connect(gain).connect(sfxGain);
+          osc.start(t); osc.stop(t+.36);
+          return;
+        }
         const node = s.cloneNode();
         if (audioCtx) {
           const source = audioCtx.createMediaElementSource(node);
@@ -579,20 +596,19 @@
           gain.connect(sfxGain);
           if (audioCtx.state === 'suspended') audioCtx.resume();
         } else {
-          node.volume = (s === SFX.bossHit || s === SFX.bossKill) ? 1.5 : 1;
+          node.volume = 1;
         }
-        node.play();
+        node.play().catch(()=>{});
       } catch {}
     }
 
-    // Parallax layers positions
-    const L = {
-      sky1:0, sky2:W,
-      h1:0, h2:W,
-      f1:0, f2:W,
-    }
-
+    const pauseBtn = document.getElementById('pauseBtn');
+    const diveButton = document.getElementById('dive');
+    let ready = false;
     function reset() {
+      if (!ready) return;
+      pauseBtn.hidden = false;
+      pauseBtn.textContent = 'Pause';
       startMusic();
       running = true; dead = false; paused = false; score = 0; dist = 0; time = 0; gemsCollected = 0; combo = 0;
       frameTimer=0; animFrame=0; spawnTimer=rand(1.8, 3.2); gemTimer=0; coolantTimer = rand(2.5, 4.5);
@@ -601,7 +617,10 @@
       worldFreeze = 0; hitFlash = 0; shake = 0; hitGrace = 0;
       spikes.length=0; platforms.length=0; gems.length=0; jetpacks.length=0; gliders.length=0; guns.length=0; coolants.length=0; cogs.length=0; smashers.length=0; flyers.length=0; shots.length=0; pshots.length=0; missiles.length=0;
       P.x = 200; P.y = GROUND_Y; P.vx = 0; P.vy = 0; P.onGround = true; P.glide=false; P.isJumping=false; P.jumpT=0; P.jumps=0;
-      Object.assign(L, { sky1:0, sky2:W, h1:0, h2:W, f1:0, f2:W });
+      gridOccupied.clear();
+      shields.length = 0;
+      shieldFlash = 0;
+      P.jetCount = 0;
       // Clear any lingering input so the new run doesn't start with stuck keys
       key.space = false; key.up = false; key.down = false;
       // Jetpack reset
@@ -757,23 +776,39 @@
     // Input
     let key = { up:false, down:false, space:false };
     let paused = false; // toggled by 'P'
+    function togglePause(){
+      if (!running || dead) return;
+      paused = !paused;
+      pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+      clearInput();
+    }
+    function clearInput(){
+      key.down = key.space = key.up = primaryPressPulse = false;
+      divePointer = jumpPointer = null;
+    }
+    let divePointer = null, jumpPointer = null;
+    pauseBtn.addEventListener('click',togglePause);
+    window.addEventListener('blur',()=>{
+      if (running && !paused) togglePause();
+      clearInput();
+    });
     let showGrid = false; // toggled by 'G'
     window.addEventListener('keydown', e=>{
+      if (e.code === 'Space' && e.target.matches?.('button:focus-visible')) return;
       if (e.code === 'Space' || e.key === ' ') {
+        if (paused) { if (!e.repeat) togglePause(); e.preventDefault(); return; }
         key.space = true;
         if (!e.repeat) primaryPressPulse = true; // ignore repeated keydown
         if (!running && !dead) reset();
         e.preventDefault();
       }
-      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') key.up=true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+        key.up = true;
+        if (!e.repeat && !paused) primaryPressPulse = true;
+      }
       if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') key.down=true;
       if ((e.key === 'p' || e.key === 'P') && !e.repeat) {
-        // Toggle pause only after the game has started and before game over
-        if (running && !dead) {
-          paused = !paused;
-          // Clear any one-frame pulses to avoid unintended actions upon unpausing
-          primaryPressPulse = false;
-        }
+        togglePause();
         e.preventDefault();
       }
       if ((e.key === 'm' || e.key === 'M') && !e.repeat) { toggleAudio(); e.preventDefault(); }
@@ -792,33 +827,24 @@
     // - Right-click: dive while held (and suppress context menu)
     window.addEventListener('contextmenu', e=>{ e.preventDefault(); });
     window.addEventListener('pointerdown', e=>{
-      if (e.target.closest('.btn') || e.target.closest('.panel')) return;
-      // Start game only on primary click/touch
-      const isMouse = e.pointerType === 'mouse';
-      const isPrimary = !isMouse || e.button === 0;
-      const isSecondary = isMouse && e.button === 2;
-      if (isSecondary) {
-        key.down = true; // dive
-        e.preventDefault();
-        return;
+      if (e.target.closest('a, .panel, .hud') || dead || !ready) return;
+      if (paused) { togglePause(); return; }
+      if (e.target === diveButton || e.button === 2) {
+        divePointer = e.pointerId;
+        key.down = true;
+      } else if (e.button === 0) {
+        if (!running) reset();
+        jumpPointer = e.pointerId;
+        key.space = primaryPressPulse = true;
       }
-      if (isPrimary) {
-        if (!running && !dead) reset();
-        key.space = true; // jump or glide while held
-        primaryPressPulse = true; // record a fresh press
-      }
+      e.preventDefault();
     });
-    window.addEventListener('pointerup', e=>{
-      const isMouse = e.pointerType === "mouse";
-      if (isMouse) {
-        if (e.button === 2) { key.down = false; return; }
-        if (e.button === 0) { key.space = false; return; }
-      }
-      // Touch/pen fallback
-      key.space = false; key.down = false;
-    });
-    window.addEventListener('pointercancel', ()=>{ key.space=false; key.down=false; });
-    // Mobile button controls removed
+    function releasePointer(e){
+      if (e.pointerId === divePointer) { key.down = false; divePointer = null; }
+      if (e.pointerId === jumpPointer) { key.space = false; jumpPointer = null; }
+    }
+    window.addEventListener('pointerup', releasePointer);
+    window.addEventListener('pointercancel', releasePointer);
 
     function update(dt){
       time += dt;
@@ -841,6 +867,7 @@
       const heatPct = Math.round((heat / HEAT_MAX) * 100);
       if (heatFill) heatFill.style.width = `${heatPct}%`;
       if (heatText) heatText.textContent = `${heatPct}%`;
+      heatHud.classList.toggle('danger', heatPct >= 80);
       if (heat >= HEAT_MAX) return die();
       // Jetpack HUD
       if (hasJetpack) {
@@ -1150,20 +1177,14 @@
       }
 
       // Mobile controls visibility
-      const isSmall = Math.min(window.innerWidth, window.innerHeight) < 720;
+      const isSmall = isTouch;
       maybeShowMobileCtrls(isSmall && running && !dead);
-
-      // Background parallax scroll
-      const s1 = runSpeed * 0.12 * dt * scrollMul, s2 = runSpeed * 0.32 * dt * scrollMul, s3 = runSpeed * 0.64 * dt * scrollMul;
-      L.sky1 -= s1; L.sky2 -= s1; if (L.sky1 + W < 0) L.sky1 = L.sky2 + W; if (L.sky2 + W < 0) L.sky2 = L.sky1 + W;
-      L.h1 -= s2; L.h2 -= s2; if (L.h1 + W < 0) L.h1 = L.h2 + W; if (L.h2 + W < 0) L.h2 = L.h1 + W;
-      L.f1 -= s3; L.f2 -= s3; if (L.f1 + W < 0) L.f1 = L.f2 + W; if (L.f2 + W < 0) L.f2 = L.f1 + W;
 
       // Player physics
       let g = GRAV;
       if (P.onGround) P.vy = 0;
       const jumpHeld = (key.space || key.up);
-      const spaceHeld = key.space; // primary press (Space/left-click/tap)
+      const spaceHeld = jumpHeld; // primary press (Space/left-click/tap)
       const spaceJustPressed = primaryPressPulse || (spaceHeld && !prevSpaceHeld); // robust edge detect
       const spaceJustReleased = !spaceHeld && prevSpaceHeld;
 
@@ -1994,6 +2015,7 @@
       if (dead) return; dead = true; running=false;
       best = Math.max(best, score);
       finalScore.textContent = `Score: ${score}`;
+      pauseBtn.hidden = true;
       showGameOver();
       maybeSubmitScore(score);
       // Avoid stuck inputs while on the game-over screen
@@ -2016,17 +2038,7 @@
       const sy = shake > 0 ? rand(-shake, shake) : 0;
       ctx.translate(sx, sy);
 
-      // Parallax images (tile horizontally)
-      drawLayer(IMG.sky, L.sky1, 0, W, H);
-      drawLayer(IMG.sky, L.sky2, 0, W, H);
-      drawLayer(IMG.hills, L.h1, 0, W, H);
-      drawLayer(IMG.hills, L.h2, 0, W, H);
-      drawLayer(IMG.fg, L.f1, 0, W, H);
-      drawLayer(IMG.fg, L.f2, 0, W, H);
-
-      // Ground line
-      ctx.strokeStyle = 'rgba(255,215,0,0.35)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(0, GROUND_Y + 34); ctx.lineTo(W, GROUND_Y + 34); ctx.stroke();
+      drawMine();
 
       // Optional grid overlay for spawn/item alignment
       if (showGrid) {
@@ -2064,13 +2076,23 @@
       for (const s of spikes) drawSpike(s.x, s.y, s.w, s.h, time);
       // Draw platforms
       for (const pl of platforms) drawPlatform(pl.x, pl.y, pl.w, pl.h, pl.img);
+      ctx.save();
+      ctx.shadowColor = '#ffb625'; ctx.shadowBlur = 12;
       for (const g of gems) drawImg(g.img, g.x, g.y, g.w, g.h);
+      ctx.restore();
       for (const jp of jetpacks) drawImg(jp.img, jp.x, jp.y, jp.w, jp.h);
       for (const gl of gliders) drawImg(gl.img, gl.x, gl.y, gl.w, gl.h);
       for (const gu of guns) drawImg(gu.img, gu.x, gu.y, gu.w, gu.h);
       for (const sh of shields) drawImg(sh.img, sh.x, sh.y, sh.w, sh.h);
       // Draw coolant pickups
-      for (const c of coolants) drawImg(c.img, c.x, c.y, c.w, c.h);
+      for (const c of coolants) {
+        ctx.save();
+        ctx.shadowColor='#48fff1'; ctx.shadowBlur=14;
+        ctx.beginPath(); ctx.arc(c.x,c.y,c.w*.63+Math.sin(time*6)*2,0,Math.PI*2);
+        ctx.strokeStyle='#85fff1'; ctx.lineWidth=2; ctx.stroke();
+        drawImg(c.img, c.x, c.y, c.w, c.h);
+        ctx.restore();
+      }
       for (const sm of smashers) drawImg(IMG.smasher, sm.x, sm.y, sm.w, sm.h);
       for (const cg of cogs) drawCog(cg.x, cg.y, cg.w, cg.h, cg.t);
 
@@ -2083,7 +2105,11 @@
         const beamH = P.h * 0.5;
         const beamLeft = boss.x - BOSS_LASER_BEAM_OFFSET;
         const beamY = boss.y - (boss.lane === 0 ? BOSS_UPPER_LASER_SHIFT : 0);
-        ctx.fillStyle = 'rgba(255,0,0,0.6)';
+        const beam = ctx.createLinearGradient(0,beamY-beamH/2,0,beamY+beamH/2);
+        beam.addColorStop(0,'#ff351c70'); beam.addColorStop(.34,'#ff4825');
+        beam.addColorStop(.5,'#fffce2'); beam.addColorStop(.66,'#ff4825');
+        beam.addColorStop(1,'#ff351c70');
+        ctx.fillStyle = beam;
         ctx.fillRect(0, beamY - beamH/2, beamLeft, beamH);
       }
       if (boss) {
@@ -2126,7 +2152,50 @@
       requestAnimationFrame(draw);
     }
 
-    function drawLayer(img, x, y, w, h){ ctx.drawImage(img, x - 2, y, w + 4, h); }
+    function drawMine(){
+      // The deep shaft pans a few meters across a long stretch of moving rail.
+      const y = GROUND_Y+34;
+      if (IMG.mine.naturalWidth) ctx.drawImage(IMG.mine,-72+58*Math.cos(dist*.00058),-46,W+144,H+81);
+      const shade = ctx.createLinearGradient(0,0,0,H);
+      shade.addColorStop(0,'#00172875');
+      shade.addColorStop(.65,'#031b2f44');
+      shade.addColorStop(1,'#041328a8');
+      ctx.fillStyle = shade;
+      ctx.fillRect(-12,-12,W+24,H+24);
+      // Warm dust and distant lift chains, on different scroll planes.
+      for (let i=0;i<45;i++){
+        const x = ((i*139-dist*(.06+i%4*.03))%W+W)%W;
+        const py = y-((i*53+time*(8+i%9))%y);
+        ctx.fillStyle = i%3 ? '#ffc373ad' : '#bcfffaa8';
+        ctx.fillRect(x,py,1+i%2,1+i%3);
+      }
+      for (let x=-(dist*.41%430);x<W+10;x+=430) {
+        ctx.fillStyle='#071321c4';
+        ctx.fillRect(x,-10,4,115); ctx.fillRect(x+15,-10,4,115);
+        ctx.fillRect(x-6,103,31,12);
+        ctx.fillStyle='#ffd489'; ctx.fillRect(x,115,19,4);
+        const cone=ctx.createLinearGradient(0,118,0,304);
+        cone.addColorStop(0,'#ffd98840');cone.addColorStop(1,'#ffe4ac00');
+        ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(x,119);ctx.lineTo(x+19,119);
+        ctx.lineTo(x+92,304);ctx.lineTo(x-73,304);ctx.fill();
+      }
+      const rail = ctx.createLinearGradient(0,y,0,H);
+      for (const [at,col] of [[0,'#a7bcc0'],[.12,'#455961'],[.19,'#1c303b'],[.25,'#58717b'],[.78,'#0e2230'],[1,'#030b16']]) rail.addColorStop(at,col);
+      ctx.fillStyle=rail; ctx.fillRect(-16,y,W+32,H-y+16);
+      for (let x=-(dist%120)-120;x<W+12;x+=120){
+        ctx.fillStyle='#061623';ctx.fillRect(x,y+1,3,47);
+        ctx.fillRect(x+16,y+18,88,14);
+        for(let i=0;i<6;i++){
+          ctx.fillStyle = '#eea040';ctx.beginPath();
+          const a=x+19+i*13;
+          ctx.moveTo(a,y+30); ctx.lineTo(a+5,y+20); ctx.lineTo(a+12,y+20);ctx.lineTo(a+7,y+30);ctx.fill();
+        }
+        ctx.fillStyle='#d4efeb';ctx.fillRect(x+7,y+3,4,3);ctx.fillRect(x+110,y+3,4,3);
+      }
+      ctx.fillStyle='#a1fcf9';ctx.fillRect(-12,y-1,W+24,2);
+      ctx.fillStyle='#01111f88'; ctx.beginPath(); ctx.ellipse(P.x,y+1,Math.max(12,37-(GROUND_Y-P.y)*.1),4,0,0,Math.PI*2);ctx.fill();
+    }
+
     function drawImg(img, x, y, w, h){ ctx.drawImage(img, Math.round(x - w/2), Math.round(y - h/2), w, h); }
     function drawPlayer(x, y, w, h, frame){
       // Blink while invincible unless shield absorbed the hit
@@ -2391,7 +2460,7 @@
     }
 
     // Public init (called post assets load)
-    function init(){ /* placeholder for any future init hooks */ }
+
   })();
   </script>
 </body>

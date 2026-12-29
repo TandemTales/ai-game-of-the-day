@@ -1,0 +1,69 @@
+@import "../src/arcade-type.css";
+
+:root { color-scheme:dark; --ice:#75ebff; --sun:#ffba70 }
+* { box-sizing:border-box }
+body {
+  margin:0; color:#eef7ff; font:500 16px Outfit,system-ui,sans-serif;
+  min-height:100vh; min-height:100svh; display:grid; place-items:center;
+  background:linear-gradient(135deg,#030919da,#071124dc),url(assets/orbit.webp) center / cover fixed,#030918;
+}
+button, a { color:inherit; font:inherit; cursor:pointer; touch-action:manipulation }
+button { border:1px solid #80e6ff4a; background:#0d1c35; border-radius:8px; padding:0 12px; min-height:38px }
+button:hover,button:focus-visible { background:#23436a }
+button:disabled { opacity:.45; cursor:default }
+[hidden] { display:none !important }
+#wrap { width:min(1120px,96vw,calc(150svh - 193px)); margin:12px auto }
+header,.title,.hud,.audio-toggle,.hud>div { display:flex; align-items:center; gap:12px }
+header { justify-content:space-between; margin-bottom:10px }
+.title h1 { text-transform:uppercase; font-size:20px; font-weight:900; font-style:italic; letter-spacing:.09em; margin:0 }
+#logo { border-radius:50% }
+.btn { text-decoration:none; font-size:14px; color:#bed1ec }
+.btn:hover { color:var(--ice) }
+.hud { justify-content:space-between; padding:8px 12px; border:1px solid #73e6ff44; background:#0b1730cf; border-radius:12px 12px 0 0 }
+.hud>div { gap:8px; color:#9ab2ce; text-transform:uppercase; font-size:12px; font-weight:700; letter-spacing:.1em }
+.hud span { font-size:19px; color:var(--ice); font-variant-numeric:tabular-nums }
+#lives { color:var(--sun) }
+#audioIcon { display:grid; place-items:center; width:40px; padding:5px }
+#audioIcon img { width:24px; height:20px; object-fit:contain }
+.stage { position:relative; overflow:hidden; background:#050e21 url(assets/orbit.webp) center/cover; border:1px solid #73e6ff44; aspect-ratio:3/2; border-radius:0 0 12px 12px; box-shadow:0 22px 58px #0008; isolation:isolate }
+.stage::before { content:""; position:absolute; inset:0; background:linear-gradient(#020a1b11,#090c2540 70%,#030924b5) }
+canvas, .overlay { position:absolute; inset:0; width:100%; height:100%; touch-action:none }
+#game { cursor:crosshair }
+#flight { pointer-events:none }
+.overlay { display:none; text-align:center; background:#020b20ac; padding:6%; cursor:pointer; container-type:inline-size }
+.overlay.show { display:flex; align-items:center; justify-content:center }
+.overlay.intro { text-align:left; justify-content:flex-start; background:linear-gradient(90deg,#020c21d9,transparent 67%) }
+.overlay h2 { font-weight:900; font-size:clamp(29px,7cqw,84px); line-height:.92; letter-spacing:-.04em; margin:0 0 .28em; font-style:italic; text-transform:uppercase; text-shadow:0 3px 0 #376589,0 9px 26px #3f9eff33 }
+.intro h2 { font-size:clamp(36px,11.5cqw,112px); max-width:5em }
+.overlay p { color:var(--sun); font-size:clamp(13px,2.4cqw,24px); font-weight:700; margin:0 0 .45em }
+.overlay small { display:block; color:var(--ice); letter-spacing:.22em; text-transform:uppercase; font-size:clamp(9px,1.5cqw,16px); margin-bottom:1em }
+.controls { font-size:clamp(11px,1.85cqw,18px); color:#cedff6; max-width:23em }
+.wave-banner { position:absolute; top:22%; left:50%; transform:translate(-50%,-20%); pointer-events:none; opacity:0; transition:.35s; text-transform:uppercase; font-weight:900; padding:4px 14px; border-block:1px solid #79eaff88; background:#061229c9; color:#bcf7ff; font-size:clamp(15px,3vw,28px); letter-spacing:.14em }
+.wave-banner.show { opacity:1; transform:translate(-50%,0) }
+.mobile-slider { display:none; margin-top:16px; padding:12px 14px; border:1px solid #74f5ff3b; background:#0b1730; border-radius:12px; color:var(--ice); text-align:center; font-size:14px }
+input { display:block; width:100%; height:36px; accent-color:var(--ice); touch-action:none }
+input::-webkit-slider-thumb { transform:scale(1.6) }
+@media (pointer:coarse) and (orientation:portrait) {
+  .mobile-slider { display:block }
+}
+@media (max-width:680px),(max-height:520px) {
+  #wrap { width:98vw; margin:6px auto }
+  header { margin:0 6px 6px }
+  .title h1 { font-size:15px }
+  #logo { width:28px; height:28px }
+  .hud { padding:6px; gap:4px }
+  .hud>div { font-size:10px; flex-wrap:wrap; gap:3px; letter-spacing:0 }
+  .hud span { font-size:15px }
+  .hud .audio-toggle { flex-wrap:nowrap }
+  button,#audioIcon { min-height:34px; padding:0 7px; width:auto }
+  .controls { max-width:17em }
+  .intro .controls { max-width:15em }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  #wrap { width:min(99vw,calc(150svh - 90px)); margin:3px auto }
+  header { position:absolute; left:6px; top:6px; max-width:calc(50vw - 75svh + 29px) }
+  .title { display:none }
+  .btn { font-size:0 }
+  .btn::before { content:"←"; font-size:22px }
+}
+@media (max-aspect-ratio:3/2) and (max-height:520px) and (orientation:landscape) { header { display:none } }

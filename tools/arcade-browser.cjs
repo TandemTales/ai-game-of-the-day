@@ -25,6 +25,46 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'emberfall-gauntlet'(p,phone) {
+    const press=s=>phone?p.tap(s):p.click(s);
+    await p.waitForSelector('#startBtn:enabled');
+    await press('#manualBtn');
+    assert(await p.isVisible('#manual'));
+    await press('#manual button');
+    await press('[data-class=rogue]');
+    await p.waitForFunction(()=>document.getElementById('portrait').hidden);
+    await p.locator('#showcase').focus();
+    await p.keyboard.press('ArrowRight');
+    await press('[data-diff=brutal]');
+    assert.equal(await p.evaluate(()=>DIFF.scoreMult),2);
+    await press('[data-diff=normal]');
+    await press('#startBtn');
+    await p.waitForFunction(()=>running && document.getElementById('realm').dataset.graphics);
+    await p.mouse.move(195,260);
+    await p.mouse.down();await p.mouse.move(263,260,{steps:3});
+    await p.waitForFunction(()=>P.x>523);
+    await p.mouse.up();
+    await p.waitForFunction(()=>drag.id===null);
+    await press('#btnPause');
+    const stopped=await p.evaluate(()=>elapsed);
+    await press('#showStats');
+    await press('#statsClose');
+    assert(await p.isVisible('#pauseMenu'));
+    assert.equal(await p.evaluate(()=>elapsed),stopped);
+    await press('#resume');
+    await p.evaluate(()=>{XP.value=7;maybeOpenShop();});
+    assert.equal(await p.locator('#shopChoices .card').count(),3);
+    if(phone)await p.tap('#shopChoices .card:first-child');else await p.keyboard.press('2');
+    await p.waitForFunction(()=>!paused && SHOP.idx===1);
+    await p.evaluate(()=>{window.dispatchEvent(new Event('blur'));});
+    assert(await p.isVisible('#pauseMenu'));
+    await press('#leave');
+    assert(await p.isVisible('#gameOver'));
+    await press('#againBtn');
+    await press('[data-class=wizard]');
+    await press('#startBtn');
+    assert(await p.evaluate(()=>running&&stage===0&&XP.level===1&&UPGR.orbs===1&&P.hp===3&&SCORE.value===0));
+  },
   async 'signalbreak'(p,phone) {
     await p.waitForFunction(()=>!!window.SB?.City);
     const press=selector=>phone?p.tap(selector):p.click(selector);

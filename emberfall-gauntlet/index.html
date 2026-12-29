@@ -10,242 +10,120 @@
     gtag('config', 'AW-17405200669');
   </script>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Emberfall Gauntlet</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="preload" as="image" href="assets/art/hall.webp">
+  <script type="importmap">{"imports":{"three":"../zephyr-circuit/assets/js/vendor/three.module.min.js"}}</script>
   <link rel="icon" type="image/png" href="../images/botbuiltarcade-icon-face.png">
-  <style>
-    :root {
-      --gold: #FFD700;
-      --teal: #5F9EA0;
-      --ink: #F5F5DC;
-      --ui: rgba(0,0,0,0.80);
-      --scarlet: #ff5252;
-      --emerald: #34d399;
-    }
-    * { box-sizing: border-box; }
-    html, body { height: 100%; min-height: 100vh; min-height: 100dvh; }
-    body {
-      margin: 0;
-      background:
-        radial-gradient(circle at 25% 15%, rgba(255,215,0,0.08), transparent 45%),
-        radial-gradient(circle at 80% 70%, rgba(95,158,160,0.10), transparent 40%),
-        linear-gradient(160deg, #0f0f18 0%, #1a1f30 50%, #0c1222 100%);
-      color: var(--ink);
-      font-family: 'Press Start 2P', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif;
-      overflow: hidden;
-      touch-action: manipulation;
-    }
-    .wrap { position: relative; width: 100%; height: 100%; min-height: 100vh; min-height: 100dvh; overflow: hidden; }
-    header {
-      position: absolute; top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); right: calc(10px + env(safe-area-inset-right)); z-index: 5;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    .title { display:flex; align-items:center; gap:12px; }
-    .title h1 {
-      margin: 0; font-size: 16px; line-height: 1.1;
-      background: linear-gradient(45deg, var(--gold), #ffa000);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-      text-shadow: 0 2px 8px rgba(255,215,0,0.25);
-    }
-    .btn { display:inline-block; text-decoration:none; color:#fff; border:2px solid var(--gold);
-      background: linear-gradient(45deg, var(--teal), #4682B4); padding:10px 14px; border-radius:10px;
-      box-shadow: 0 4px 15px rgba(95,158,160,0.4); transition: transform .15s ease, box-shadow .15s ease; font-size:12px; white-space:nowrap; }
-    .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(95,158,160,0.6); }
-
-    .back-home { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:6px 10px; line-height:1; border-radius:8px; }
-    .back-home .icon { font-size:14px; line-height:1; }
-
-    .class-btn, .diff-btn { border:2px solid var(--gold); background:rgba(0,0,0,0.6); padding:8px; border-radius:10px; display:flex; flex-direction:column; align-items:center; cursor:pointer; }
-    .class-btn.selected, .diff-btn.selected { background:linear-gradient(45deg, var(--teal), #4682B4); }
-    .class-btn img { width:40px; height:40px; image-rendering:pixelated; }
-    .class-btn span, .diff-btn span { margin-top:4px; font-size:10px; color:var(--ink); }
-
-    .stage { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding: calc(env(safe-area-inset-top) + 56px) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-    canvas { image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 12px; border: 3px solid rgba(255,215,0,0.25); background: #0b0f18; display: block; max-width: 100%; max-height: 100%; touch-action: none; }
-
-    .hud { position:absolute; top: calc(46px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:10px; z-index:4; }
-    .chip { background: var(--ui); border: 2px solid var(--gold); color: var(--ink); padding: 4px 8px; border-radius: 8px; font-size: 10px; box-shadow: 0 3px 12px rgba(255,215,0,0.2); }
-    .hearts { display:flex; align-items:center; gap: 4px; }
-    .hearts img { width: 16px; height: 16px; image-rendering: pixelated; }
-    .keys { display:flex; align-items:center; gap: 4px; }
-    .keys img { width: 16px; height: 16px; image-rendering: pixelated; }
-
-    /* Audio toggle icon button */
-    .audio-toggle { display:flex; align-items:center; gap:6px; }
-    #audioIcon { position: relative; width: 24px; height: 18px; cursor: pointer; border:1px solid rgba(255,215,0,0.35); border-radius:6px; background: rgba(0,0,0,0.25); overflow: hidden; }
-    /* Smaller buttons only inside the HUD */
-    .hud .btn { padding: 6px 10px; font-size: 10px; border-radius: 8px; }
-    #audioIcon img { width: 100%; height: 100%; object-fit: contain; display:block; }
-
-    @media (max-width: 720px) {
-      header { flex-wrap: wrap; align-items: center; gap: 6px; }
-      .title { flex: 1 1 auto; min-width: 0; gap: 8px; }
-      .title h1 { font-size: 14px; }
-      header .btn { font-size: 9px; padding: 6px 9px; }
-    }
-
-    @media (max-width: 600px) {
-      .title { gap: 6px; }
-      .title h1 { font-size: 13px; }
-      .back-home { padding: 4px 6px; gap: 0; min-height: 32px; }
-      .back-home .icon { font-size: 14px; }
-      .back-home .label { display: none; }
-      .hud {
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 6px;
-        row-gap: 4px;
-        padding: 6px 8px;
-        width: min(480px, calc(100vw - 24px));
-        background: rgba(0,0,0,0.55);
-        border-radius: 12px;
-      }
-      .hud .chip,
-      .hud .btn { padding: 4px 8px; font-size: 9px; }
-      .hud .hearts img,
-      .hud .keys img { width: 14px; height: 14px; }
-      .hud #audioIcon { width: 20px; height: 16px; }
-      .audio-toggle { gap: 4px; }
-    }
-
-    .overlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background: rgba(0,0,0,0.55); z-index: 6; }
-    .overlay.show { display:flex; }
-    .overlay.loading { z-index: 10; backdrop-filter: blur(2px); }
-    .overlay.loading .panel { display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; }
-    .overlay.loading .title { font-size: 16px; }
-    .loading-progress { width: 220px; height: 10px; border-radius: 6px; border: 1px solid rgba(255,215,0,0.6); padding: 2px; background: rgba(0,0,0,0.35); overflow:hidden; }
-    .loading-progress-bar { height:100%; width:0%; border-radius:4px; background:linear-gradient(90deg, var(--teal), var(--gold)); transition: width 0.2s ease; }
-    #loadingStatus { font-size: 12px; color: var(--ink); opacity: 0.9; }
-    .btn[disabled] { opacity: 0.5; pointer-events: none; cursor: not-allowed; filter: saturate(0.65); }
-    .panel { background: rgba(0,0,0,0.85); border: 3px solid var(--gold); border-radius: 12px; padding: 20px; text-align:center; box-shadow: 0 0 40px rgba(255,215,0,0.35); max-width: 560px; width: calc(100vw - 40px); }
-    .panel .title { font-size: 18px; margin-bottom: 8px; }
-    .panel .desc { font-size: 12px; color: var(--teal); line-height: 1.6; margin: 8px 0 12px; }
-    .panel .scroller { max-height: 65vh; overflow:auto; text-align:left; padding-right: 6px; }
-    .panel .section { margin: 10px 0 6px; font-size: 12px; color: var(--gold); }
-    .panel .kv { font-size: 12px; line-height: 1.6; }
-    .panel .kv b { color: #fff; }
-    .panel .subtle { color:#a6e3ff; font-size:11px; }
-    .panel .close { margin-top: 12px; }
-    .row { display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top: 10px; }
-    .small { font-size: 11px; color: #a6e3ff; }
-    .hidden { display:none; }
-
-    @media (hover: none) and (pointer: coarse) {
-      body, .wrap, .panel, .panel * {
-        -webkit-user-select: none;
-        user-select: none;
-      }
-    }
-
-    /* Shop styles */
-    .shop { max-width: 880px; display:flex; flex-direction:column; max-height: 80vh; }
-    .shop .choices { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top: 14px; flex:1 1 auto; overflow:auto; margin-bottom: 10px; padding-right: 6px; padding-top: 8px; }
-    #shopHint { display:block; margin-top: 8px; padding-top: 6px; }
-    .card { flex:1 1 240px; max-width: 280px; background: rgba(10,14,22,0.9); border:2px solid var(--gold); border-radius: 12px; padding: 12px; text-align:left; cursor:pointer; transition:.15s transform, .15s box-shadow; box-shadow: 0 6px 22px rgba(255,215,0,0.18); }
-    .card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(255,215,0,0.32); }
-    .card h3 { margin:0 0 6px; font-size:14px; color: #ffe08a; }
-    .card .tag { display:inline-block; font-size:10px; padding:2px 6px; border-radius:8px; border:1px solid var(--gold); margin-bottom:6px; color:#fff; opacity:0.8; }
-    .card .body { font-size: 12px; color:#cfe9ff; line-height:1.5; }
-    .card .note { font-size: 10px; color:#a1ffd4; margin-top:6px; opacity:0.9; }
-    /* Upgrade art inside shop cards */
-    .card .art { width:100%; height:120px; margin:6px 0 8px; border:1px solid rgba(255,215,0,0.25); border-radius:8px; background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; overflow:hidden; }
-    .card .art img { width:100%; height:100%; object-fit:contain; image-rendering:pixelated; display:block; }
-
-    /* Mobile controls */
-    .mobile-ctrls { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 7; pointer-events: none; }
-    .actions { pointer-events: auto; }
-    .ctrl { width: 60px; height: 60px; border-radius: 14px; border: 2px solid var(--gold); background: rgba(0,0,0,0.55); color: #fff; display: grid; place-items: center; font-size: 16px; user-select: none; -webkit-user-select: none; touch-action: none; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
-    .ctrl:active { filter: brightness(1.15); }
-    .ctrl.big { width: 90px; height: 90px; border-radius: 18px; font-size: 14px; background: linear-gradient(45deg, var(--teal), #4682B4); }
-    .ctrl.small { width: 64px; height: 40px; border-radius: 10px; font-size: 12px; background: rgba(0,0,0,0.55); }
-  </style>
   <script>
     const GAME_ID = 'emberfall-gauntlet';
   </script>
 </head>
 <body>
   <div class="wrap">
-    <header>
-      <div class="title">
-        <img id="logo" src="../images/botbuiltarcade-icon-face.png" alt="Arcade" width="36" height="36" style="border-radius:50%; border:2px solid var(--gold)">
-        <h1>Emberfall Gauntlet</h1>
+    <header class="battle">
+      <a class="home" href="../index.html" title="Return to the arcade" aria-label="Arcade home">‹</a>
+      <div class="region">
+        <span><span id="stage">1</span> · <b id="region">Glass Marsh</b></span>
+        <small>Wave <b id="wave">1</b>/2 <span id="remaining"></span></small>
       </div>
-      <a href="../index.html" class="btn back-home" aria-label="Back to Home">
-        <span class="icon" aria-hidden="true">&#x27F5;</span>
-        <span class="label">Back to Home</span>
-      </a>
+      <div class="hud">
+        <div class="vitals">
+          <div id="hearts"></div>
+          <div id="keys" class="hidden"></div>
+        </div>
+        <div class="xp">
+          <span>Lv <b id="level">1</b> <small><span id="xp">0</span> XP</small></span>
+          <div class="progress"><i id="expBar"></i></div>
+        </div>
+        <div class="points"><small>Score</small><b id="score">0</b></div>
+      </div>
+      <div class="buttons">
+        <button id="statsBtn" title="Character stats (C)">Stats</button>
+        <button id="audioIcon" title="Toggle audio (M)" aria-label="Toggle audio">
+          <img id="audioIconImg" src="../nova-striker/assets/unmuted.png" alt="">
+        </button>
+        <button id="btnPause" title="Pause (P)" aria-label="Pause" aria-pressed="false">Ⅱ</button>
+      </div>
     </header>
-
-    <div class="hud">
-      <div class="chip">Score: <span id="score">0</span></div>
-      <div class="chip">Stage: <span id="stage">1</span></div>
-      <div class="chip">Wave: <span id="wave">1</span></div>
-      <div class="chip" title="Character Level">Lvl: <span id="level">1</span></div>
-      <div class="chip" title="Experience earned">XP: <span id="xp">0</span></div>
-      <div class="chip hearts" id="hearts"></div>
-      <div class="chip keys hidden" id="keys"></div>
-      <div class="chip hidden" id="stageTimer"></div>
-      <div class="audio-toggle" title="Toggle Audio (M)">
-        <div id="audioIcon">
-          <img id="audioIconImg" src="../nova-striker/assets/unmuted.png" alt="Audio">
-        </div>
-      </div>
-      <button id="statsBtn" class="btn" title="View character stats (pause)">Stats</button>
-      <a class="btn" href="../leaderboard.html?gameId=emberfall-gauntlet">Leaderboard</a>
-    </div>
-
+    <div id="bossStrip" hidden><span></span><div class="progress"><i></i></div></div>
+    <div id="stageTimer" class="hidden"></div>
     <div class="stage">
-      <canvas id="game" width="960" height="540"></canvas>
+      <canvas id="realm" hidden aria-hidden="true"></canvas>
+      <canvas id="game" width="960" height="540" tabindex="0" aria-label="Move with WASD or arrow keys, or drag. Pause with P."></canvas>
     </div>
-
-    <!-- Mobile controls (shown on touch devices) -->
-      <div id="mobileCtrls" class="mobile-ctrls hidden" aria-hidden="true">
-        <div class="actions">
-          <button id="btnPause" class="ctrl small" aria-label="Pause">PAUSE</button>
-        </div>
-      </div>
-
+    <div id="stick" hidden aria-hidden="true"><i></i></div>
+    <div id="openingTip" hidden></div>
     <div id="loadingOverlay" class="overlay show loading" role="status" aria-live="polite" aria-hidden="false">
       <div class="panel">
-        <div class="title" style="background:linear-gradient(45deg,var(--gold),#ffa500);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Summoning Emberfall...</div>
-        <div id="loadingStatus" class="small">Loading assets...</div>
-        <div class="loading-progress" aria-hidden="true">
-          <div id="loadingProgress" class="loading-progress-bar"></div>
-        </div>
+        <div class="title">Emberfall</div>
+        <div id="loadingStatus" class="small">Lighting the hall…</div>
+        <div class="progress loading-progress" aria-hidden="true"><i id="loadingProgress"></i></div>
       </div>
     </div>
-
     <div id="startOverlay" class="overlay" aria-hidden="true">
-      <div class="panel">
-        <div class="title" style="background:linear-gradient(45deg,var(--gold),#ffa500);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Emberfall Gauntlet</div>
-        <div class="desc">Step into an arena of glowing stone, carve through swarming foes with swift strikes, and scoop shimmering shards to chase the highest score.</div>
-        <div class="row" id="classSelect">
-          <button class="class-btn selected" data-class="fighter"><img src="assets/EG_hero_fighter.png" alt="Fighter"><span>Fighter</span></button>
-          <button class="class-btn" data-class="rogue"><img src="assets/EG_hero_rogue.png" alt="Rogue"><span>Rogue</span></button>
-          <button class="class-btn" data-class="wizard"><img src="assets/EG_hero_wizard.png" alt="Wizard"><span>Wizard</span></button>
+      <div class="vista"></div>
+      <div class="camp-top">
+        <a href="../index.html">‹ &nbsp; Arcade</a>
+        <a href="../leaderboard.html?gameId=emberfall-gauntlet">Leaderboard &nbsp; ↗</a>
+      </div>
+      <div class="hero-frame">
+        <img src="assets/art/fighter-hero.webp" id="portrait" alt="">
+        <div id="showcase" tabindex="0" role="group" aria-label="Rotate the hero by dragging, or use left and right arrows"></div>
+        <span class="orbit" hidden>‹ &nbsp; Drag to turn &nbsp; ›</span>
+        <div class="cinders" aria-hidden="true"></div>
+      </div>
+      <div class="selection">
+        <div class="nameplate">
+          <div class="sigil" aria-hidden="true"><i></i><svg viewBox="0 0 72 60"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="36" cy="30" r="18"/><circle cx="36" cy="30" r="14" opacity=".5"/><path d="M36 0 42 26 66 30 42 34 36 60 30 34 6 30 30 26Z M19 12 25 22 M53 12 47 22 M19 48 25 38 M53 48 47 38"/></g><path fill="currentColor" d="m36 13 4 17-4 17-4-17Z"/></svg><i></i></div>
+          <h1>Emberfall<span>Gauntlet</span></h1>
         </div>
-        <div class="row" id="difficultySelect" aria-label="Select difficulty">
-          <span class="small" style="color:#fff; opacity:0.9; margin-right:4px">Difficulty:</span>
-          <button class="diff-btn selected" data-diff="normal"><span>Normal</span></button>
-          <button class="diff-btn" data-diff="brutal"><span>Brutal</span></button>
+        <div class="choose">
+          <div class="row" id="classSelect" role="group" aria-label="Choose a hero">
+            <button class="class-btn selected" data-class="fighter"><img src="assets/art/fighter-head.webp" alt=""><span>Fighter</span></button>
+            <button class="class-btn" data-class="rogue"><img src="assets/art/rogue-head.webp" alt=""><span>Rogue</span></button>
+            <button class="class-btn" data-class="wizard"><img src="assets/art/wizard-head.webp" alt=""><span>Wizard</span></button>
+          </div>
+          <div id="classHint" aria-live="polite"></div>
+          <div class="row" id="difficultySelect" role="group" aria-label="Difficulty">
+            <button class="diff-btn selected" data-diff="normal">Normal</button>
+            <button class="diff-btn" data-diff="brutal">Brutal <small>2× score</small></button>
+          </div>
+          <div id="difficultyHint" class="small"></div>
+          <div class="row begin">
+            <button id="startBtn" class="btn" disabled>Enter the gauntlet <i>✧</i></button>
+            <button id="manualBtn" class="text-link">How to play</button>
+          </div>
         </div>
-        <div id="classHint" class="small" style="margin-top:6px"></div>
-        <div class="row">
-          <button id="startBtn" class="btn" disabled>Start</button>
-          <a class="btn" href="../leaderboard.html?gameId=emberfall-gauntlet">Leaderboard</a>
-        </div>
-          <div class="small" style="margin-top:10px">Move: WASD/Arrows or touch & drag. Pause: P. Audio: M. Stats: C</div>
+      </div>
+    </div>
+    <dialog id="manual" class="panel">
+      <div class="title">How to play</div>
+      <p>Survive two waves and a guardian in each of five realms. Defeat every hostile to advance. Edge markers point to foes outside your view.</p>
+      <p><b>Move</b> with WASD or arrow keys, or drag anywhere. Your hero attacks automatically. Move toward an enemy to aim, or stand still to track the nearest foe.</p>
+      <p><b>Collect</b> gems to level up. Walk over a chest with a key to open it. The rogue can pick the lock. Hearts restore health.</p>
+      <p><b>Pause</b> with P or Esc. Use C to inspect your upgrades and M to toggle sound.</p>
+      <form method="dialog"><button class="btn">Got it</button></form>
+    </dialog>
+    <div id="pauseMenu" class="overlay" aria-hidden="true">
+      <div class="panel" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+        <div class="title" id="pauseTitle">Paused</div>
+        <p id="pauseHint" class="desc"></p>
+        <div class="row"><button class="btn" id="resume">Resume</button><button id="readGuide">How to play</button></div>
+        <div class="row"><button id="showStats">Stats</button><button id="leave">End run</button></div>
       </div>
     </div>
 
-    <div id="gameOver" class="overlay">
+    <div id="gameOver" class="overlay" role="dialog" aria-modal="true">
       <div class="panel">
         <div class="title" id="gameOverTitle">Game Over</div>
-        <div class="desc">Final Score: <span id="finalScore">0</span></div>
+        <div class="desc">Final score &nbsp; <span id="finalScore">0</span></div>
+        <div id="rankStatus" role="status"></div>
+        <form hidden id="sendScore" class="row"><input name="player" aria-label="Leaderboard name" placeholder="Your name" autocomplete="off" maxlength="20" required><button>Save</button></form>
         <div class="row">
-          <button id="againBtn" class="btn">Play Again</button>
-          <a id="lbBtn" class="btn" href="../leaderboard.html?gameId=emberfall-gauntlet">View Leaderboard</a>
+          <button id="againBtn" class="btn">Choose hero</button>
+          <a id="lbBtn" class="text-link" href="../leaderboard.html?gameId=emberfall-gauntlet">View Leaderboard</a>
         </div>
       </div>
     </div>
@@ -256,7 +134,7 @@
         <div class="title" id="shopTitle">Level Up!</div>
         <div class="desc" id="shopDesc">You reached a new level. Choose a power to grow stronger.</div>
         <div id="shopChoices" class="choices"></div>
-        <div class="small" id="shopHint">Tip: Some boons can stack for greater effect.</div>
+        <div class="small" id="shopHint">Choose one boon. Press 1, 2 or 3, or tap a card.</div>
       </div>
     </div>
 
@@ -286,9 +164,8 @@
     let H = BASE_HEIGHT;
     let VIEW_W = W / mapZoom;
     let VIEW_H = H / mapZoom;
-    let onViewportDimensionsChanged;
     let cameraTopMarginWorld = 0;
-    const MOBILE_ZOOM_MULTIPLIER = 2;
+    const MOBILE_ZOOM_MULTIPLIER = 1.24;
     const mobileZoomQuery = window.matchMedia ? window.matchMedia('(hover: none) and (pointer: coarse)') : null;
 
     function getViewportSize() {
@@ -315,10 +192,17 @@
         H = BASE_HEIGHT;
       }
 
-      canvas.width = W;
-      canvas.height = H;
+      const output=Math.max(.7,Math.min(1830/Math.max(W,H),baseScale*(window.devicePixelRatio||1)));
+      const pixelWidth=Math.round(W*output),pixelHeight=Math.round(H*output);
+      if(canvas.width!==pixelWidth)canvas.width=pixelWidth;
+      if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
+      ctx.setTransform(pixelWidth/W,0,0,pixelHeight/H,0,0);
 
-      mapZoom = (mobileZoomQuery && mobileZoomQuery.matches) ? BASE_MAP_ZOOM * MOBILE_ZOOM_MULTIPLIER : BASE_MAP_ZOOM;
+      // Leave a useful horizontal dodge lane in portrait and at least one
+      // arena margin when the phone is turned sideways.
+      const phone = mobileZoomQuery?.matches || vw < 700;
+      mapZoom = Math.max(W / 965, H / 955, phone ?
+        (vw < vh ? BASE_MAP_ZOOM * MOBILE_ZOOM_MULTIPLIER : 1.18) : BASE_MAP_ZOOM);
       VIEW_W = W / mapZoom;
       VIEW_H = H / mapZoom;
 
@@ -333,9 +217,7 @@
       const safePadPx = overlayExtent ? overlayExtent + 16 : 16;
       cameraTopMarginWorld = (displayHeight > 0) ? (safePadPx / displayHeight) * VIEW_H : 0;
 
-      if (onViewportDimensionsChanged) {
-        onViewportDimensionsChanged();
-      }
+      document.documentElement.style.setProperty('--head',Math.round(overlayExtent)+'px');
     }
 
     window.addEventListener('resize', resizeCanvas);
@@ -377,7 +259,6 @@
     const againBtn = document.getElementById('againBtn');
     const classBtns = document.querySelectorAll('.class-btn');
     const diffBtns = document.querySelectorAll('.diff-btn');
-    const logo = document.getElementById('logo');
     const audioIcon = document.getElementById('audioIcon');
     const audioIconImg = document.getElementById('audioIconImg');
     const statsBtn = document.getElementById('statsBtn');
@@ -386,48 +267,8 @@
     const statsClose = document.getElementById('statsClose');
 
     const SCORE = { value: 0 };
-    const CHEAT = { active: false, clicks: 0 };
-    logo.addEventListener('click', () => {
-      if (++CHEAT.clicks >= 7) {
-        CHEAT.active = true;
-        SCORE.value = 0;
-        scoreEl.textContent = SCORE.value;
-      }
-    });
-
-    const STAGE_CHEAT = { clicks: 0, last: 0 };
-    const waveChip = waveEl.parentElement;
-    waveChip.addEventListener('click', () => {
-      const now = performance.now();
-      if (now - STAGE_CHEAT.last > 1000) STAGE_CHEAT.clicks = 0;
-      STAGE_CHEAT.last = now;
-      if (++STAGE_CHEAT.clicks >= 7) {
-        STAGE_CHEAT.clicks = 0;
-        cheatNextStage();
-      }
-    });
-
-    function cheatNextStage() {
-      if (awaitingStage) {
-        if (nextStageInterval) { clearInterval(nextStageInterval); nextStageInterval = null; }
-        stageTimerEl.classList.add('hidden');
-        awaitingStage = false;
-      }
-      stage++;
-      if (stage >= MAPS.length) {
-        gameOver(true);
-      } else {
-        loadStage();
-      }
-    }
-
     function addScore(amount) {
-      if (!CHEAT.active) {
-        const mult = (DIFF && DIFF.scoreMult) ? DIFF.scoreMult : 1;
-        SCORE.value += amount * mult;
-      } else {
-        SCORE.value = 0;
-      }
+      SCORE.value += amount * DIFF.scoreMult;
       scoreEl.textContent = SCORE.value;
     }
 
@@ -445,7 +286,7 @@
     ].filter(t => t.includes('boss'));
     let musicStarted = false;
     const music = new Audio();
-    music.volume = 1;
+    music.volume = .48;
     let currentTracks = STANDARD_TRACKS;
     let playOrder = [];
     function shuffle(arr) {
@@ -463,20 +304,23 @@
       if (!playOrder.length) setPlaylist(currentTracks);
       if (!playOrder.length) return;
       music.src = playOrder.shift();
-      if (!muted) music.play();
+      if (!muted) music.play().catch(()=>{});
     });
     function switchMusic(tracks){
       musicStarted = true;
       setPlaylist(tracks);
       music.src = playOrder.shift();
-      if (!muted) music.play();
+      if (!muted) music.play().catch(()=>{});
     }
     function startMusic(){
       if (musicStarted) return;
       switchMusic(STANDARD_TRACKS);
     }
 
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    const audioCtx=(()=>{
+      try{return new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});}
+      catch{return null;}
+    })();
     let audioWarmed = false;
     function warmAudio(){
       // Play a silent buffer once to wake up the audio hardware and avoid first-play lag
@@ -488,6 +332,7 @@
       src.disconnect();
     }
     function resumeAudio(){
+      if(!audioCtx || muted)return;
       if (audioCtx.state === 'suspended') {
         try { audioCtx.resume(); } catch(e) {}
       }
@@ -499,6 +344,8 @@
     const LS_MUTE_KEY = 'emberfall-gauntlet:muted';
     function updateAudioIcon(){
       if (!audioIconImg) return;
+      audioIcon.setAttribute('aria-pressed',String(muted));
+      audioIcon.setAttribute('aria-label',muted?'Unmute audio':'Mute audio');
       audioIconImg.src = muted ? '../nova-striker/assets/muted.png' : '../nova-striker/assets/unmuted.png';
       audioIconImg.alt = muted ? 'Muted' : 'Audio';
     }
@@ -903,13 +750,8 @@
     IMG.mountainRock04.src = 'assets/EG_terrain_mountain_rock04_small.png';
     IMG.mountainRock05.src = 'assets/EG_terrain_mountain_rock05_small.png';
 
-    const MAP_FILES = [
-      'assets/EG_map_mirewatch01.png',
-      'assets/EG_map_forest01.png',
-      'assets/EG_map_feywild01.png',
-      'assets/EG_map_corruption01.png',
-      'assets/EG_map_mountain01.png',
-    ];
+    const LANDSCAPES = ['Glass Marsh','Sunfall Wood','Violet Court','Ember Wastes','Eclipse Peak'];
+    const MAP_FILES = ['mire','weald','fae','blight','summit'].map(name => 'assets/art/'+name+'.webp');
     const MAPS = MAP_FILES.map(src => { const i = new Image(); i.src = src; return i; });
 
     // Track preload progress so the loading overlay can reflect status
@@ -947,7 +789,7 @@
 
     function waitForImage(img){
       if (!img) return Promise.resolve();
-      if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+      if (img.complete) return Promise.resolve();
       return new Promise(resolve => {
         const done = () => resolve();
         img.addEventListener('load', done, { once: true });
@@ -973,6 +815,7 @@
         FIREBALL_PROJECTILE_ANIM,
         HILL_GIANT_ANIM,
         ABOMINATION_ANIM,
+        EVIL_FAIRY_ANIM,
         HUNGER_DEMON_ANIM,
         BEHOLDER_ANIM,
         BABY_BEHOLDER_ANIM,
@@ -1008,9 +851,10 @@
         pending.push(trackAsset(waitForImage(img), label));
       }
       for (const [name, src] of SFX_ASSETS){
-        pending.push(trackAsset(loadSfx(name, src), src));
+        if (audioCtx && location.protocol !== 'file:') pending.push(trackAsset(loadSfx(name, src), src));
       }
       await Promise.all(pending);
+      init();
       assetsReady = true;
       updateLoadingProgress();
       if (loadingOverlay){
@@ -1139,6 +983,7 @@
         const cfg = meta[type];
         if (!cfg) return null;
         const obj = {
+          type,
           img: cfg.img,
           x,
           y,
@@ -1410,6 +1255,7 @@
         const cfg = meta[type];
         if (!cfg) return null;
         const obj = {
+          type,
           img: cfg.img,
           x,
           y,
@@ -1702,6 +1548,7 @@
         const cfg = meta[type];
         if (!cfg) return null;
         const obj = {
+          type,
           img: cfg.img,
           x,
           y,
@@ -1957,6 +1804,7 @@
         const cfg = meta[type];
         if (!cfg) return null;
         const obj = {
+          type,
           img: cfg.img,
           x,
           y,
@@ -2249,6 +2097,7 @@
         const cfg = meta[type];
         if (!cfg) return null;
         const obj = {
+          type,
           img: cfg.img,
           x,
           y,
@@ -2434,32 +2283,7 @@
     STAGE_TERRAIN_TEMPLATES[3] = generateStageThreeTerrain;
     STAGE_TERRAIN_TEMPLATES[4] = generateStageFourTerrain;
 
-    let loaded = 0; const need = Object.keys(IMG).length + MAPS.length + 2 + Object.keys(WIZ_ANIM).length + Object.keys(FIGHT_ANIM).length + Object.keys(ROGUE_ANIM).length + Object.keys(GOBLIN_ANIM).length + Object.keys(IMP_ANIM).length + Object.keys(IMP_GREEN_ANIM).length + Object.keys(ORC_ANIM).length + Object.keys(TENTACLE_ANIM).length + Object.keys(MUCK_ANIM).length + Object.keys(HILL_GIANT_ANIM).length + Object.keys(ABOMINATION_ANIM).length + Object.keys(EVIL_FAIRY_ANIM).length + Object.keys(HUNGER_DEMON_ANIM).length + Object.keys(BEHOLDER_ANIM).length + Object.keys(BABY_BEHOLDER_ANIM).length + Object.keys(GOAT_ANIM).length + Object.keys(MUCK_PROJECTILE_ANIM).length + Object.keys(HILL_GIANT_PROJECTILE_ANIM).length + Object.keys(SLIME_PROJECTILE_ANIM).length + Object.keys(FIREBALL_PROJECTILE_ANIM).length;
-    for (const k in IMG) IMG[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const img of MAPS) img.addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in WIZ_ANIM) WIZ_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in FIGHT_ANIM) FIGHT_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in ROGUE_ANIM) ROGUE_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in GOBLIN_ANIM) GOBLIN_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in IMP_ANIM) IMP_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in IMP_GREEN_ANIM) IMP_GREEN_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in ORC_ANIM) ORC_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in TENTACLE_ANIM) TENTACLE_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in MUCK_ANIM) MUCK_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in HILL_GIANT_ANIM) HILL_GIANT_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in ABOMINATION_ANIM) ABOMINATION_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in EVIL_FAIRY_ANIM) EVIL_FAIRY_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in HUNGER_DEMON_ANIM) HUNGER_DEMON_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in BEHOLDER_ANIM) BEHOLDER_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in BABY_BEHOLDER_ANIM) BABY_BEHOLDER_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in GOAT_ANIM) GOAT_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in MUCK_PROJECTILE_ANIM) MUCK_PROJECTILE_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in HILL_GIANT_PROJECTILE_ANIM) HILL_GIANT_PROJECTILE_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in SLIME_PROJECTILE_ANIM) SLIME_PROJECTILE_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    for (const k in FIREBALL_PROJECTILE_ANIM) FIREBALL_PROJECTILE_ANIM[k].addEventListener('load', () => { if (++loaded === need) init(); });
-    CLASS_IMG.rogue.addEventListener('load', () => { if (++loaded === need) init(); });
-    CLASS_IMG.wizard.addEventListener('load', () => { if (++loaded === need) init(); });
-
+    // The same preload barrier now starts the animation loop on cold and cached loads.
     let currentClass = 'fighter';
     // Difficulty state (default: normal)
     let currentDifficulty = 'normal';
@@ -2472,6 +2296,10 @@
       // Brutal difficulty: faster enemies and higher score gains
       DIFF.enemySpeedMult = (DIFF.mode === 'brutal') ? 1.5 : 1;
       DIFF.scoreMult = (DIFF.mode === 'brutal') ? 2 : 1;
+      for (const button of diffBtns) button.setAttribute('aria-pressed',button.dataset.diff===DIFF.mode);
+      document.getElementById('difficultyHint').textContent = DIFF.mode==='brutal' ?
+        'Enemies move 50% faster with triple health. Earn half XP.' :
+        'Clear two waves and a guardian in each of five realms.';
     }
     function applyDifficultyEnemyHp(entity){
       if (!entity) return;
@@ -2522,12 +2350,9 @@
       chaseOffsets: [0, Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2],
       repathHysteresis: 90,
     };
-    let DENSITY = 1;
+    // Spawn cadence should be independent of screen dimensions.
+    const DENSITY = 3;
     const DROP = { w: 18, h: 18 };
-    onViewportDimensionsChanged = () => {
-      DENSITY = Math.max(1, Math.round(Math.max(ARENA.w / VIEW_W, ARENA.h / VIEW_H) * 1.5));
-    };
-    onViewportDimensionsChanged();
     // Delay before XP magnet pulls begin (seconds)
     const MAGNET_DELAY = 0.6;
     // Melee arc narrowed so default swings are a tight cone ahead
@@ -2632,7 +2457,7 @@
       }
       return Math.abs(x - enemy.x) <= halfW + ORB_HIT_RADIUS && Math.abs(y - enemy.y) <= halfH + ORB_HIT_RADIUS;
     }
-    const AUTO = { atkPeriod: 0.7 };
+    const AUTO = { atkPeriod: 0.7, hits:new Set() };
     const STAGE_WAVE_COUNTS = [
       [10, 20],
       [40, 60],
@@ -2797,6 +2622,7 @@
 
     function rebuildTerrainColliders(){
       terrainColliders = [];
+      const blockedSpawn = new Set();
       for (const obj of terrainObjects){
         if (!obj || !obj.collider) continue;
         const coll = obj.collider;
@@ -2812,7 +2638,14 @@
         const posY = baseY + offsetY;
         const { cx, cy } = getColliderCenterFromRect(posX, posY, w, h, anchor);
         const radius = Math.min(w, h) * 0.5;
+        // Random placement relaxes the central exclusion zone on crowded
+        // boards. Always reserve a full first step at the player entrance.
+        if(Math.hypot(cx-ARENA.w/2,cy-ARENA.h/2)<radius+98){
+          blockedSpawn.add(obj);
+          continue;
+        }
         terrainColliders.push({
+          object: obj,
           x: posX,
           y: posY,
           w,
@@ -2824,6 +2657,7 @@
           radiusSq: radius * radius,
         });
       }
+      if(blockedSpawn.size)terrainObjects=terrainObjects.filter(obj=>!blockedSpawn.has(obj));
     }
 
     function getColliderCenterFromRect(x, y, w, h, anchor = 'center'){
@@ -3073,7 +2907,7 @@
     let DEBUG_HITBOX = false;
     let paused = false, running = false, gameOverHandled = false;
     let awaitingStage = false;
-    let nextStageInterval = null;
+    let stageCountdown = 0;
 
     let currentMap = null;
 
@@ -3117,13 +2951,13 @@
 
     const POOLS = {
       fighter: [
-        { id:'twin', type:'Weapon', name:'Twin Strikes', desc:'Your melee hits strike twice.', note:'+1 multistrike', apply:()=>{ UPGR.multistrike+=1; } },
-        { id:'longblade', type:'Weapon', name:'Longblade', desc:'Increase melee reach by 20%.', apply:()=>{ PHYS.atkRange = Math.round(PHYS.atkRange*1.2); } },
-        { id:'sweeping', type:'Weapon', name:'Sweeping Arc', desc:'Widen melee arc by 20%.', apply:()=>{ PHYS.atkArc = Math.min(Math.PI*1.6, PHYS.atkArc*1.20); } },
-        { id:'leech', type:'Upgrade', name:'Vampiric Edge', desc:'On kill, small chance to heal 1.', apply:()=>{ UPGR.lifeStealChance = Math.min(0.20, UPGR.lifeStealChance + 0.04); } },
+        { id:'twin', maxLevel:4, type:'Weapon', name:'Twin Strikes', desc:'Your melee hits strike twice.', note:'+1 multistrike', apply:()=>{ UPGR.multistrike+=1; } },
+        { id:'longblade', maxLevel:5, type:'Weapon', name:'Longblade', desc:'Increase melee reach by 20%.', apply:()=>{ PHYS.atkRange = Math.round(PHYS.atkRange*1.2); } },
+        { id:'sweeping', maxLevel:9, type:'Weapon', name:'Sweeping Arc', desc:'Widen melee arc by 20%.', apply:()=>{ PHYS.atkArc = Math.min(Math.PI*1.6, PHYS.atkArc*1.20); } },
+        { id:'leech', maxLevel:5, type:'Upgrade', name:'Vampiric Edge', desc:'On kill, small chance to heal 1.', apply:()=>{ UPGR.lifeStealChance = Math.min(0.20, UPGR.lifeStealChance + 0.04); } },
         { id:'heart', type:'Upgrade', name:'Heart Vessel', desc:'Max HP +1 and heal 1.', apply:()=>{ P.hpMax += 1; P.hp = Math.min(P.hpMax, P.hp+1); drawHearts(); } },
         // Fighter-specific shield upgrades
-        { id:'shield_cadence', type:'Shield', name:'Shield Cadence', desc:'Shield bash more often (-20% cooldown).', note:'Stacks multiplicatively', apply:()=>{ SHIELD.period = Math.max(0.4, +(SHIELD.period*0.80).toFixed(2)); } },
+        { id:'shield_cadence', maxLevel:6, type:'Shield', name:'Shield Cadence', desc:'Shield bash more often (-20% cooldown).', note:'Stacks multiplicatively', apply:()=>{ SHIELD.period = Math.max(0.4, +(SHIELD.period*0.80).toFixed(2)); } },
         { id:'shield_ram', type:'Shield', name:'Shield Ram', desc:'Shield knockback +30%.', apply:()=>{ SHIELD.knock = Math.round(SHIELD.knock * 1.3); } },
         { id:'tower_shield', type:'Shield', name:'Tower Shield', desc:'Shield height +30%.', apply:()=>{ SHIELD.height = Math.round(SHIELD.height * 1.3); } },
         { id:'shield_reach', type:'Shield', name:'Shield Reach', desc:'Shield range +30%.', apply:()=>{ SHIELD.range = Math.round(SHIELD.range * 1.3); } },
@@ -3131,17 +2965,17 @@
         { id:'shield_spikes', type:'Shield', name:'Shield Spikes', desc:'Shield bash deals damage.', note:'+2 damage per level', apply:()=>{ SHIELD.dmg = (SHIELD.dmg||0) + 2; } },
       ],
       rogue: [
-        { id:'shadowstep', type:'Skill', name:'Shadowstep', desc:'Move 20% faster.', apply:()=>{ P.spd = Math.round(P.spd*1.2); } },
+        { id:'shadowstep', maxLevel:4, type:'Skill', name:'Shadowstep', desc:'Move 20% faster.', apply:()=>{ P.spd = Math.round(P.spd*1.2); } },
         { id:'poison', type:'Weapon', name:'Poisoned Edge', desc:'Melee damage +1.', apply:()=>{ UPGR.meleeDmg += 1; } },
-        { id:'crit', type:'Skill', name:'Deadly Precision', desc:'+10% crit chance.', apply:()=>{ UPGR.critChance = Math.min(0.6, UPGR.critChance + 0.10); } },
-        { id:'dodge', type:'Skill', name:'Evasion', desc:'Chance to evade incoming hits.', note:'Chance increases with repeats', apply:()=>{ UPGR.dodgeChance = Math.min(0.5, (UPGR.dodgeChance||0) + 0.15); } },
+        { id:'crit', maxLevel:6, type:'Skill', name:'Deadly Precision', desc:'+10% crit chance.', apply:()=>{ UPGR.critChance = Math.min(0.6, UPGR.critChance + 0.10); } },
+        { id:'dodge', maxLevel:4, type:'Skill', name:'Evasion', desc:'Chance to evade incoming hits.', note:'Chance increases with repeats', apply:()=>{ UPGR.dodgeChance = Math.min(0.5, (UPGR.dodgeChance||0) + 0.15); } },
         { id:'heart', type:'Skill', name:'Second Wind', desc:'Max HP +1 and heal 1.', apply:()=>{ P.hpMax += 1; P.hp = Math.min(P.hpMax, P.hp+1); drawHearts(); } },
         { id:'pickpocket', type:'Skill', name:'Pickpocket', desc:'Gain a chance for enemies to drop chests on kill.', note:'Each level increases chest drop chance by +5% (max +25%).', maxLevel:PICKPOCKET_MAX_LEVEL, apply:()=>{ refreshPickpocketState(); } },
         // Rogue-only blade storm
         { id:'blade_storm', type:'Weapon', name:'Blade Storm', desc:'Spin and hurl knives around you.', note:'+1 knife per level, evenly spaced', apply:()=>{ if(!UPGR.bladeStorm){ UPGR.bladeStorm=true; UPGR.bladeTimer = UPGR.bladePeriod; } UPGR.bladeCount = Math.max(2, (UPGR.bladeCount||2) + 1); } },
         // Rogue-only arrow upgrades
         { id:'barbed', type:'Weapon', name:'Barbed Arrows', desc:'Arrow damage +0.5.', apply:()=>{ UPGR.arrowDmg += 0.5; } },
-        { id:'rapid', type:'Weapon', name:'Rapid Shot', desc:'Fire arrows 12% faster.', apply:()=>{ UPGR.arrowPeriod = Math.max(0.25, UPGR.arrowPeriod * 0.88); } },
+        { id:'rapid', maxLevel:11, type:'Weapon', name:'Rapid Shot', desc:'Fire arrows 12% faster.', apply:()=>{ UPGR.arrowPeriod = Math.max(0.25, UPGR.arrowPeriod * 0.88); } },
         { id:'fletching', type:'Weapon', name:'Fine Fletching', desc:'Increase arrow speed by 20%.', apply:()=>{ UPGR.arrowSpeed = Math.round(UPGR.arrowSpeed * 1.2); } },
         { id:'multishot', type:'Weapon', name:'Multishot', desc:'Fire an additional arrow.', note:'+1 arrow (up to 5)', maxLevel: 4, apply:()=>{ UPGR.arrowCount = Math.min(5, (UPGR.arrowCount||1) + 1); } },
         { id:'piercing', type:'Weapon', name:'Piercing Shot', desc:'Arrows pass through enemies.', note:'Unique', unique:true, apply:()=>{ UPGR.arrowPierce = true; } },
@@ -3215,21 +3049,15 @@
       IMG.hero = CLASS_IMG[cls];
       currentPool = POOLS[cls];
       PHYS.atkRange = (cls === 'wizard') ? BASE_ATK_RANGE : (cls === 'rogue' ? ROGUE_ATK_RANGE : EXTENDED_ATK_RANGE);
-      // Update class-specific chest/key hint on the start screen
-      try {
-        const hintEl = document.getElementById('classHint');
-        if (hintEl) {
-          if (cls === 'rogue') {
-            hintEl.textContent = 'Rogue: You do not need keys to open chests.';
-          } else if (cls === 'wizard') {
-            hintEl.textContent = 'Wizard: Find keys to open chests.';
-          } else if (cls === 'fighter') {
-            hintEl.textContent = 'Fighter: Find keys to open chests.';
-          } else {
-            hintEl.textContent = '';
-          }
-        }
-      } catch(e) { /* ignore */ }
+      const hints = {
+        fighter:'Five hearts. Cut a path with a long sword and knock foes aside with your shield.',
+        rogue:'Four hearts. Dash between foes with a dagger and bow. Pick locks without keys.',
+        wizard:'Three hearts. Keep enemies in the path of your orbiting spell and gather new magic.'
+      };
+      document.getElementById('classHint').textContent=hints[cls];
+      document.getElementById('portrait').src='assets/art/'+cls+'-hero.webp';
+      for (const button of classBtns) button.setAttribute('aria-pressed',button.dataset.class===cls);
+      window.Gauntlet?.choose(cls);
       if (!needsKeys()) {
         KEYS.value = 0;
       }
@@ -3258,12 +3086,10 @@
 
     function init() {
       currentMap = MAPS[0];
-      ARENA.x = 0; ARENA.y = 0; ARENA.w = currentMap.width; ARENA.h = currentMap.height;
-      DENSITY = Math.max(1, Math.round(Math.max(ARENA.w / VIEW_W, ARENA.h / VIEW_H) * 1.5));
+      ARENA.x = 0; ARENA.y = 0; ARENA.w = 1024; ARENA.h = 1024;
       applyStageTerrain(stage);
       drawHearts();
       attachControls();
-      setupMobileControls();
       draw();
       // Initialize mute state from storage and wire icon
       try {
@@ -3276,10 +3102,10 @@
     }
 
     function loadStage() {
+      stageTime=0;
       if (currentTracks !== STANDARD_TRACKS) switchMusic(STANDARD_TRACKS);
       currentMap = MAPS[stage];
-      ARENA.x = 0; ARENA.y = 0; ARENA.w = currentMap.width; ARENA.h = currentMap.height;
-      DENSITY = Math.max(1, Math.round(Math.max(ARENA.w / VIEW_W, ARENA.h / VIEW_H) * 1.5));
+      ARENA.x = 0; ARENA.y = 0; ARENA.w = 1024; ARENA.h = 1024;
       enemies = []; drops = []; chests = []; terrainObjects = []; terrainColliders = []; PARTICLES.length = 0; BOSS_PROJECTILES = [];
       FIREBALL_BLASTS.length = 0;
       // Ensure hero visuals and aim face down on stage start
@@ -3292,9 +3118,19 @@
       Object.assign(SPAWN, { t:0, cd:2.2 / stageMult, wave:1, count:0, keyAssigned:false });
       updateWaveLimit();
       waveEl.textContent = SPAWN.wave;
-      if (stageEl) stageEl.textContent = (stage + 1);
+      if (stageEl) stageEl.textContent = stage + 1;
+      document.getElementById('region').textContent = LANDSCAPES[stage];
+      PROJECTILES.length=0;
+      POLY_WAVES.length=SLEEP_WAVES.length=FX_NOVA.length=0;
+      UPGR.bladeBurst=null;
+      SHIELD.active=false;
+      SHIELD.t=SHIELD.timer=0;
+      SHIELD.hits.clear();
+      P.hitFlash=P.slowT=0;
+      P.slowMul=1;
+      window.Gauntlet?.preload(stage);
       boss = null;
-      const initial = Math.min(Math.floor(WAVE_LIMIT * 0.5), 40);
+      const initial = Math.min(Math.floor(WAVE_LIMIT * 0.5), 8*DENSITY);
       for (let i=0; i<initial; i++){ spawnEnemy(); SPAWN.count++; }
       spawnChest();
     }
@@ -3302,7 +3138,11 @@
     function reset() {
       startMusic();
       awaitingStage = false;
-      if (nextStageInterval) { clearInterval(nextStageInterval); nextStageInterval = null; }
+      stageCountdown=0;
+      elapsed=0;
+      clearKeys();
+      togglePanel(pauseMenu,false);
+      pauseButton.setAttribute("aria-pressed","false");
       stageTimerEl.classList.add('hidden');
       // Reset core player stats to base values
       const stats = CLASS_STATS[currentClass];
@@ -3314,6 +3154,7 @@
       // Keep the default melee arc narrow on reset as well
       PHYS.atkArc = Math.PI * 0.35;
       AUTO.atkPeriod = 0.7;
+      AUTO.hits.clear();
       // Reset shield state
       SHIELD.timer = 0; SHIELD.active = false; SHIELD.t = 0; SHIELD.hits = new Set();
       // Reset shield core stats
@@ -3326,10 +3167,10 @@
       SHOP.idx = 0; SHOP.open = false;
       KEYS.value = 0; drawKeys();
       // Reset upgrades and spell state
-      Object.assign(UPGR, { meleeDmg:1, multistrike:1, lifeStealChance:0, magnet:1, critChance:0, critMult:1.6, doubleXpChance:0, xpMultiplier:1, chestChanceBonus:0, dodgeChance:0, orbs:0, orbDmg:1, orbRadius:72, nova:false, novaPeriod:6, novaTimer:0, novaDmg:1, polymorph:false, polyPeriod:7, polyTimer:0, polyChance:0, polyLevel:0, polyRadius:0, sleep:false, sleepPeriod:6, sleepTimer:0, sleepChance:0, sleepLevel:0, sleepDuration:0, shards:false, shardPeriod:0.567, shardTimer:0, shardSpeed:320, shardCount:1, fireball:false, fireballPeriod:FIREBALL_PERIOD_BASE, fireballTimer:0, fireballRange:0, fireballLevel:0, fireballDmg:FIREBALL_DMG, 
+      Object.assign(UPGR, { meleeDmg:currentClass==='fighter'?4:3, multistrike:1, lifeStealChance:0, magnet:1, critChance:0, critMult:1.6, doubleXpChance:0, xpMultiplier:1, chestChanceBonus:0, dodgeChance:0, orbs:0, orbDmg:1, orbRadius:72, nova:false, novaPeriod:6, novaTimer:0, novaDmg:1, polymorph:false, polyPeriod:7, polyTimer:0, polyChance:0, polyLevel:0, polyRadius:0, sleep:false, sleepPeriod:6, sleepTimer:0, sleepChance:0, sleepLevel:0, sleepDuration:0, shards:false, shardPeriod:0.567, shardTimer:0, shardSpeed:320, shardCount:1, fireball:false, fireballPeriod:FIREBALL_PERIOD_BASE, fireballTimer:0, fireballRange:0, fireballLevel:0, fireballDmg:FIREBALL_DMG,
         // Arcane Armor (wizard): absorbs next damage, then recharges
         arcaneArmor:false, arcaneArmorUp:false, arcaneArmorPeriod:30, arcaneArmorTimer:0,
-        spellCooldownMult:1, arrowPeriod:0.90, arrowTimer:0, arrowSpeed:360, arrowDmg:0.5, arrowCount:1, arrowPierce:false, bladeStorm:false, bladePeriod:1.6, bladeTimer:0, bladeCount:2, bladeSpin:0, bladeCadence:0.12, bladeBurst:null });
+        spellCooldownMult:1, arrowPeriod:0.90, arrowTimer:0, arrowSpeed:360, arrowDmg:1, arrowCount:1, arrowPierce:false, bladeStorm:false, bladePeriod:1.6, bladeTimer:0, bladeCount:2, bladeSpin:0, bladeCadence:0.12, bladeBurst:null });
       if (stats.startOrbs) { UPGR.orbs = Math.min(ORB_MAX_COUNT, stats.startOrbs); }
       // Reset upgrade tracking
       for (const k in UPGRADE_LEVELS) delete UPGRADE_LEVELS[k];
@@ -3351,7 +3192,13 @@
       resumeAudio();
       reset();
       running = true;
+      gameOverHandled=false;
+      document.body.dataset.playing='';
       paused = false;
+      resizeCanvas();
+      updateJournal();
+      showTip(currentClass==='wizard'?'Circle enemies to hit them with your orb.':'Move to aim. Stand still to target the nearest foe.',3.6);
+      canvas.focus({preventScroll:true});
       if (startOverlay) {
         startOverlay.classList.remove('show');
         startOverlay.setAttribute('aria-hidden', 'true');
@@ -3366,13 +3213,20 @@
       if (gameOverHandled) return;
       gameOverHandled = true;
       running = false;
+      P.hp=Math.max(0,P.hp);
+      clearKeys();
       paused = true;
+      stageTimerEl.classList.add('hidden');
+      togglePanel(pauseMenu,false);
+      togglePanel(shopOverlay,false);
+      togglePanel(statsOverlay,false);
       finalScoreEl.textContent = SCORE.value;
       const titleEl = document.getElementById('gameOverTitle');
       if (titleEl) {
-        titleEl.textContent = win ? 'Congratulations! You Won!' : 'Game Over';
+        titleEl.textContent = win ? 'Gauntlet conquered' : 'Your run is over';
       }
       gameOverOverlay.classList.add('show');
+      againBtn.focus({preventScroll:true});
       maybeSubmitLeaderboard();
     }
 
@@ -3382,7 +3236,10 @@
       gameOverHandled = false;
     });
     if (againBtn) againBtn.addEventListener('click', () => {
-      // Return to character selection instead of immediately starting
+      scoreSession++;
+      delete document.body.dataset.playing;
+      window.Gauntlet?.choose(currentClass);
+      document.getElementById('openingTip').hidden=true;
       running = false;
       paused = true;
       if (gameOverOverlay) gameOverOverlay.classList.remove('show');
@@ -3395,82 +3252,146 @@
     });
 
     // Controls
-    const key = { left:false, right:false, up:false, down:false, atk:false };
+    const key = { left:false, right:false, up:false, down:false };
+    const directions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
+      ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
+    const pauseMenu=document.getElementById('pauseMenu'), manual=document.getElementById('manual');
+    const pauseButton=document.getElementById('btnPause'), stick=document.getElementById('stick');
+    const tip=document.getElementById('openingTip');
+    const drag={id:null,x:0,y:0,dx:0,dy:0};
+    const held=new Set();
+    let tipTime=0,elapsed=0,stageTime=0;
+    function showTip(message,seconds=2.5) {
+      tip.textContent=message;
+      tip.hidden=false;
+      tipTime=seconds;
+    }
+    function togglePanel(panel,show) {
+      panel.classList.toggle('show',show);
+      panel.setAttribute('aria-hidden',String(!show));
+    }
+    function releaseStick() {
+      if (drag.id!==null && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id);
+      drag.id=null; drag.dx=drag.dy=0;
+      stick.hidden=true;
+    }
+    function clearKeys(){
+      releaseStick();
+      held.clear();
+      for(const k in key) key[k]=false;
+    }
+    function setPause(flag) {
+      if(!running || manual.open || SHOP.open || statsOverlay.classList.contains('show')) return;
+      clearKeys();
+      paused=flag;
+      pauseButton.setAttribute('aria-pressed',String(flag));
+      togglePanel(pauseMenu,flag);
+      document.getElementById('pauseHint').textContent=LANDSCAPES[stage]+' · Level '+XP.level+' · '+SCORE.value.toLocaleString()+' points';
+      if (flag) document.getElementById('resume').focus({preventScroll:true});
+      else canvas.focus({preventScroll:true});
+    }
     function attachControls(){
-      const clearKeys = ()=>{ key.left = key.right = key.up = key.down = key.atk = false; };
-
-      // Prevent the browser context menu from stealing focus and swallowing keyup
-      window.addEventListener('contextmenu', (e)=>{ e.preventDefault(); clearKeys(); });
-      // Safety: clear movement when the tab loses focus or is hidden
-      window.addEventListener('blur', clearKeys);
-      document.addEventListener('visibilitychange', ()=>{ if (document.hidden) clearKeys(); });
-      // Extra safety: clear on right-mouse up
-      window.addEventListener('mouseup', (e)=>{ if (e.button === 2) clearKeys(); });
-
-      window.addEventListener('keydown', e=>{
-        // Prevent page scrolling with arrow keys while playing
-        if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'].includes(e.code)) e.preventDefault();
-        if (e.code==='ArrowLeft'||e.code==='KeyA') key.left=true;
-        if (e.code==='ArrowRight'||e.code==='KeyD') key.right=true;
-        if (e.code==='ArrowUp'||e.code==='KeyW') key.up=true;
-        if (e.code==='ArrowDown'||e.code==='KeyS') key.down=true;
-        if (e.code==='KeyP') { paused = !paused; }
-        if (e.code==='KeyM') { toggleAudio(); }
-        if (e.code==='KeyC') { e.preventDefault(); if (statsOverlay && statsOverlay.classList.contains('show')) closeStats(); else openStats(); }
-        if (e.code==='BracketLeft') { DEBUG_HITBOX = !DEBUG_HITBOX; }
+      pauseButton.onclick=()=>setPause(true);
+      document.getElementById('resume').onclick=()=>setPause(false);
+      document.getElementById('leave').onclick=()=>gameOver();
+      document.getElementById('showStats').onclick=openStats;
+      document.getElementById('readGuide').onclick=()=>manual.showModal();
+      document.getElementById('manualBtn').onclick=()=>manual.showModal();
+      const blur=()=>{clearKeys(); if(running&&!paused) setPause(true);};
+      window.addEventListener('blur',blur);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)blur();});
+      canvas.addEventListener('contextmenu',e=>e.preventDefault());
+      window.addEventListener('keydown',e=>{
+        if(manual.open || e.ctrlKey || e.metaKey || e.altKey)return;
+        if(e.code==='KeyM'&&!e.repeat)toggleAudio();
+        if(!running) return;
+        if(SHOP.open) {
+          if(!e.repeat && /^Digit[123]$/.test(e.code)) shopChoices.children[Number(e.key)-1]?.click();
+          return;
+        }
+        if (directions[e.code]) {
+          if(!paused){
+            e.preventDefault();
+            held.add(e.code);
+            key[directions[e.code]]=true;
+          }
+        } else if(!e.repeat && ['KeyC','KeyP','Escape'].includes(e.code)){
+          e.preventDefault();
+          if(statsOverlay.classList.contains('show')) closeStats();
+          else if(e.code==='KeyC')openStats();
+          else setPause(!paused);
+        }
       });
-      window.addEventListener('keyup', e=>{
-        if (e.code==='ArrowLeft'||e.code==='KeyA') key.left=false;
-        if (e.code==='ArrowRight'||e.code==='KeyD') key.right=false;
-        if (e.code==='ArrowUp'||e.code==='KeyW') key.up=false;
-        if (e.code==='ArrowDown'||e.code==='KeyS') key.down=false;
+      window.addEventListener('keyup',e=>{
+        held.delete(e.code);
+        const d=directions[e.code];
+        if(d)key[d]=[...held].some(c=>directions[c]===d);
       });
+      canvas.addEventListener('pointerdown',e=>{
+        if(!running||paused||drag.id!==null||e.button!==0)return;
+        e.preventDefault();
+        drag.id=e.pointerId; drag.x=e.clientX; drag.y=e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+        stick.style.left=drag.x+'px';stick.style.top=drag.y+'px';
+        stick.firstElementChild.style.transform='none';
+        stick.hidden=false;
+      });
+      canvas.addEventListener('pointermove',e=>{
+        if(e.pointerId!==drag.id)return;
+        const x=e.clientX-drag.x, y=e.clientY-drag.y, d=Math.hypot(x,y);
+        drag.dx=d<7?0:x/d;drag.dy=d<7?0:y/d;
+        const r=Math.min(1,34/Math.max(1,d));
+        stick.firstElementChild.style.transform='translate('+x*r+'px,'+y*r+'px)';
+      });
+      for(const type of ['pointerup','pointercancel','lostpointercapture']){
+        canvas.addEventListener(type,e=>{if(e.pointerId===drag.id)releaseStick();});
+      }
+      const sparks = document.querySelector('.cinders');
+      if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+        for(let i=0;i<24;i++){
+          const s=document.createElement('i');
+          s.style.cssText='left:'+((i*47)%100)+'%;top:'+(34+(i*11)%67)+'%;animation-delay:-'+(i*.69)+'s;animation-duration:'+(4+i%5)+'s';
+          sparks.appendChild(s);
+        }
+      }
     }
 
-    function setupMobileControls(){
-      const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-      const ctrls = document.getElementById('mobileCtrls');
-      if (!isTouch || !ctrls) return;
-      ctrls.classList.remove('hidden');
-      ctrls.setAttribute('aria-hidden', 'false');
-
-      const btnPause = document.getElementById('btnPause');
-      if (btnPause) btnPause.addEventListener('click', ()=> { paused = !paused; });
-
-      let startX = 0, startY = 0, active = false;
-      const dead = 20;
-      const clear = ()=>{ key.left = key.right = key.up = key.down = false; active = false; };
-      const move = (x,y)=>{
-        const dx = x - startX;
-        const dy = y - startY;
-        key.left = dx < -dead;
-        key.right = dx > dead;
-        key.up = dy < -dead;
-        key.down = dy > dead;
-      };
-
-      canvas.addEventListener('pointerdown', (e)=>{
-        e.preventDefault();
-        startX = e.clientX; startY = e.clientY; active = true;
-        try{ canvas.setPointerCapture(e.pointerId); }catch{}
-      });
-      canvas.addEventListener('pointermove', (e)=>{ if(active) move(e.clientX, e.clientY); e.preventDefault(); });
-      canvas.addEventListener('pointerup', (e)=>{ clear(); try{ canvas.releasePointerCapture(e.pointerId); }catch{} });
-      canvas.addEventListener('pointercancel', clear);
-      canvas.addEventListener('pointerleave', clear);
-
-      // Touch fallback
-      canvas.addEventListener('touchstart', (e)=>{
-        if(e.touches.length){ const t=e.touches[0]; startX=t.clientX; startY=t.clientY; active=true; }
-        e.preventDefault();
-      }, { passive: false });
-      canvas.addEventListener('touchmove', (e)=>{
-        if(active && e.touches.length){ const t=e.touches[0]; move(t.clientX, t.clientY); }
-        e.preventDefault();
-      }, { passive: false });
-      canvas.addEventListener('touchend', clear, { passive: true });
-      canvas.addEventListener('touchcancel', clear, { passive: true });
+    function waveEnemy(e){
+      return e.hp>0 && e.kind!=='goatXp' && e.kind!=='goatHeart';
     }
+    function nearestTarget(){
+      let best=null,d=Infinity;
+      for(const e of enemies){
+        if(!waveEnemy(e))continue;
+        const r=(e.x-P.x)**2+(e.y-P.y)**2;
+        if(r<d){best=e;d=r;}
+      }
+      return best;
+    }
+
+    const bossStrip=document.getElementById('bossStrip');
+    const bossNames={muck:'The Mireheart',hillGiant:'Oakbreaker',evilFairy:'The Thorn Queen',
+      abomination:'The Thorn Queen · Unbound',hungerDemon:'The Everhungry',beholder:'Eclipse Sentinel'};
+    const leftEl=document.getElementById('remaining');
+    function nextLevel(i=SHOP.idx){
+      if(i<0)return 0;
+      return SHOP.milestones[i] ?? (SHOP.milestones.at(-1)+210*(i-SHOP.milestones.length+1));
+    }
+    function updateJournal(){
+      const alive=enemies.filter(waveEnemy).length;
+      const text=awaitingStage?'· Clear':boss?'· Guardian':'· '+(WAVE_LIMIT-SPAWN.count+alive)+' left';
+      if(leftEl.textContent!==text)leftEl.textContent=text;
+      const prev=nextLevel(SHOP.idx-1);
+      document.getElementById('expBar').style.width=clamp((XP.value-prev)/(nextLevel()-prev)*100,0,100)+'%';
+      bossStrip.hidden=!boss;
+      if(!boss)return;
+      const label=bossNames[boss.bossType] || 'Guardian';
+      const value=Math.ceil(boss.hp);
+      const headline=label+' · '+value+' HP';
+      if(bossStrip.firstElementChild.textContent!==headline)bossStrip.firstElementChild.textContent=headline;
+      bossStrip.querySelector('i').style.width=clamp(100*boss.hp/Math.max(1,boss.hpMax),0,100)+'%';
+    }
+
 
     // Utility
     function needsKeys(){ return currentClass !== 'rogue'; }
@@ -3774,20 +3695,29 @@
     function rand(a,b){ return a + Math.random()*(b-a); }
 
     // HUD
-    function drawHearts(){ heartsEl.innerHTML=''; for (let i=0;i<P.hpMax;i++){ const img=document.createElement('img'); img.src=IMG.heart.src; img.style.opacity = i < P.hp ? '1' : '0.28'; heartsEl.appendChild(img);} }
-    function drawKeys(){
-      keysEl.innerHTML = '';
-      if (!needsKeys()){
-        KEYS.value = 0;
-        keysEl.classList.add('hidden');
-        return;
-      }
-      for (let i=0;i<KEYS.value;i++){
+    function drawHearts(){
+      heartsEl.replaceChildren();
+      heartsEl.setAttribute('aria-label',P.hp+' of '+P.hpMax+' health');
+      const compact=P.hpMax>6;
+      for(let i=0;i<(compact?1:P.hpMax);i++){
         const img=document.createElement('img');
-        img.src=IMG.key.src;
-        keysEl.appendChild(img);
+        img.alt='';
+        img.src=IMG.heart.src;
+        img.style.opacity=i<P.hp?'1':'.28';
+        if(!compact&&i<P.hp&&i+1>P.hp)img.style.clipPath='inset(0 50% 0 0)';
+        heartsEl.append(img);
       }
-      keysEl.classList.toggle('hidden', KEYS.value===0);
+      if(compact)heartsEl.append(P.hp+'/'+P.hpMax);
+    }
+    function drawKeys(){
+      keysEl.replaceChildren();
+      if(!needsKeys())KEYS.value=0;
+      keysEl.classList.toggle('hidden',KEYS.value===0);
+      if(!KEYS.value)return;
+      const img=document.createElement('img');
+      img.src=IMG.key.src;
+      img.alt='Keys';
+      keysEl.append(img,String(KEYS.value));
     }
 
     function getStageEnemyBonuses(kind){
@@ -3823,15 +3753,32 @@
     }
 
     // Spawning
+    // Sample a ring around the hero for a readable entrance, then search
+    // the arena for a clear patch if the ring is blocked by trees or walls.
+    function entrance(entity,near,far,padding){
+      const phase=rand(0,2*Math.PI);
+      let best=null, clearance=-Infinity;
+      for(let i=0;i<96;i++){
+        const a=phase+i*2.39996;
+        const r=rand(near,far);
+        const x=i<48?P.x+r*Math.cos(a):rand(padding,ARENA.w-padding);
+        const y=i<48?P.y+r*Math.sin(a):rand(padding,ARENA.h-padding);
+        if(x<padding||x>ARENA.w-padding||y<padding||y>ARENA.h-padding)continue;
+        if(Math.hypot(P.x-x,P.y-y)<near || willCollideWithTerrain(entity,x,y))continue;
+        let room=Infinity;
+        for(const e of enemies) room=Math.min(room,Math.hypot(e.x-x,e.y-y)-(entity.w+e.w)*.45);
+        if(room>=0)return {x,y};
+        if(room>clearance){best={x,y};clearance=room;}
+      }
+      if(best)return best;
+      for(let y=padding;y<=ARENA.h-padding;y+=40){
+        for(let x=padding;x<=ARENA.w-padding;x+=40){
+          if(Math.hypot(P.x-x,P.y-y)>=near && !willCollideWithTerrain(entity,x,y))return {x,y};
+        }
+      }
+      return {x:P.x<512?900:124,y:P.y<512?900:124};
+    }
     function spawnEnemy(){
-      // Spawn outside player vicinity along arena edges
-      const side = Math.floor(Math.random()*4);
-      let x=ARENA.x+8, y=ARENA.y+8;
-      if (side===0) { x = rand(ARENA.x+16, ARENA.x+ARENA.w-16); y = ARENA.y+10; }
-      if (side===1) { x = ARENA.x+ARENA.w-10; y = rand(ARENA.y+16, ARENA.y+ARENA.h-16); }
-      if (side===2) { x = rand(ARENA.x+16, ARENA.x+ARENA.w-16); y = ARENA.y+ARENA.h-10; }
-      if (side===3) { x = ARENA.x+10; y = rand(ARENA.y+16, ARENA.y+ARENA.h-16); }
-
       // Choose monster type: guarantee variety from the start
       const r = Math.random();
       // Base distribution (more goblins, some imp, some orc)
@@ -3848,6 +3795,8 @@
       w *= 1.75;
       h *= 1.75;
 
+      const first=stageTime===0 && SPAWN.count<5;
+      const {x,y}=entrance({kind,w,h},first?172:320,first?275:550,40);
       const enemy = { kind, x, y, vx:0, vy:0, kx:0, ky:0, w, h, hp, spd, score, t:0, ang: Math.random()*Math.PI*2, wanderT: 0, dir:'down', frame:0, animT:0, sleepT:0, sleepMax:0 };
       applyStageEnemyBonuses(kind, enemy);
       applyDifficultyEnemyHp(enemy);
@@ -3972,10 +3921,9 @@
     }
 
     function spawnBoss(){
-      const x = ARENA.x + ARENA.w/2;
-      const y = ARENA.y + ARENA.h/2;
       const stageSpd = Math.pow(1.2, stage);
       const baseSize = { w: ENEMY.w*4*1.5, h: ENEMY.h*4*1.5 };
+      const {x,y}=entrance({kind:'boss',...baseSize},245,330,100);
       let bossType = 'muck';
       let baseHp = 60;
       if (stage === 1){
@@ -4183,28 +4131,16 @@
       boss = null;
       BOSS_PROJECTILES = [];
       awaitingStage = true;
-      let remaining = 10;
-      stageTimerEl.textContent = `Next Stage in ${remaining} seconds`;
+      for (const e of enemies) if (waveEnemy(e)) e.hp = 0;
+      stageCountdown = stage === MAPS.length-1 ? 4 : 10;
       stageTimerEl.classList.remove('hidden');
-      if (nextStageInterval) { clearInterval(nextStageInterval); }
-      nextStageInterval = setInterval(() => {
-        // Respect game pause (shop/stats): do not decrement while paused
-        if (paused) return;
-        remaining--;
-        if (remaining > 0){
-          stageTimerEl.textContent = `Next Stage in ${remaining} seconds`;
-        } else {
-          clearInterval(nextStageInterval);
-          nextStageInterval = null;
-          stageTimerEl.classList.add('hidden');
-          awaitingStage = false;
-          stage++;
-          if (stage >= MAPS.length){
-            return gameOver(true);
-          }
-          loadStage();
-        }
-      }, 1000);
+      showCountdown();
+    }
+
+    function showCountdown(){
+      const prefix=stage===MAPS.length-1?'Gauntlet clear':'Next · '+LANDSCAPES[stage+1];
+      const value=prefix+'  /  '+Math.ceil(stageCountdown)+'s';
+      if(stageTimerEl.textContent!==value)stageTimerEl.textContent=value;
     }
 
     function dropXpGem(x,y){ drops.push({ x, y, w:DROP.w, h:DROP.h, t:0, kind:'xp', v: rand(40,70), a: rand(0,Math.PI*2) }); }
@@ -4366,34 +4302,14 @@
     }
 
     function spawnChest(){
-      const chestCount = 1;
-      for (let i = 0; i < chestCount; i++){
-        const side = Math.floor(Math.random()*4);
-        const pad = 20;
-        let x = ARENA.x + pad;
-        let y = ARENA.y + pad;
-        if (side === 0){
-          x = rand(ARENA.x+pad, ARENA.x+ARENA.w-pad);
-          y = ARENA.y + pad;
-        }
-        if (side === 1){
-          x = ARENA.x + ARENA.w - pad;
-          y = rand(ARENA.y+pad, ARENA.y+ARENA.h-pad);
-        }
-        if (side === 2){
-          x = rand(ARENA.x+pad, ARENA.x+ARENA.w-pad);
-          y = ARENA.y + ARENA.h - pad;
-        }
-        if (side === 3){
-          x = ARENA.x + pad;
-          y = rand(ARENA.y+pad, ARENA.y+ARENA.h-pad);
-        }
-        addChest(x,y,{ source:'wave', lootMult:getWaveChestLootMultiplier() });
-      }
+      const {x,y}=entrance(P,145,350,40);
+      addChest(x,y,{ source:'wave', lootMult:getWaveChestLootMultiplier() });
     }
 
     function applyDamage(e, dmg=1, kx=0, ky=0, kb=0){
+      if(e.hp<=0)return;
       e.hp -= dmg;
+      e.hurtAt=elapsed;
       spark(e.x,e.y,'#aef');
       playEnemyHit(e);
       if (e.kind === 'boss' && e.bossController){
@@ -4420,7 +4336,7 @@
           else if (e.bossType === 'beholder') playSfx('bossBeholderKilled');
           addScore(e.score||1000);
           dropBossLoot(e);
-          if (UPGR.lifeStealChance > 0 && Math.random() < UPGR.lifeStealChance){ if (P.hp < P.hpMax){ P.hp += 1; drawHearts(); } }
+          if (UPGR.lifeStealChance > 0 && Math.random() < UPGR.lifeStealChance){ if (P.hp < P.hpMax){ P.hp = Math.min(P.hpMax,P.hp+1); drawHearts(); } }
           if (UPGR.doubleXpChance > 0 && Math.random() < UPGR.doubleXpChance){ dropXpGem(e.x + rand(-6,6), e.y + rand(-6,6)); }
           handleBossDefeat();
         } else {
@@ -4454,7 +4370,7 @@
             }
           }
           // Life steal on kill
-          if (UPGR.lifeStealChance > 0 && Math.random() < UPGR.lifeStealChance){ if (P.hp < P.hpMax){ P.hp += 1; drawHearts(); } }
+          if (UPGR.lifeStealChance > 0 && Math.random() < UPGR.lifeStealChance){ if (P.hp < P.hpMax){ P.hp = Math.min(P.hpMax,P.hp+1); drawHearts(); } }
           // Extra xp chance (goats only if they drop xp)
           if (dropKind === 'xp' && UPGR.doubleXpChance > 0 && Math.random() < UPGR.doubleXpChance){ dropXpGem(e.x + rand(-6,6), e.y + rand(-6,6)); }
           if (isMuckGoat && muckResult && muckResult.defeated){
@@ -4750,9 +4666,24 @@
     function step(dt){
       if (!running || paused) return;
 
+      elapsed+=dt;
+      stageTime+=dt;
+      if(tipTime>0 && (tipTime-=dt)<=0)tip.hidden=true;
+      if(awaitingStage){
+        stageCountdown -= dt;
+        if(stageCountdown<=0){
+          awaitingStage=false;
+          stageTimerEl.classList.add('hidden');
+          if(stage===MAPS.length-1)return gameOver(true);
+          stage++;
+          return loadStage();
+        }
+        showCountdown();
+      }
+
       // Player input velocity
-      let ix = (key.right?1:0) - (key.left?1:0);
-      let iy = (key.down?1:0) - (key.up?1:0);
+      const ix = drag.id!==null ? drag.dx : (key.right?1:0) - (key.left?1:0);
+      const iy = drag.id!==null ? drag.dy : (key.down?1:0) - (key.up?1:0);
       const moveStat = P.spd * (P.slowT > 0 ? Math.max(0.1, P.slowMul || 0.5) : 1);
       // Translate speed stat into the previous steady-state velocity for instant movement.
       const frictionStep = Math.pow(PHYS.friction, dt * 60);
@@ -4767,13 +4698,16 @@
       } else {
         P.vx = 0;
         P.vy = 0;
+        const target=nearestTarget();
+        if(target && P.atkT<=0)P.aimDir=P.dir=Math.atan2(target.y-P.y,target.x-P.x);
       }
       // Auto-attack on a fixed period (non-wizard only)
       P.autoT += dt;
       if (currentClass !== 'wizard' && P.atkT<=0 && P.autoT >= AUTO.atkPeriod) {
-        // Lock swing to current facing; avoid re-aiming while idle
+        // Keep a swing aimed in its original direction for the whole sweep.
         P.aimDir = P.dir;
         P.swingAim = P.aimDir;
+        AUTO.hits.clear();
         P.atkT = PHYS.atkDur; P.autoT = 0;
       }
       // Rogue: periodic arrow shots
@@ -4781,7 +4715,7 @@
         UPGR.arrowTimer += dt;
         if (UPGR.arrowTimer >= UPGR.arrowPeriod){
           UPGR.arrowTimer = 0;
-          const dir = P.aimDir || P.dir;
+          const dir = P.aimDir ?? P.dir;
           const count = Math.max(1, (UPGR.arrowCount||1));
           const spread = 0.16; // radians between arrows
           for (let i=0; i<count; i++){
@@ -4809,6 +4743,7 @@
       if (currentClass === 'fighter'){
         SHIELD.timer += dt;
         if (!SHIELD.active && SHIELD.timer >= SHIELD.period){
+          SHIELD.aim = P.aimDir;
           SHIELD.timer = 0; SHIELD.active = true; SHIELD.t = 0; SHIELD.hits = new Set();
         }
         if (SHIELD.active){
@@ -4817,7 +4752,7 @@
             SHIELD.active = false;
           } else {
             // Compute shield geometry for collisions
-            const baseAng = (P.swingAim || P.aimDir || P.dir || 0);
+            const baseAng = SHIELD.aim;
             const ang = baseAng - Math.PI/2; // left of facing
             const ax = Math.cos(ang), ay = Math.sin(ang);
             const progress = Math.max(0, Math.min(1, SHIELD.t / SHIELD.dur));
@@ -4984,13 +4919,13 @@
           e.vx = 0; e.vy = 0;
         } else if (e.freezeT > 0) {
           e.vx = 0; e.vy = 0;
-        } else if (dist > AI.chaseRadius) {
+        } else if (dist > AI.chaseRadius && !boss && enemies.length>4) {
           // Wander: keep a direction for a short time, occasionally change
           e.wanderT = (e.wanderT||0) - dt;
           if (e.wanderT <= 0) {
             // Bias new direction slightly toward the player so they eventually drift into range
             const bias = Math.atan2(dy, dx);
-            const jitter = (Math.random()-0.5) * Math.PI; // +/- 90 deg
+            const jitter = (Math.random()-0.5) * Math.PI * .64;
             e.ang = bias + jitter;
             e.wanderT = rand(AI.wanderMin, AI.wanderMax);
           }
@@ -5180,8 +5115,7 @@
                   e.pulse = 0.3;
                   e.pulseRange = range;
                   if (dist < range && P.iT<=0){
-                    if (CHEAT.active){ pushPlayerAwayFrom(e.x, e.y); P.hitFlash = 0.25; spark(P.x,P.y,'#ff8a8a'); }
-                    else if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
+                    if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
                     else { pushPlayerAwayFrom(e.x, e.y); if (!tryConsumeArcaneArmor()) { P.hp-=1; P.iT=2.0; P.hitFlash=0.25; drawHearts(); spark(P.x,P.y,'#ff8a8a'); playHeroHit(); if (P.hp<=0) return gameOver(); } }
                   }
                   e.nextAtk = 'wave';
@@ -5218,8 +5152,7 @@
                 e.pulse = 0.4;
                 e.pulseRange = range;
                 if (dist < range && P.iT<=0){
-                  if (CHEAT.active){ pushPlayerAwayFrom(e.x, e.y); P.hitFlash = 0.25; spark(P.x,P.y,'#ff8a8a'); }
-                  else if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
+                  if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
                   else { pushPlayerAwayFrom(e.x, e.y); if (!tryConsumeArcaneArmor()) { P.hp-=1; P.iT=2.0; P.hitFlash=0.25; drawHearts(); spark(P.x,P.y,'#ff8a8a'); playHeroHit(); if (P.hp<=0) return gameOver(); } }
                 }
                 e.freezeT = 1.2;
@@ -5250,8 +5183,7 @@
               e.pulseRange = range;
               if (dist < range && P.iT<=0){
                 const [nx,ny]=norm(P.x-e.x,P.y-e.y);
-                if (CHEAT.active){ pushPlayerByVector(nx, ny); P.hitFlash = 0.25; spark(P.x,P.y,'#ff8a8a'); }
-                else if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
+                if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
                 else { pushPlayerByVector(nx, ny); if (!tryConsumeArcaneArmor()) { P.hp-=1; P.iT=2.0; P.hitFlash=0.25; drawHearts(); spark(P.x,P.y,'#ff8a8a'); playHeroHit(); if (P.hp<=0) return gameOver(); } }
               }
               e.freezeT = 1.5;
@@ -5289,8 +5221,7 @@
               e.slam.t += dt;
               if (!e.slam.done && e.slam.t >= e.slam.tele){
                 if (hitArc(e.x, e.y, e.facing, e.slam.arc, e.slam.range, P.x, P.y) && P.iT<=0){
-                  if (CHEAT.active){ pushPlayerAwayFrom(e.x, e.y); P.hitFlash = 0.25; spark(P.x,P.y,'#ff8a8a'); }
-                  else if (UPGR.dodgeChance > 0 && Math.random() < UPGR.dodgeChance){ P.iT = 0.6; P.hitFlash = 0.25; spark(P.x,P.y,'#a1ffd4'); }
+                  if (UPGR.dodgeChance > 0 && Math.random() < UPGR.dodgeChance){ P.iT = 0.6; P.hitFlash = 0.25; spark(P.x,P.y,'#a1ffd4'); }
                   else { pushPlayerAwayFrom(e.x, e.y); if (!tryConsumeArcaneArmor()) { P.hp -= 1; P.iT = 2.0; P.hitFlash = 0.25; drawHearts(); spark(P.x,P.y,'#ff8a8a'); playHeroHit(); if (P.hp<=0) return gameOver(); } }
                 }
                 e.slam.done = true;
@@ -5345,8 +5276,7 @@
               e.pulseRange = range;
               if (dist < range && P.iT<=0){
                 const [nx,ny]=norm(P.x-e.x,P.y-e.y);
-                if (CHEAT.active){ pushPlayerByVector(nx, ny, pushDist); P.hitFlash = 0.25; spark(P.x,P.y,'#ff8a8a'); }
-                else if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
+                if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
                 else { pushPlayerByVector(nx, ny, pushDist); if (!tryConsumeArcaneArmor()) { P.hp-=dmg; P.iT=2.0; P.hitFlash=0.25; drawHearts(); spark(P.x,P.y,'#ff8a8a'); playHeroHit(); if (P.hp<=0) return gameOver(); } }
               }
               e.freezeT = 1.5;
@@ -5419,11 +5349,7 @@
             const outer = wave.radius + half;
             if (!wave.playerHit && distToPlayer >= inner && distToPlayer <= outer){
               wave.playerHit = true;
-              if (CHEAT.active){
-                pushPlayerAwayFrom(e.x, e.y);
-                P.hitFlash = 0.25;
-                spark(P.x,P.y,'#ff8a8a');
-              } else if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){
+              if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){
                 P.iT = 0.6;
                 P.hitFlash = 0.25;
                 spark(P.x,P.y,'#a1ffd4');
@@ -5457,11 +5383,7 @@
             canHit = Math.abs(angleDiff(angToPlayer, e.facing)) <= Math.PI/2;
           }
           if (canHit){
-            if (CHEAT.active) {
-              if (e.kind === 'boss') pushPlayerAwayFrom(e.x, e.y);
-              P.hitFlash = 0.25;
-              spark(P.x,P.y,'#ff8a8a');
-            } else if (UPGR.dodgeChance > 0 && Math.random() < UPGR.dodgeChance) {
+            if (UPGR.dodgeChance > 0 && Math.random() < UPGR.dodgeChance) {
               P.iT = 0.6; P.hitFlash = 0.25; spark(P.x,P.y,'#a1ffd4');
             } else {
               if (e.kind === 'boss') pushPlayerAwayFrom(e.x, e.y);
@@ -5474,11 +5396,11 @@
 
       // Player sword hits (non-wizard only)
       if (currentClass !== 'wizard' && P.atkT>0){
-        const swingDir = (P.swingAim || P.aimDir || P.dir || 0);
+        const swingDir = (P.swingAim ?? P.aimDir ?? P.dir ?? 0);
         const arc = PHYS.atkArc;
         const range = PHYS.atkRange;
         for (const e of enemies){
-          if (e.hp<=0) continue;
+          if (e.hp<=0 || AUTO.hits.has(e)) continue;
           let inArc = hitArc(P.x, P.y, swingDir, arc, range, e.x, e.y);
           if (!inArc){
             const scale = getEnemyHitboxScale(e);
@@ -5503,6 +5425,7 @@
             }
           }
           if (!inArc) continue;
+          AUTO.hits.add(e);
           // Multistrike + crit
           let hits = Math.max(1, Math.floor(UPGR.multistrike));
           let totalDmg = 0;
@@ -5524,6 +5447,7 @@
           const lootMult = c.lootMult != null ? c.lootMult : 1;
           dropChestLoot(c.x, c.y, lootMult, 12);
           c.opened = true;
+          c.openAt=elapsed;
           playSfx('treasure');
           if (currentClass !== 'rogue'){
             KEYS.value -= 1;
@@ -5565,7 +5489,7 @@
             consumed = true;
           } else if (d.kind==='heart'){
             if (P.hp < P.hpMax){
-              P.hp += 1; drawHearts();
+              P.hp = Math.min(P.hpMax,P.hp+1); drawHearts();
               spark(d.x,d.y,'#ff8a8a');
               playSfx('heart');
               consumed = true;
@@ -5573,6 +5497,7 @@
           }
           if (consumed){
             drops.splice(i,1);
+            if(SHOP.open)return;
           }
         }
       }
@@ -5719,7 +5644,7 @@
           UPGR.bladeTimer = 0;
           const n = Math.max(2, UPGR.bladeCount || 2);
           const spacing = Math.PI * 2 / n;
-          const base = (P.aimDir || P.dir);
+          const base = (P.aimDir ?? P.dir);
           UPGR.bladeBurst = { n, spacing, base, idx: 0, t: 0 };
           // Fire the first knife immediately
           const a0 = base;
@@ -5818,8 +5743,7 @@
           } else if (hitsRing && P.iT<=0){
             const dmg = p.dmg || 1;
             const pushDist = p.push;
-            if (CHEAT.active){ pushPlayerAwayFrom(p.x, p.y, pushDist); P.hitFlash=0.25; spark(P.x,P.y,'#ff8a8a'); }
-            else if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
+            if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
             else { pushPlayerAwayFrom(p.x, p.y, pushDist); if (!tryConsumeArcaneArmor()) { P.hp-=dmg; P.iT=2.0; P.hitFlash=0.25; drawHearts(); spark(P.x,P.y,'#ff8a8a'); playHeroHit(); if (P.hp<=0) return gameOver(); } }
           }
           if (p.r > p.maxR){ BOSS_PROJECTILES.splice(i,1); }
@@ -5842,8 +5766,7 @@
           if (proj > 0 && proj < lenB && perp < bw && P.iT<=0){
             const dmg = p.dmg || 1;
             const pushDist = p.push;
-            if (CHEAT.active){ pushPlayerAwayFrom(p.x, p.y, pushDist); P.hitFlash=0.25; spark(P.x,P.y,'#ff8a8a'); }
-            else if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
+            if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
             else { pushPlayerAwayFrom(p.x, p.y, pushDist); if (!tryConsumeArcaneArmor()) { P.hp-=dmg; P.iT=2.0; P.hitFlash=0.25; drawHearts(); spark(P.x,P.y,'#ff8a8a'); playHeroHit(); if (P.hp<=0) return gameOver(); } }
           }
           continue;
@@ -5860,8 +5783,7 @@
           if (P.iT<=0){
             const dmg = p.dmg || 1;
             const pushDist = p.push;
-            if (CHEAT.active){ pushPlayerByVector(p.vx, p.vy, pushDist); P.hitFlash=0.25; spark(P.x,P.y,'#ff8a8a'); }
-            else if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
+            if (UPGR.dodgeChance>0 && Math.random()<UPGR.dodgeChance){ P.iT=0.6; P.hitFlash=0.25; spark(P.x,P.y,'#a1ffd4'); }
             else { pushPlayerByVector(p.vx, p.vy, pushDist); if (!tryConsumeArcaneArmor()) { P.hp-=dmg; P.iT=2.0; P.hitFlash=0.25; drawHearts(); spark(P.x,P.y,'#ff8a8a'); playHeroHit(); if (P.hp<=0) return gameOver(); } }
           }
           BOSS_PROJECTILES.splice(i,1);
@@ -5872,16 +5794,13 @@
       if (!boss && !awaitingStage) {
         SPAWN.t += dt;
         // Polymorph goats should never block new waves from spawning
-        const alive = enemies.filter(e => {
-          if (e.hp <= 0) return false;
-          if (e.kind === 'goatXp' || e.kind === 'goatHeart') return false;
-          return true;
-        }).length;
+        let alive = enemies.filter(waveEnemy).length;
         const targetCount = Math.min((6 + SPAWN.wave*2) * DENSITY, WAVE_LIMIT);
         if (SPAWN.count < WAVE_LIMIT && alive < targetCount && SPAWN.t > SPAWN.cd){
           SPAWN.t = 0;
           let group = Math.min(8, Math.max(2, Math.ceil(DENSITY/2)) * Math.min(4, 1 + Math.floor(SPAWN.wave/2)));
-          group = Math.min(group, WAVE_LIMIT - SPAWN.count);
+          group = Math.min(group, WAVE_LIMIT - SPAWN.count,targetCount-alive);
+          alive += group;
           for (let i=0;i<group; i++){ spawnEnemy(); SPAWN.count++; }
         }
         if (SPAWN.count >= WAVE_LIMIT && alive === 0){
@@ -5907,12 +5826,187 @@
       NOVA_FLASH = Math.max(0, NOVA_FLASH - dt*1.6);
     }
 
-    function drawBackground(){
-      if (currentMap) ctx.drawImage(currentMap, ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+    const treasure=new Image();
+    treasure.src='assets/art/treasure.webp';
+    const lightEffects=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const iconCell={chest:0,key:1,xp:2,heart:3};
+    const glows=new Map();
+    function glow(x,y,r,color){
+      if(!glows.has(color)){
+        const stamp=document.createElement('canvas'),brush=stamp.getContext('2d');
+        stamp.width=stamp.height=96;
+        const grad=brush.createRadialGradient(48,48,1,48,48,48);
+        grad.addColorStop(0,color+'dc');
+        grad.addColorStop(.34,color+'60');
+        grad.addColorStop(1,color+'00');
+        brush.fillStyle=grad;brush.fillRect(0,0,96,96);
+        glows.set(color,stamp);
+      }
+      ctx.drawImage(glows.get(color),x-r,y-r,2*r,2*r);
+    }
+    function lootIcon(kind,x,y,size){
+      const cell=iconCell[kind];
+      if(treasure.naturalWidth){
+        const side=treasure.naturalWidth/2;
+        ctx.drawImage(treasure,(cell%2)*side,Math.floor(cell/2)*side,side,side,x-size/2,y-size/2,size,size);
+      }else{
+        ctx.drawImage(IMG[kind==='xp'?'xpGem':kind],x-size/2,y-size/2,size,size);
+      }
+    }
+    function glint(x,y,r,color){
+      ctx.beginPath();
+      ctx.moveTo(x,y-r);
+      ctx.lineTo(x+r*.21,y-r*.19);
+      ctx.lineTo(x+r*.79,y);
+      ctx.lineTo(x+r*.21,y+r*.19);
+      ctx.lineTo(x,y+r);
+      ctx.lineTo(x-r*.21,y+r*.19);
+      ctx.lineTo(x-r*.79,y);
+      ctx.lineTo(x-r*.21,y-r*.19);
+      ctx.closePath();
+      ctx.fillStyle=color;
+      ctx.fill();
+    }
+    function drawDrop(d){
+      const time=lightEffects.matches?1:elapsed*3+d.x*.151+d.y*.081;
+      const size=d.kind==='xp'?19:d.kind==='key'?26:24;
+      const y=d.y-3+2*Math.sin(time);
+      const color=d.kind==='xp'?'#6aefff':d.kind==='heart'?'#ff5042':'#fac251';
+      glow(d.x,d.y+3,size*.78,'#130c25');
+      glow(d.x,y,size*1.12,color);
+      lootIcon(d.kind,d.x,y,size);
+      glint(d.x+size*.25,y-size*.3,Math.max(0,4*Math.sin(time*.66)),'#fffadf');
+    }
+    function drawChest(c){
+      if(c.opened){
+        if(elapsed-c.openAt<.7){
+          const r=(elapsed-c.openAt)*42;
+          for(let i=0;i<9;i++)glint(c.x+Math.cos(i*.698)*r,c.y+Math.sin(i*.698)*r,6-r*.2,'#ffe78f');
+        }
+        return;
+      }
+      const unlocked=!needsKeys()||KEYS.value>0;
+      const beat=lightEffects.matches?0:Math.sin(elapsed*3);
+      glow(c.x,c.y+5,25,'#170821');
+      if(unlocked)glow(c.x,c.y,32+beat*4,'#ffc334');
+      lootIcon('chest',c.x,c.y-3,35);
+      if(unlocked)glint(c.x+10,c.y-14,5+beat*2,'#fffde3');
+      else if(Math.hypot(c.x-P.x,c.y-P.y)<83)lootIcon('key',c.x,c.y-32,18);
     }
 
+    // Draw only the closest marker in each direction. Favor guardians,
+    // the first key and usable treasure over distant members of a crowd.
+    function trackTargets(){
+      const zoom=VIEW_W/Math.max(1,canvas.clientWidth);
+      const inset=clamp(15*zoom,10,20);
+      const left=CAM.x+inset,right=CAM.x+VIEW_W-inset;
+      const top=CAM.y+cameraTopMarginWorld+inset*.35+(boss?zoom*44:0);
+      const bottom=CAM.y+VIEW_H-inset;
+      const fromX=clamp(P.x,left+1,right-1);
+      const fromY=clamp(P.y,top+1,bottom-1);
+      const seen=[];
+      function mark(e,color,id,large){
+        const dx=e.x-fromX,dy=e.y-fromY;
+        if(e.x>=left-inset*.7 && e.x<=right+inset*.7 && e.y>=top-inset*.7 && e.y<=bottom+inset*.7)return;
+        const k=Math.min(dx?((dx>0?right:left)-fromX)/dx:Infinity,dy?((dy>0?bottom:top)-fromY)/dy:Infinity);
+        const x=fromX+dx*k,y=fromY+dy*k;
+        if(seen.some(p=>(p.x-x)**2+(p.y-y)**2<inset*inset*6))return;
+        seen.push({x,y});
+        ctx.save();
+        ctx.translate(x,y);
+        ctx.scale(inset*.075,inset*.075);
+        if(id){
+          ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fillStyle='#111223cf';ctx.fill();
+          lootIcon(id,0,0,16);
+        }
+        ctx.rotate(Math.atan2(dy,dx));
+        if(id)ctx.translate(6,0);
+        if(large)ctx.scale(1.23,1.23);
+        ctx.beginPath();
+        ctx.moveTo(9,0);ctx.lineTo(-3,-6);ctx.lineTo(0,0);ctx.lineTo(-3,6);ctx.closePath();
+        ctx.lineWidth=2.4;ctx.strokeStyle='#30162d';ctx.stroke();
+        ctx.fillStyle=color;ctx.fill();
+        ctx.restore();
+      }
+      const cmp=(a,b)=>((a.x-P.x)**2+(a.y-P.y)**2)-((b.x-P.x)**2+(b.y-P.y)**2);
+      const foes=enemies.filter(waveEnemy).sort(cmp);
+      for(const e of foes)if(e.kind==='boss')mark(e,'#ff4560',null,true);
+      const key=needsKeys() && !KEYS.value;
+      const goal=(key?drops.filter(d=>d.kind==='key'):chests.filter(c=>!c.opened)).sort(cmp)[0];
+      if(goal)mark(goal,'#ffdc71',key?'key':'chest');
+      const heart=P.hp<P.hpMax&&drops.filter(d=>d.kind==='heart').sort(cmp)[0];
+      if(heart)mark(heart,'#ffb6a5','heart');
+      for(const e of foes){
+        if(seen.length>=7)break;
+        if(e.kind!=='boss')mark(e,e.hasKey?'#fff37a':'#ff9474');
+      }
+    }
+
+    function markHero(){
+      const tint=currentClass==='fighter'?'#ffe287':currentClass==='rogue'?'#6affef':'#cfaaff';
+      const y=P.y+18;
+      ctx.save();
+      ctx.translate(P.x,y);
+      ctx.scale(1,.63);
+      const beat=lightEffects.matches?0:Math.sin(elapsed*3);
+      ctx.beginPath();ctx.arc(0,0,28,0,Math.PI*2);
+      ctx.lineWidth=3;ctx.strokeStyle='#17142495';ctx.stroke();
+      ctx.lineWidth=1.6;ctx.strokeStyle=tint;ctx.stroke();
+      ctx.globalAlpha=.53+.21*beat;
+      ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,31,0,Math.PI*2);ctx.stroke();
+      for(let i=0;i<4;i++)glint(Math.cos(i*Math.PI/2)*28,Math.sin(i*Math.PI/2)*28,4,tint);
+      ctx.restore();
+    }
+    function drawCast(){
+      const tint=currentClass==='fighter'?'#ffdf72':currentClass==='rogue'?'#67f9eb':'#c5bbff';
+      ctx.save();
+      ctx.translate(P.x,P.y);
+      const spin=P.atkT>0?P.swingAim:P.aimDir;
+      ctx.rotate(spin);
+      if(currentClass!=='wizard'){
+        const range=PHYS.atkRange,half=PHYS.atkArc*.5;
+        const beat=P.atkT>0?1:Math.min(1,P.autoT/AUTO.atkPeriod);
+        const arc=(a,b,r,w,color)=>{
+          ctx.beginPath();ctx.arc(0,0,r,a,b);
+          ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke();
+        };
+        ctx.globalAlpha=.17+beat*.34;
+        arc(-half,half,range,1.1,tint);
+        ctx.globalAlpha=.51+beat*.49;
+        arc(-half*beat,half*beat,range,1.9,tint);
+        if(P.atkT>0){
+          const prog=clamp(1-P.atkT/PHYS.atkDur,0,1);
+          const lead=half*(1-2*prog),trail=Math.min(half,lead+.81);
+          const start=Math.max(21,range*.29);
+          const heat=ctx.createRadialGradient(0,0,start,0,0,range);
+          heat.addColorStop(0,tint+'00');heat.addColorStop(.78,tint+'80');heat.addColorStop(1,tint+'ec');
+          ctx.beginPath();ctx.arc(0,0,range,lead,trail);
+          ctx.arc(0,0,start,trail,lead,true);ctx.closePath();
+          ctx.fillStyle=heat;ctx.fill();
+          arc(lead,trail,range-2,3,'#fffec7');
+          glint(Math.cos(lead)*range,Math.sin(lead)*range,10,'#fffceb');
+        }
+      }
+      ctx.globalAlpha=1;
+      ctx.beginPath();
+      ctx.moveTo(42,0);ctx.lineTo(34,-4);ctx.lineTo(36,0);ctx.lineTo(34,4);ctx.closePath();
+      ctx.fillStyle=tint;ctx.lineWidth=2;ctx.strokeStyle='#25152b';ctx.stroke();ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBackground(){
+      if (currentMap?.naturalWidth) ctx.drawImage(currentMap, ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+    }
+
+    let renderWidth=0,renderHeight=0;
     function draw(){
       const t = now();
+      if(!running || (paused && W===renderWidth && H===renderHeight)){
+        last=t;
+        requestAnimationFrame(draw);
+        return;
+      }
+      renderWidth=W;renderHeight=H;
       accumulator += Math.min(0.25, (t - last)/1000);
       last = t;
 
@@ -5922,11 +6016,10 @@
       }
 
       ctx.clearRect(0,0,W,H);
-      // Subtle vignette
-      ctx.fillStyle = '#0b0f18'; ctx.fillRect(0,0,W,H);
+
 
       // Update camera to follow player, clamped to the world plus border tiles
-      const minCamY = ARENA.y - cameraTopMarginWorld;
+      const minCamY = ARENA.y - cameraTopMarginWorld - (boss ? VIEW_H*55/canvas.clientHeight : 0) - 22;
       const maxCamY = ARENA.y + ARENA.h - VIEW_H;
       const upperLimit = Math.max(minCamY, maxCamY);
       CAM.x = clamp(P.x - VIEW_W/2, ARENA.x, ARENA.x + ARENA.w - VIEW_W);
@@ -5935,7 +6028,16 @@
       ctx.save();
       ctx.scale(mapZoom, mapZoom);
       ctx.translate(-CAM.x, -CAM.y);
-      drawBackground();
+      const world=window.Gauntlet?.paint({
+        ctx,stage,map:currentMap,colliders:terrainColliders,scenery:terrainObjects,hero:currentClass,P,enemies,SHIELD,
+        camera:CAM,width:VIEW_W,height:VIEW_H,elapsed,stageTime,sweep:PHYS.atkDur,cooldown:AUTO.atkPeriod,
+        victory:awaitingStage
+      });
+      if(!world){
+        ctx.fillStyle='#0b0f18';
+        ctx.fillRect(CAM.x,CAM.y,VIEW_W,VIEW_H);
+        drawBackground();
+      }
 
       const renderQueue = [];
       let renderOrder = 0;
@@ -5945,7 +6047,7 @@
       };
 
       // Queue terrain objects (static scenery pieces that participate in depth sorting)
-      for (const obj of terrainObjects) {
+      if(!world)for (const obj of terrainObjects) {
         if (!obj) continue;
         const image = obj.img || obj.image;
         if (!image || !image.width || !image.height) continue;
@@ -5976,22 +6078,10 @@
         }, queueOptions);
       }
 
-      // Queue chests
-      for (const c of chests) {
-        queueRenderable(c.y, () => {
-          const img = c.opened ? IMG.chestOpen : IMG.chest;
-          ctx.drawImage(img, c.x - 16, c.y - 16, 32, 32);
-        });
-      }
-
-      // Queue drops
-      for (const d of drops) {
-        queueRenderable(d.y, () => {
-          let img = IMG.xpGem;
-          if (d.kind === 'key') img = IMG.key;
-          else if (d.kind === 'heart') img = IMG.heart;
-          ctx.drawImage(img, d.x - 12, d.y - 12, 24, 24);
-        });
+      for (const c of chests)queueRenderable(c.y,()=>drawChest(c));
+      for (const d of drops){
+        if(d.x<CAM.x-30||d.y<CAM.y-30||d.x>CAM.x+VIEW_W+30||d.y>CAM.y+VIEW_H+30)continue;
+        queueRenderable(d.y,()=>drawDrop(d));
       }
 
       if (POLY_WAVES.length){
@@ -6037,7 +6127,9 @@
       for (const e of enemies){
         const priority = isFlyingEnemy(e) ? 1 : 0;
         queueRenderable(e.y, () => {
-          ctx.drawImage(IMG.shadow, e.x - e.w * 0.7, e.y - e.h * 0.35, e.w * 1.4, e.h * 0.7);
+          const modeled=world && world.has(e);
+          if(modeled)world.draw?.(e);
+          if(!modeled)ctx.drawImage(IMG.shadow, e.x - e.w * 0.7, e.y - e.h * 0.35, e.w * 1.4, e.h * 0.7);
           const sleeping = e.sleepT && e.sleepT > 0;
           if (e.kind === 'boss'){
             if (e.bossType === 'hillGiant' && e.slam){
@@ -6057,7 +6149,9 @@
               ctx.fill();
             }
           }
-          if (e.kind === 'goblin'){
+          if(modeled && e.kind!=='tentacle'){
+            // Only the combat telegraphs and status effects occupy this layer.
+          } else if (e.kind === 'goblin'){
             const sheet = GOBLIN_ANIM[e.dir];
             const fw = sheet.width / 4;
             const fh = sheet.height;
@@ -6114,13 +6208,13 @@
                 ctx.restore();
               }
             }
-            ctx.drawImage(sheet, frame * fw, 0, fw, fh, e.x - e.w/2, e.y - e.h/2 - 6, e.w, e.h + 6);
+            if(!modeled)ctx.drawImage(sheet, frame * fw, 0, fw, fh, e.x - e.w/2, e.y - e.h/2 - 6, e.w, e.h + 6);
           } else if (e.kind === 'goatXp' || e.kind === 'goatHeart') {
             const sheet = e.kind === 'goatXp' ? GOAT_ANIM.xp : GOAT_ANIM.heart;
             const frame = Math.min(GOAT.frames - 1, e.frame || 0);
             const fw = sheet.width / GOAT.frames;
             const fh = sheet.height;
-            ctx.drawImage(sheet, frame * fw, 0, fw, fh, e.x - e.w/2, e.y - e.h/2 - 6, e.w, e.h + 6);
+            if(!modeled)ctx.drawImage(sheet, frame * fw, 0, fw, fh, e.x - e.w/2, e.y - e.h/2 - 6, e.w, e.h + 6);
           } else if (e.kind === 'babyBeholder') {
             const sheet = BABY_BEHOLDER_ANIM[e.dir];
             const fw = sheet.width / 4;
@@ -6205,82 +6299,37 @@
 
       const blinking = (P.iT > 0) && ((Math.floor(t/80) % 2) === 0);
       queueRenderable(P.y, () => {
-        ctx.drawImage(IMG.shadow, P.x - 30, P.y - 15, 60, 30);
+        markHero();
+        world?.draw?.(P);
+        if(!world)ctx.drawImage(IMG.shadow, P.x - 30, P.y - 15, 60, 30);
         if (currentClass === 'fighter' && SHIELD.active){
-          const baseAng = (P.swingAim || P.aimDir || P.dir || 0);
+          const baseAng = SHIELD.aim;
           const ang = baseAng - Math.PI/2;
           const progress = Math.max(0, Math.min(1, SHIELD.t / SHIELD.dur));
           const len = SHIELD.range * (1 - Math.pow(1-progress, 2));
           const offset = 14;
-          const shieldW = 56, shieldH = SHIELD.height;
-          ctx.save();
-          ctx.translate(P.x, P.y);
-          ctx.rotate(ang);
-          const trailN = 3;
-          for (let i=trailN-1; i>=0; i--){
-            const f = i/(trailN);
-            const p = len * (0.6 + 0.4*f);
-            ctx.globalAlpha = 0.25 * (1 - f);
-            ctx.drawImage(IMG.shield, offset + p - shieldW*0.5, -shieldH*0.5, shieldW, shieldH);
-          }
-          ctx.globalAlpha = 1;
-          ctx.drawImage(IMG.shield, offset + len - shieldW*0.5, -shieldH*0.5, shieldW, shieldH);
-          ctx.restore();
-        }
-        if (currentClass !== 'wizard' && P.atkT>0){
           ctx.save();
           ctx.translate(P.x,P.y);
-          ctx.rotate(P.swingAim || P.aimDir);
-          const prog = 1 - (P.atkT/PHYS.atkDur);
-          const arc = PHYS.atkArc;
-          const lead = arc*0.5 - prog*arc;
-          const inner = 12;
-          const swordScale = (currentClass === 'rogue') ? 0.75 : 1;
-          const bladeLen = Math.max(12, PHYS.atkRange - inner - 6);
-          const bladeW = Math.max(2, Math.round(6 * swordScale));
-          ctx.save();
-          ctx.rotate(lead);
-          const gb = ctx.createLinearGradient(inner,0, inner+bladeLen,0);
-          gb.addColorStop(0.00, '#bfc7d5');
-          gb.addColorStop(0.60, '#e3e9f5');
-          gb.addColorStop(1.00, '#ffffff');
-          ctx.beginPath();
-          ctx.moveTo(inner, -bladeW/2);
-          ctx.lineTo(inner + bladeLen - 6, -bladeW/2);
-          ctx.lineTo(inner + bladeLen, 0);
-          ctx.lineTo(inner + bladeLen - 6, bladeW/2);
-          ctx.lineTo(inner, bladeW/2);
-          ctx.closePath();
-          ctx.fillStyle = gb;
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-          ctx.fillStyle = '#d1a74a';
-          ctx.fillRect(inner-2, -bladeW, 3, bladeW*2);
-          ctx.restore();
-          const trail = Math.max(0.16, Math.min(0.46, arc * 0.40));
-          const trailCenterR = inner + bladeLen - 4;
-          const layers = 4;
-          for (let i=0; i<layers; i++){
-            const t0 = i / layers;
-            const t1 = (i+1) / layers;
-            const a0 = lead + t0 * trail;
-            const a1 = lead + t1 * trail;
-            const alpha = 0.28 * (1 - t0);
-            const r = trailCenterR - i*1.2;
-            ctx.beginPath();
-            ctx.arc(0,0,r, a0, a1);
-            ctx.lineWidth = Math.max(1, (7 - i*1.6) * swordScale);
-            ctx.strokeStyle = `rgba(255,215,0,${alpha.toFixed(3)})`;
-            ctx.stroke();
-          }
+          ctx.rotate(ang);
+          const edge=offset+len;
+          const energy=ctx.createLinearGradient(10,0,edge,0);
+          energy.addColorStop(0,'#42eede00');
+          energy.addColorStop(.84,'#5effee66');
+          energy.addColorStop(1,'#9effefdd');
+          ctx.fillStyle=energy;
+          ctx.fillRect(10,-SHIELD.height/2,edge-10,SHIELD.height);
+          ctx.beginPath();ctx.moveTo(edge-5,-SHIELD.height*.55);
+          ctx.quadraticCurveTo(edge+6,0,edge-5,SHIELD.height*.55);
+          ctx.lineWidth=2.6;ctx.strokeStyle='#c6fff8';ctx.stroke();
           ctx.restore();
         }
+        if(!awaitingStage)drawCast();
         if (!blinking){
           ctx.save();
           ctx.translate(P.x, P.y);
-          if (currentClass === 'wizard'){
+          if(world){
+            // The rig is already drawn beneath the shield, hit and armor effects.
+          } else if (currentClass === 'wizard'){
             const sheet = WIZ_ANIM[WIZ_ANIM_STATE.dir];
             const fw = sheet.width / 4;
             const fh = sheet.height;
@@ -6313,7 +6362,7 @@
           }
           ctx.restore();
         }
-      });
+      }, {priority:2});
 
       renderQueue.sort((a, b) => {
         if (a.priority !== b.priority) return a.priority - b.priority;
@@ -6324,10 +6373,12 @@
         entry.draw();
       }
 
-      // FX: Frost Nova now uses disc-filling particles only (no ring overlay)
-
-      // Particles
-      for (const p of PARTICLES){ ctx.globalAlpha = 1 - p.life/p.ttl; ctx.drawImage(IMG.spark, p.x - p.size/2, p.y - p.size/2, p.size, p.size); ctx.globalAlpha = 1; }
+      for(const p of PARTICLES){
+        const alpha=1-p.life/p.ttl;
+        ctx.globalAlpha=alpha;
+        glint(p.x,p.y,p.size*alpha*.58,p.color);
+      }
+      ctx.globalAlpha=1;
 
       if (FIREBALL_BLASTS.length){
         for (const blast of FIREBALL_BLASTS){
@@ -6351,7 +6402,16 @@
       }
 
       // Orbs & projectiles
-      if (ORBS.length){ for (const o of ORBS){ ctx.drawImage(IMG.spark, (o.x||P.x)-8, (o.y||P.y)-8, 16, 16); } }
+      for(const o of ORBS){
+        if(!Number.isFinite(o.x))continue;
+        for(let j=4;j>=1;j--){
+          const a=o.a-j*.105;
+          glow(P.x+Math.cos(a)*o.r,P.y+Math.sin(a)*o.r,11-j,'#8760ff');
+        }
+        glow(o.x,o.y,22,'#9044ff');
+        glow(o.x,o.y,15,'#4afcff');
+        glint(o.x,o.y,9,'#f0fffb');
+      }
       if (PROJECTILES.length){
         for (const pr of PROJECTILES){
           if (pr.kind === 'arrow'){
@@ -6415,11 +6475,14 @@
             ctx.save();
             ctx.translate(bp.x, bp.y);
             ctx.rotate(bp.ang);
-            ctx.fillStyle = 'purple';
+            ctx.fillStyle='#ff45ae';
+            ctx.shadowColor='#f81062';ctx.shadowBlur=12;
             const scale = bp.scale || 1;
             const width = 8 * scale;
             const length = bp.length || 240;
             ctx.fillRect(0, -width/2, length, width);
+            ctx.fillStyle='#fff3da';
+            ctx.fillRect(0,-width*.16,length,width*.32);
             ctx.restore();
           } else if (bp.kind === 'wave'){
             ctx.strokeStyle = bp.slow ? 'rgba(140,190,255,0.55)' : 'rgba(255,0,0,0.5)';
@@ -6474,6 +6537,8 @@
         }
       }
       
+      trackTargets();
+
       // Debug draw: player/enemy AABB hitboxes used for contact damage
       if (DEBUG_HITBOX){
         ctx.save();
@@ -6570,20 +6635,8 @@
 
       ctx.restore();
 
-      if (boss){
-        const barW = 300;
-        const barH = 16;
-        const x = (W - barW) / 2;
-        const y = 8;
-        ctx.fillStyle = '#311';
-        ctx.fillRect(x, y, barW, barH);
-        ctx.fillStyle = '#7a5230';
-        ctx.fillRect(x, y, (boss.hp / boss.hpMax) * barW, barH);
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x, y, barW, barH);
-      }
-      
+      if(running)updateJournal();
+
       // Frost Nova blue flash (brief, subtle)
       if (NOVA_FLASH > 0){
         const a = Math.min(0.28, (NOVA_FLASH / 0.18) * 0.28);
@@ -6604,11 +6657,7 @@
     // Shop logic
     function maybeOpenShop(){
       if (SHOP.open) return;
-      let next = SHOP.milestones[SHOP.idx];
-      if (next == null){
-        const last = SHOP.milestones[SHOP.milestones.length - 1];
-        next = last + 210 * (SHOP.idx - SHOP.milestones.length + 1);
-      }
+      const next = nextLevel();
       if (XP.value >= next){ const reached = levelUp(); openShop(reached); }
     }
 
@@ -6619,6 +6668,7 @@
     }
 
     function openShop(levelReached){
+      clearKeys();
       SHOP.open = true; paused = true;
       const levelLabel = Number.isFinite(levelReached) ? levelReached : XP.level;
       if (shopTitle) shopTitle.textContent = 'Level Up!';
@@ -6626,7 +6676,7 @@
       shopChoices.innerHTML = '';
       const options = rollShopOptions();
       for (const opt of options){
-        const el = document.createElement('div'); el.className = 'card';
+        const el = document.createElement('button'); el.className = 'card';
         el.innerHTML = `<div class="tag">${opt.type}</div><h3>${opt.name}</h3><div class="body">${opt.desc}</div>${opt.note?`<div class=\"note\">${opt.note}</div>`:''}`;
         el.addEventListener('click', ()=> selectShopOption(opt));
         shopChoices.appendChild(el);
@@ -6648,9 +6698,13 @@
         } catch(e) { /* ignore */ }
       }
       shopOverlay.classList.add('show'); shopOverlay.setAttribute('aria-hidden','false');
+      shopChoices.firstElementChild?.focus({preventScroll:true});
     }
 
-    function closeShop(){ SHOP.open = false; paused = false; SHOP.idx++; shopOverlay.classList.remove('show'); shopOverlay.setAttribute('aria-hidden','true'); }
+    function closeShop(){ SHOP.open = false; paused = false; SHOP.idx++; shopOverlay.classList.remove('show'); shopOverlay.setAttribute('aria-hidden','true');
+      canvas.focus({preventScroll:true});
+      maybeOpenShop();
+    }
 
 
     function rollShopOptions(){
@@ -6680,16 +6734,20 @@
     // Stats popup
     let statsWasPaused = false;
     function openStats(){
+      if(!running||SHOP.open||statsOverlay.classList.contains('show'))return;
+      clearKeys();
       statsWasPaused = paused;
       paused = true;
       renderStats();
       statsOverlay.classList.add('show');
       statsOverlay.setAttribute('aria-hidden','false');
+      statsClose.focus({preventScroll:true});
     }
     function closeStats(){
       statsOverlay.classList.remove('show');
       statsOverlay.setAttribute('aria-hidden','true');
       if (!statsWasPaused) paused = false;
+      (paused?document.getElementById('resume'):canvas).focus({preventScroll:true});
     }
     function fmtPct(v){ return `${Math.round((v||0)*100)}%`; }
     function fmt(num){ return Number(num||0).toFixed(0); }
@@ -6708,13 +6766,12 @@
         lines.push(`<div><b>Class:</b> ${cls[0].toUpperCase()+cls.slice(1)}</div>`);
         try {
           const mode = (DIFF && DIFF.mode) || 'normal';
-          const xpM = (DIFF && DIFF.xpMult) != null ? DIFF.xpMult : 1;
-          const hpM = (DIFF && DIFF.enemyHpMult) != null ? DIFF.enemyHpMult : 1;
           const label = mode.charAt(0).toUpperCase() + mode.slice(1);
           lines.push(`<div><b>Difficulty:</b> ${label}</div>`);
         } catch {}
         lines.push(`<div><b>HP:</b> ${P.hp}/${P.hpMax}</div>`);
-        lines.push(`<div><b>Speed:</b> ${fmt(P.spd)} (base ${fmt(base.spd)})</div>`);
+        const pace=STEP*PHYS.friction/(1-PHYS.friction);
+        lines.push(`<div><b>Speed:</b> ${fmt(P.spd*pace)} (base ${fmt(base.spd*pace)})</div>`);
         if (cls === 'wizard') lines.push(`<div><b>XP Multiplier:</b> x${UPGR.xpMultiplier.toFixed(2)}</div>`);
         if (cls !== 'wizard') lines.push(`<div><b>Attack Period:</b> ${AUTO.atkPeriod.toFixed(2)}s (${aps.toFixed(2)} /s)</div>`);
         if (cls !== 'wizard') lines.push(`<div><b>Melee Damage:</b> ${meleeBase} (crit ${meleeCrit} @ ${fmtPct(UPGR.critChance)})</div>`);
@@ -6835,24 +6892,50 @@
     if (statsOverlay) statsOverlay.addEventListener('click', (e)=>{ if (e.target === statsOverlay) closeStats(); });
 
     // Leaderboard integration
+    let scoreSession=0;
     async function maybeSubmitLeaderboard(){
-      let dest = `../leaderboard.html?gameId=${encodeURIComponent(GAME_ID)}`;
-      try {
-        const res = await fetch(`/api/leaderboard/rank?gameId=${encodeURIComponent(GAME_ID)}&score=${encodeURIComponent(SCORE.value)}`, { headers: { 'Accept': 'application/json' } });
-        if (res.ok){
-          const data = await res.json(); const rank = Number(data?.rank);
-          const qualifies = Number.isFinite(rank) && rank>0 && rank<=20;
-          if (qualifies){
-            let name = prompt(`New High Score! You placed #${rank}. Enter your name (max 20 chars):`, '');
-            if (name != null){ name = name.trim().replace(/[^\w \-'.!]/g,'').slice(0,20); if (name){
-              let submitted=false; try{ await fetch('/api/leaderboard/submit',{ method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ gameId: GAME_ID, name, score: SCORE.value }) }); submitted=true; }catch{}
-              if (submitted) dest += `&highlightRank=${encodeURIComponent(rank)}`;
-            } }
+      const id=++scoreSession,score=SCORE.value;
+      const form=document.getElementById('sendScore'),status=document.getElementById('rankStatus');
+      const name=form.elements.namedItem('player'),submit=form.querySelector('button');
+      const dest='../leaderboard.html?gameId='+GAME_ID;
+      const link=document.getElementById('lbBtn');
+      link.href=dest;
+      form.hidden=true;
+      status.textContent='';
+      if(!score)return;
+      try{
+        const res=await fetch('/api/leaderboard/rank?gameId='+GAME_ID+'&score='+score);
+        if(!res.ok)throw new Error();
+        const rank=Number((await res.json()).rank);
+        if(id!==scoreSession||!(rank>0&&rank<=20))return;
+        form.hidden=false;
+        submit.disabled=false;
+        status.textContent='Rank #'+rank+' · Save your score';
+        form.onsubmit=async e=>{
+          e.preventDefault();
+          if(submit.disabled || id!==scoreSession)return;
+          const user=name.value.trim().replace(/[^\w \-'.!]/g,'').slice(0,20);
+          if(!user){status.textContent='Use letters or numbers for your name.';return;}
+          submit.disabled=true;
+          try{
+            const sent=await fetch('/api/leaderboard/submit',{method:'POST',headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({gameId:GAME_ID,name:user,score})});
+            if(!sent.ok)throw new Error();
+            if(id!==scoreSession)return;
+            form.hidden=true;
+            link.href=dest+'&highlightRank='+rank;
+            status.textContent='Score saved';
+          }catch{
+            if(id!==scoreSession)return;
+            status.textContent='Unable to save score. Try again.';
+            submit.disabled=false;
           }
-        }
-      } catch(e) { console.error(e); }
-      document.getElementById('lbBtn').href = dest;
+        };
+      }catch{
+        if(id===scoreSession)status.textContent='Leaderboard unavailable';
+      }
     }
   </script>
+  <script type="module" src="realm.js"></script>
 </body>
 </html>

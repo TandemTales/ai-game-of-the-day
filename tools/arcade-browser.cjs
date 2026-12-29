@@ -25,6 +25,45 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'ironwake'(p,phone) {
+    p.setDefaultTimeout(45000);
+    const press=s=>phone?p.tap(s):p.click(s);
+    await p.waitForFunction(()=>window.IW?.runtime);
+    await press('#start');
+    await p.waitForSelector('#scene[data-pilot=tug]');
+    await press('[data-action=punch]');
+    await p.waitForFunction(()=>IW.runtime.state.time>.35);
+    await p.evaluate(()=>{
+      const s=IW.runtime.state;
+      Object.keys(s).forEach(k=>delete s[k]);
+      Object.assign(s,IW.createCampaignState(4));
+      IW.start(s);
+      s.stage=2;
+      s.enemies=s.enemies.filter(v=>v.type==='boss');
+      Object.assign(s.player,{x:9,z:-33,angle:Math.PI});
+    });
+    await p.waitForSelector('#scene[data-sovereign=rigged]');
+    await p.evaluate(()=>{IW.runtime.state.time=1;});
+    await p.waitForSelector('#reactor:not(.exposed)');
+    await p.evaluate(()=>{IW.runtime.state.time=8.05;});
+    await p.waitForSelector('#reactor.exposed');
+    const [x,y]=await p.evaluate(()=>{
+      const {renderer,state}=IW.runtime, b=state.enemies[0];
+      const hits=[];
+      for(let u=2;u<48;u++) for(let v=9;v<43;v++){
+        const x=u*innerWidth/50,y=v*innerHeight/50,q=renderer.pick(x,y,true);
+        if(q?.x===b.x && q.z===b.z && document.elementFromPoint(x,y).id==='scene') hits.push([x,y]);
+      }
+      return hits[Math.floor(hits.length/2)] || [];
+    });
+    assert.ok(x && y,'No targetable part of the Sovereign visible');
+    if(phone){
+      await p.touchscreen.tap(x,y);
+      await press('[data-action=fire]');
+    } else await p.mouse.click(x,y);
+    await p.waitForFunction(()=>IW.runtime.state.enemies.some(e=>e.type==='boss' && e.hp<e.maxHp));
+    await p.waitForFunction(()=>document.querySelector('#bossHealth').value<1);
+  },
   async 'lumen-pinnacle'(p,phone) {
     const press=s=>phone?p.tap(s):p.click(s);
     await p.waitForFunction(()=>LP.state && (LP.paint3d || !document.querySelector('#cabinet').getContext('webgl2')));

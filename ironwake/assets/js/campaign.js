@@ -188,7 +188,7 @@
     }
     if(!o)return;
     const nearby=dist(o,p),threats=s.enemies.filter(e=>e.alive&&dist(e,o)<20);
-    if(o.type==='eliminate'){const alive=stageFoes(s,s.stage);s.objectiveDetail=alive.length+' defenders remaining';if(!alive.length)o.done=true;}
+    if(o.type==='eliminate'){const alive=stageFoes(s,s.stage);s.objectiveDetail=alive.length+(alive.length===1?' defender remaining':' defenders remaining');if(!alive.length)o.done=true;}
     else if(o.type==='boss'){const boss=s.enemies.find(e=>e.type==='boss');s.objectiveDetail=boss.alive?(boss.exposed?'CORE EXPOSED — FIRE':'ARMORED — DODGE THE SIEGE SHELLS'):'';o.done=!boss.alive;}
     else if(o.type==='reach'){s.objectiveDetail=Math.ceil(nearby)+' m to rendezvous';o.done=nearby<7;}
     else if(o.type==='hold'){

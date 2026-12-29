@@ -1,9 +1,28 @@
 import * as THREE from './vendor/three.module.min.js';
+import { loadLifter } from './lifter.js';
+import { createDistrict } from './district.js';
+import { loadSovereign } from './sovereign.js';
 
 // Rendering is a projection of IW state. No collision or gameplay lives here.
 export function createRenderer(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  const pixelLimit=()=>Math.min(devicePixelRatio||1,1.6,Math.sqrt(3_700_000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
+  let pixelRatio=pixelLimit(), slow=0, fast=0;
+  renderer.setPixelRatio(pixelRatio);
+  function adaptResolution(dt){
+    if(dt<=0)return;
+    slow=dt>.048 ? slow+1 : Math.max(0,slow-1);
+    fast=dt<.024 ? fast+1 : 0;
+    if(slow<5 && fast<145)return;
+    // Keep text and controls at native CSS resolution even on slow GPUs.
+    const ceiling=pixelLimit();
+    const target=slow>=5 ? Math.max(Math.min(.64,ceiling*.68),pixelRatio*.77) : Math.min(ceiling,pixelRatio*1.12);
+    if(Math.abs(target-pixelRatio)>.012){
+      pixelRatio=target;
+      renderer.setPixelRatio(pixelRatio);
+    }
+    slow=fast=0;
+  }
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -12,11 +31,11 @@ export function createRenderer(canvas) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#16262e');
   scene.fog = new THREE.FogExp2('#26393e', 0.009);
-  const camera = new THREE.PerspectiveCamera(43, 1, .2, 220);
+  const camera = new THREE.PerspectiveCamera(43, 1, .2, 790);
   camera.position.set(0, 28, 35);
   const ambient = new THREE.HemisphereLight(0xb4e8ef, 0x3b2623, 2.5); scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xffd3a2, 4.1); sun.position.set(-28, 43, 18); sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left:-52,right:52,top:43,bottom:-43,near:1,far:130 });
+  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left:-52,right:52,top:43,bottom:-43,near:1,far:130 });
   sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; scene.add(sun); scene.add(sun.target);
   const fill = new THREE.DirectionalLight(0x66cbe9, 1.1); fill.position.set(18, 9, -23); scene.add(fill);
   const materials = [], geometries = [], textures = [];
@@ -36,7 +55,7 @@ export function createRenderer(canvas) {
   // story instead of leaving the authored skyline in one flat dusk value.
   const fortressCoolBeacon=new THREE.PointLight(0x39c8e5,92,105,2);fortressCoolBeacon.visible=false;scene.add(fortressCoolBeacon);
   const fortressWarmBeacon=new THREE.PointLight(0xff8748,118,112,2);fortressWarmBeacon.visible=false;scene.add(fortressWarmBeacon);
-  const fortressFogColor=new THREE.Color('#403d4a'),fortressBossFogColor=new THREE.Color('#62565a');
+  const fortressFogColor=new THREE.Color('#252e47'),fortressBossFogColor=new THREE.Color('#253754');
   const mat = (color, roughness=.8, metalness=.25, emissive=0, extra={}) => {
     const m = new THREE.MeshStandardMaterial({color,roughness,metalness,emissive,...extra}); materials.push(m); return m;
   };
@@ -48,6 +67,21 @@ export function createRenderer(canvas) {
     white:mat('#d2dcd5'),rubble:mat('#46534f'),rubbleDark:mat('#303d3d'),smoke:mat('#465452',1,0,0,{transparent:true,opacity:.56,depthWrite:false}),
     flash:mat('#fff0b2',.3,.1,'#ffae20'),warning:mat('#ffbf52',.4,.1,'#d98015',{transparent:true,opacity:.65,depthWrite:false}),warningDark:mat('#553b2c',.7,.2,'#2d1810'),
   };
+  const district=createDistrict(scene,renderer,materials,textures,geometries);
+  M.glass.map=district.glaze;
+  M.glass.color.set('#5893b8');
+  M.glass.emissive.set('#0b2439');
+  M.glass.emissiveMap=district.glaze;
+  M.window.map=M.window.emissiveMap=district.light;
+  M.window.emissive.set('#ffd395');M.window.emissiveIntensity=1.4;
+  M.orangeLight.emissive.set('#d2510c');
+  M.orange.color.set('#ff812a');
+  M.orange.metalness=.4;
+  M.red.emissiveIntensity=1.55;
+  M.enemy.color.set('#b55343');
+  M.enemy.metalness=.4;
+  M.rubble.map=M.rubbleDark.map=district.wall;
+  M.rubble.color.set('#9499a0');M.rubbleDark.color.set('#697589');
   function makeFortressSurface(style){
     const size=512,colorCanvas=document.createElement('canvas'),glowCanvas=document.createElement('canvas');
     colorCanvas.width=colorCanvas.height=glowCanvas.width=glowCanvas.height=size;
@@ -133,7 +167,13 @@ export function createRenderer(canvas) {
   // those surfaces legible without washing out the central gate.
   const fortressCitadelFacadeMaterial=mat('#d7d6cf',.82,.18,'#806044',{map:fortressFacadeTexture,emissiveMap:fortressFacadeTexture,emissiveIntensity:.2,fog:false});
   const fortressSkylineFacadeMaterial=new THREE.MeshBasicMaterial({map:fortressFacadeTexture,color:'#fff',toneMapped:true,fog:false});materials.push(fortressSkylineFacadeMaterial);
-  const fortressGroundMaterial=mat('#fff',.94,.16,0,{map:fortressGroundSurface.map});
+  for(const surface of [fortressGroundSurface,fortressRoadSurface]) {
+    for(const texture of [surface.map,surface.emissiveMap]){
+      texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+      texture.repeat.setScalar(surface===fortressGroundSurface?16:3);
+    }
+  }
+  const fortressGroundMaterial=mat('#ccd8ff',.67,.34,0,{map:fortressGroundSurface.map,bumpMap:fortressGroundSurface.map,bumpScale:.05});
   const fortressRoadMaterial=mat('#fff',.76,.42,'#10191d',{map:fortressRoadSurface.map,emissiveMap:fortressRoadSurface.emissiveMap,emissiveIntensity:.72});
   const boxGeo = new THREE.BoxGeometry(1,1,1); geometries.push(boxGeo);
   const sphereGeo = new THREE.IcosahedronGeometry(1,0); geometries.push(sphereGeo);
@@ -161,17 +201,27 @@ export function createRenderer(canvas) {
     const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide});materials.push(m);return m;
   }
   const planeGeo = new THREE.PlaneGeometry(1,1); geometries.push(planeGeo);
-  let sovereignSpriteAspect=1312/1199;
-  const sovereignSpriteTexture=new THREE.TextureLoader().load(new URL('../images/sovereign-walker-v2.png',import.meta.url).href,texture=>{
-    sovereignSpriteAspect=(texture.image.naturalWidth||texture.image.width)/(texture.image.naturalHeight||texture.image.height);
-    texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;
-  });
-  sovereignSpriteTexture.colorSpace=THREE.SRGBColorSpace;sovereignSpriteTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());textures.push(sovereignSpriteTexture);
-  const sovereignSpriteMaterial=new THREE.MeshBasicMaterial({map:sovereignSpriteTexture,transparent:true,opacity:.96,alphaTest:.025,depthTest:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,fog:false});materials.push(sovereignSpriteMaterial);
+  // Stream the articulated siege engine only when its chapter loads.
+  let walker=null, walkerRequested=false, bossTarget=null;
+  const eyeRegion=new THREE.Sphere(new THREE.Vector3(),6.1);
+  const bodyRegion=new THREE.Sphere(new THREE.Vector3(),10);
+  function requestWalker(){
+    if (walkerRequested) return;
+    walkerRequested=true;
+    loadSovereign().then(asset=>{
+      if (disposed) {asset.dispose();return;}
+      walker=asset;
+      district.beacon(asset.eye,0,0,0,175,0);
+      const glow=asset.eye.children.at(-1);
+      glow.material=glow.material.clone();
+      walker.glow=glow;
+      canvas.dataset.sovereign='rigged';
+    }).catch(()=>{canvas.dataset.sovereign='standard';});
+  }
   const fortressBackdropAspect=1774/887;
-  const fortressBackdropTexture=new THREE.TextureLoader().load(new URL('../images/fortress-skyline-generated.png',import.meta.url).href,texture=>{texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;});
+  const fortressBackdropTexture=new THREE.TextureLoader().load(new URL('../images/engine-basin.webp',import.meta.url).href,texture=>{texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;});
   fortressBackdropTexture.colorSpace=THREE.SRGBColorSpace;fortressBackdropTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());textures.push(fortressBackdropTexture);
-  const fortressBackdropMaterial=new THREE.MeshBasicMaterial({map:fortressBackdropTexture,color:'#b2bdc9',transparent:true,opacity:.7,alphaTest:.02,depthTest:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:true,fog:false});materials.push(fortressBackdropMaterial);
+  const fortressBackdropMaterial=new THREE.MeshBasicMaterial({map:fortressBackdropTexture,color:'#cfdbee',transparent:false,opacity:1,depthTest:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:true,fog:false});materials.push(fortressBackdropMaterial);
   function flatText(text,x,z,w=10){const q=mesh(planeGeo,label(text,'#88938b'),x,.025,z,w,w/4,1);q.rotation.x=-Math.PI/2;q.castShadow=false;return q;}
   const legacyStart=scene.children.length;
   box(M.ground,0,-.45,0,150,.8,130);
@@ -284,6 +334,16 @@ export function createRenderer(canvas) {
   player.ring.name='player-ring';
   const silhouetteMaterial=new THREE.MeshBasicMaterial({color:'#65ffe7',transparent:true,opacity:.38,depthTest:false,depthWrite:false});materials.push(silhouetteMaterial);
   const silhouette=player.g.clone(true),playerParts=[],ghostParts=[];player.g.traverse(v=>playerParts.push(v));silhouette.traverse(v=>{ghostParts.push(v);if(v.isMesh){v.material=silhouetteMaterial;v.renderOrder=25;v.castShadow=false;v.receiveShadow=false;}});scene.add(silhouette);
+  let lifter=null, disposed=false;
+  loadLifter().then(rig=>{
+    if (disposed) { rig.dispose(); return; }
+    lifter=rig;
+    for (const part of playerParts) if (part.isMesh) part.visible=false;
+    // The old low-poly form casts no shadow but stays available as a
+    // through-building silhouette with the same color as the location ring.
+    scene.add(rig.root);
+    canvas.dataset.pilot='tug';
+  }).catch(()=>{canvas.dataset.pilot='standard';});
   const steam=group(player.g);
   for(let i=0;i<5;i++)mesh(sphereGeo,M.smoke,0,0,0,.4,.4,.4,steam);
   function makeTank(){
@@ -458,12 +518,9 @@ export function createRenderer(canvas) {
       pipe(M.black,side*10.5,11.1,z,.3,6.8,'x',g);
       pipe(M.orange,side*10.5,11.1,z,.13,6.5,'x',g);
     }
-    // Keep the fortress in the same faceted material language as its district.
-    // The authored mesh also casts grounded shadows, unlike the former flat cutout.
-    const spriteRig=group(g);spriteRig.position.set(0,14,-3);
-    const portrait=mesh(planeGeo,sovereignSpriteMaterial,0,0,0,48*sovereignSpriteAspect,48,1,spriteRig);portrait.renderOrder=8;portrait.castShadow=false;portrait.receiveShadow=false;
+    // The lower-detail 3D walker remains playable while the model streams.
     const groundShadow=mesh(discGeo,sovereignShadowMaterial,0,.035,0,31,15,1,g);groundShadow.rotation.x=-Math.PI/2;groundShadow.castShadow=false;groundShadow.receiveShadow=false;
-    return {g,turret,legs,core,halo,dormantCoreMaterial,spriteRig,portrait,spriteHeight:76,groundShadow};
+    return {g,turret,legs,core,halo,dormantCoreMaterial,groundShadow};
   }
   function makeBuilding(b){
     const root=group(),pivot=group(root);root.position.set(b.x,0,b.z);
@@ -476,7 +533,8 @@ export function createRenderer(canvas) {
       return{root,pivot,rubble,damage,beacon,w,d,h};
     }
     const isTower=String(b.id).startsWith('tower');
-    const bodyMat=mat(b.color||(isTower?'#536b6b':'#697c7c'),.68,.42);
+    const bodyMat=mat(b.color||(isTower?'#718498':'#88979a'),.52,.39,0,{map:district.wall,bumpMap:district.wall,bumpScale:.06});
+    bodyMat.color.multiplyScalar(2.05);
     box(bodyMat,0,h*.5,0,w,h,d,pivot);
     box(M.concreteDark,0,.44,0,w+.08,.88,d+.08,pivot);
     box(M.steelLight,0,.94,0,w+.16,.12,d+.16,pivot);
@@ -537,6 +595,27 @@ export function createRenderer(canvas) {
       arr.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.scale.set(v.sx,v.sy,v.sz);dummy.rotation.set(0,0,0);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);});pivot.add(inst);
     }
     const sign=mesh(planeGeo,label((isTower?'T-':'D-')+String(b.id).slice(-1).toUpperCase(),'#f4dfae','#283a40'),0,h*.7,d*.5+.08,Math.min(w*.75,3.8),1,1,pivot);sign.castShadow=false;
+    // Ground-floor shutters and maintenance lights give a sense of scale.
+    const strips=[], posts=[], frames=[];
+    for (const sign of [-1,1]) {
+      const z=sign*(d*.5+.12);
+      frames.push({x:0,y:.8,z,sx:w*.55,sy:1.6,sz:.13});
+      for (let j=0;j<6;j++) strips.push({x:0,y:.14+j*.22,z:z+sign*.08,sx:w*.51,sy:.09,sz:.08});
+      for (const s of [-1,1]) {
+        posts.push({x:s*w*.314,y:.9,z,sx:.16,sy:1.8,sz:.3});
+        const ox=s*(w*.5-.13);
+        frames.push({x:ox,y:h*.55,z,sx:.16,sy:h*.85,sz:.24});
+        for (let k=0;k<3;k++) strips.push({x:ox,y:h*.68+k*.24,z:z+sign*.13,sx:.19,sy:.1,sz:.12});
+      }
+      const light=box(isTower?M.orangeLight:M.cyan,0,1.68,z+sign*.1,w*.5,.12,.16,pivot);
+      light.castShadow=false;
+      district.beacon(pivot,0,1.68,z+sign*.2,2.6,isTower?0:1);
+      district.reflection(pivot,0,z+sign*1.4,w,5,isTower?0:1);
+    }
+    instanceBoxes(pivot,M.black,frames);
+    instanceBoxes(pivot,M.steel,strips);
+    instanceBoxes(pivot,isTower?M.yellow:M.steelLight,posts);
+    district.beacon(pivot,0,h+2.08,d*.18,2.3,0);
     const damage=box(M.warning,0,.18,0,w+.35,.2,d+.35,pivot);damage.visible=false;
     const rubble=group(root);rubble.visible=false;
     box(M.rubbleDark,0,d*.23,h*.5,w,d*.46,h,rubble);
@@ -596,18 +675,46 @@ export function createRenderer(canvas) {
     for(const m of materials.splice(assetBase.materials))m.dispose();for(const t of textures.splice(assetBase.textures))t.dispose();for(const g of geometries.splice(assetBase.geometries))g.dispose();
     legacyWorld.visible=!state.campaign;if(!state.campaign)return;
     const biome=state.biome,size=state.bounds.maxX;
+    if(biome==='fortress')requestWalker();
     const palette={harbor:['#243d46','#24383e','#759dae'],flood:['#243d53','#263e48','#8dbae0'],desert:['#a67c60','#766250','#ffdc9d'],reactor:['#281c29','#39323b','#ffa366'],fortress:['#292739','#303441','#baa8df']}[biome];
-    if(biome==='fortress')scene.background=fortressSky;else scene.background.set(palette[0]);
+    scene.background=biome==='fortress'?fortressSky:new THREE.Color(palette[0]);
     scene.fog.color.set(biome==='fortress'?'#403d4a':palette[0]);scene.fog.density=biome==='fortress'?.005: .004;M.ground.color.set(biome==='fortress'?'#34343d':palette[1]);
     ambient.intensity=biome==='fortress'?1.7:2.5;sun.intensity=biome==='fortress'?5.1:4.1;fill.intensity=biome==='fortress'?1.35:1.1;
-    sun.color.set(biome==='fortress'?'#ffd0a0':palette[2]);
-    box(biome==='fortress'?fortressGroundMaterial:M.ground,0,-.45,0,size*2+70,.8,size*2+70,world);
+    sun.color.set({harbor:'#ffbe7a',flood:'#9dccff',reactor:'#ff9351',desert:'#ffeaba',fortress:'#ffd0a0'}[biome]);
+    ambient.color.set(biome==='reactor'?'#a2a2d2':biome==='desert'?'#ffe1ce':'#aed5ff');
+    ambient.groundColor.set(biome==='desert'?'#945342':'#4c475e');
+    if(biome!=='fortress') {
+      scene.fog.density=biome==='flood'?.009:.0065;
+      scene.fog.color.set({harbor:'#365376',flood:'#4894bc',reactor:'#623440',desert:'#d08c51'}[biome]);
+      ambient.intensity=1.48;
+      sun.intensity=biome==='harbor'?3.65:3.35;
+      fill.intensity=1.3;
+    }
+    const terrain=district.setup(biome,size);
+    box(biome==='fortress'?fortressGroundMaterial:terrain,0,-.45,0,size*2+70,.8,size*2+70,world);
     const roadSpacing=biome==='flood'?42:32;
-    if(biome!=='desert'&&biome!=='fortress')for(let x=-size;x<=size;x+=roadSpacing){box(M.road,x,-.008,0,9,.1,size*2,world);box(M.road,0,-.012,x,size*2,.1,9,world);
-      for(let z=-size;z<size;z+=12){box(M.roadMark,x,.052,z,.16,.03,3,world);box(M.roadMark,z,.054,x,3,.03,.16,world);}}
-    else for(const x of [-64,64]){box(M.road,x,-.01,0,12,.1,size*2,world);for(let z=-size;z<size;z+=10)box(M.roadMark,x,.052,z,.15,.03,3,world);}
+    if(biome!=='desert'&&biome!=='fortress') {
+      const crossings=[], rivets=[];
+      for(let x=-size;x<=size;x+=roadSpacing) {
+        box(district.road,x,-.008,0,9,.1,size*2,world).castShadow=false;
+        box(district.road,0,-.017,x,9,.1,size*2,world).rotation.y=Math.PI/2;
+        for(let z=-size;z<=size;z+=roadSpacing){
+          for (let j=-3;j<=3;j++)for(const sign of [-1,1]) {
+            crossings.push({x:x+j*.94,y:.056,z:z+sign*5.6,sx:.46,sy:.018,sz:1.42});
+          }
+          for(const s of [-1,1])for(const u of [-1,1]) {
+            rivets.push({x:x+s*4.72,y:.045,z:z+u*4.72,sx:.29,sy:.16,sz:.29});
+          }
+        }
+      }
+      instanceBoxes(world,M.roadEdge,crossings);
+      instanceBoxes(world,M.orangeLight,rivets);
+    } else for(const x of [-64,64]){
+      box(biome==='desert'?district.road:M.road,x,-.01,0,12,.1,size*2,world);
+      for(let z=-size;z<size;z+=10)box(M.roadMark,x,.052,z,.15,.03,3,world);
+    }
     for(const [i,o]of state.objectives.entries()){
-      box(M.concreteDark,o.x,-.03,o.z,26,.1,24,world);
+      box(district.platform,o.x,-.03,o.z,26,.1,24,world).castShadow=false;
       for(let x=-12;x<=12;x+=3)box(M.yellow,o.x+x,.05,o.z+12,1.5,.04,.2,world);
       const q=mesh(planeGeo,label(['WEST APPROACH','CONTROL SECTOR','ENGINE BASIN','NORTH EXIT'][i],'#b8b9a2'),o.x,.07,o.z+10,17,4,1,world);q.rotation.x=-Math.PI/2;q.castShadow=false;
       if(biome==='reactor'){for(const side of [-1,1]){pipe(M.steel,o.x+side*14,6,o.z,.3,25,'z',world);pipe(M.orange,o.x+side*14,7,o.z,.2,25,'z',world);}}
@@ -615,7 +722,12 @@ export function createRenderer(canvas) {
     if(biome==='desert')for(let i=0;i<55;i++){const x=-size+(i*41)%(size*2),z=-size+(i*59)%(size*2);const q=box(M.roadEdge,x,.04,z,4+(i%5),.03,.09,world);q.rotation.y=i*.7;}
     // Huge silhouettes live outside the traversable district, leaving fair collision lanes.
     for(let i=0;i<40;i++){
-      const a=i/40*Math.PI*2,x=Math.cos(a)*(size+22),z=Math.sin(a)*(size+22),h=12+(i*17)%31;
+      const a=i/40*Math.PI*2, rx=Math.cos(a), rz=Math.sin(a);
+      // A circular skyline intruded into the corners of the square map.
+      // Leave the camera-facing edge open and keep the skyline beyond the quay.
+      if(rz>Math.abs(rx)||biome==='fortress')continue;
+      const r=(size+27)/Math.max(Math.abs(rx),Math.abs(rz));
+      const x=rx*r,z=rz*r,h=12+(i*17)%31;
       if(biome==='desert') {const q=mesh(sphereGeo,i%2?M.concreteDark:M.rust,x,h*.35,z,10,h,9,world);q.rotation.y=i;}
       else {box(i%3?M.dark:M.concreteDark,x,h/2,z,9,h,10,world);box(biome==='reactor'?M.orange:M.cyan,x,h*.7,z+5.1,7,.7,.15,world);
         if(i%3===0){pipe(M.steel,x,h+5,z,.65,10,'y',world);mesh(sphereGeo,M.smoke,x,h+14,z,4,6,4,world);}}
@@ -629,8 +741,17 @@ export function createRenderer(canvas) {
       const citadel=group(world);fortressCitadel=citadel;citadel.position.z=-143;
       box(fortressFacadeMaterial,0,18,0,54,36,31,citadel);
       box(M.steel,0,37,0,68,4,37,citadel);
-      box(M.dark,0,42,0,44,7,29,citadel);
-      box(M.enemy,0,51,-1,28,11,21,citadel);
+      box(fortressFacadeMaterial,0,42,0,44,7,29,citadel);
+      for (const y of [35,42,52]) {
+        const span=y<40?54:y<50?41:28;
+        const offset=y<40?19:y<50?15:11;
+        for (const s of [-1,1]){
+          const x=span*.32*s;
+          box(M.window,x,y,offset,span*.21,.48,.2,citadel);
+          district.beacon(citadel,x,y,offset+.16,7);
+        }
+      }
+      box(fortressFacadeMaterial,0,51,-1,28,11,21,citadel);
       box(M.steel,0,58,-1,19,3,17,citadel);
       box(M.black,0,66,-2,10,13,10,citadel);
       box(M.orange,0,74,-2,1.1,4,.8,citadel);
@@ -719,10 +840,10 @@ export function createRenderer(canvas) {
         }
       }
       instanceBoxes(citadel,M.black,skylineFootings);
-      instanceBoxes(citadel,M.concreteDark,skylineShells);
+      instanceBoxes(citadel,fortressSkylineFacadeMaterial,skylineShells);
       instanceBoxes(citadel,fortressSkylineFacadeMaterial,skylineDetailedShells);
       instanceBoxes(citadel,M.steel,skylineDecks);
-      instanceBoxes(citadel,M.dark,skylineUppers);
+      instanceBoxes(citadel,fortressCitadelFacadeMaterial,skylineUppers);
       instanceBoxes(citadel,M.black,skylineCrowns);
       instanceBoxes(citadel,M.orangeLight,skylineBeacons);
       instanceBoxes(citadel,M.steel,skylineRails);
@@ -799,7 +920,13 @@ export function createRenderer(canvas) {
       box(fortressRoadMaterial,0,-.08,-66,64,.12,42,world);
       for(const side of [-1,1]){
         pipe(M.steel,side*27,2,-66,1.2,54,'z',world);
-        for(const z of [-80,-68,-56])box(M.orange,side*27,.65,z,2.2,1.2,2.4,world);
+        for(const z of [-86,-78,-70,-62,-54,-46]){
+          box(M.black,side*27,.89,z,3.1,1.75,2.4,world);
+          box(M.orangeLight,side*25.44,1.06,z,.16,.45,2.29,world);
+          box(M.steel,side*27,3.25,z,2.8,.33,2.5,world);
+          district.beacon(world,side*25.38,1.18,z,4.8);
+          district.reflection(world,side*24.3,z,7,8);
+        }
       }
       // A broken service tower and its severed high crossarm frame the final
       // run without closing the broad central lane or changing collision.
@@ -835,7 +962,17 @@ export function createRenderer(canvas) {
   const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0),pickPoint=new THREE.Vector3();
   let width=0,height=0,lastX=0,lastZ=0,initialized=false,bossFrameBlend=0;
   function resize(){const r=canvas.getBoundingClientRect();width=Math.max(1,r.width);height=Math.max(1,r.height);renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();}
-  function pick(clientX,clientY){const r=canvas.getBoundingClientRect();pointer.set((clientX-r.left)/r.width*2-1,-((clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);return ray.ray.intersectPlane(ground,pickPoint)?{x:pickPoint.x,z:pickPoint.z}:null;}
+  function pick(clientX,clientY,aimAtHull=false){
+    const r=canvas.getBoundingClientRect();
+    pointer.set((clientX-r.left)/r.width*2-1,-((clientY-r.top)/r.height)*2+1);
+    ray.setFromCamera(pointer,camera);
+    // Only direct pointer aim can select the elevated hull. Movement, shot
+    // vectors and the virtual stick still use the unmodified ground plane.
+    if (bossTarget && aimAtHull && (ray.ray.intersectsSphere(eyeRegion)||ray.ray.intersectsSphere(bodyRegion))) {
+      return {x:bossTarget.x,z:bossTarget.z};
+    }
+    return ray.ray.intersectPlane(ground,pickPoint)?{x:pickPoint.x,z:pickPoint.z}:null;
+  }
   function project(x,z){if(typeof x==='object'){z=x.z;x=x.x;}const v=new THREE.Vector3(x,0,z).project(camera);const r=canvas.getBoundingClientRect();return{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2};}
   // Tactical information lives in CSS pixels, so a tower cannot hide a threat's
   // identity and portrait cameras do not reduce weapon names to unreadable specks.
@@ -982,6 +1119,7 @@ export function createRenderer(canvas) {
   }
   function render(state,dt=.016){
     if(!width||canvas.clientWidth!==width||canvas.clientHeight!==height)resize();
+    if(state.status==='playing')adaptResolution(dt);
     if(worldState!==state.buildings){worldState=state.buildings;resetWorld(state);initialized=false;}
     const p=state.player,t=state.time||0;
     player.g.position.set(p.x,0,p.z);player.torso.rotation.y=p.angle||0;
@@ -991,7 +1129,7 @@ export function createRenderer(canvas) {
     player.torso.position.y=2.1+Math.sin(t*20)*.035*speed;
     const punch=(p.punchCooldown||0)>0?Math.max(0,Math.min(1,(1.05-p.punchCooldown)/.32)):0;player.fist.position.z=.35+Math.sin(punch*Math.PI)*1.8;player.fist.rotation.x=-Math.sin(punch*Math.PI)*.35;
     player.cannon.scale.set(p.weapon==='heavy'?1.3:1,p.weapon==='heavy'?1.3:1,p.weapon==='heavy'?1.22:1);
-    player.muzzle.visible=(p.fireCooldown||0)>(p.weapon==='heavy'?.1:.22);player.muzzle.scale.setScalar(.2+((t*197)%1)*.3);
+    player.muzzle.visible=!lifter && (p.fireCooldown||0)>(p.weapon==='heavy'?.1:.22);player.muzzle.scale.setScalar(.2+((t*197)%1)*.3);
     player.core.material=p.overheated?M.red:M.cyan;
     player.ring.visible=state.status!=='ready';
     player.ring.position.set(p.x,.05,p.z);
@@ -1014,7 +1152,7 @@ export function createRenderer(canvas) {
       fortressCoolBeacon.position.set(cx-34,18,cz-38);
       fortressWarmBeacon.position.set(cx+32,22,cz-51);
       if(fortressCitadel){const widthDepth=1-.12*bossFrameBlend;fortressCitadel.scale.set(widthDepth,1-.22*bossFrameBlend,widthDepth);}
-      if(fortressBackdrop){const portraitBackdrop=camera.aspect<.75,backdropWidth=portraitBackdrop?220:440,backdropHeight=backdropWidth/fortressBackdropAspect;fortressBackdrop.scale.set(backdropWidth,backdropHeight,1);fortressBackdrop.position.set(0,backdropHeight*.5+(portraitBackdrop?14:0),portraitBackdrop?-300:-420);fortressBackdrop.rotation.y=portraitBackdrop?.38:.68;}
+
     }else fortressCoolBeacon.visible=fortressWarmBeacon.visible=false;
     // Open the non-colliding approach setpieces for the boss shot; the distant
     // citadel stays in view while the walker and its lane get a clean silhouette.
@@ -1038,6 +1176,15 @@ export function createRenderer(canvas) {
     if(Math.abs(camera.fov-desiredFov)>.01){camera.fov=desiredFov;camera.updateProjectionMatrix();}
     if(!initialized)camera.position.copy(cameraTarget);else camera.position.lerp(cameraTarget,1-Math.exp(-dt*5));
     camera.lookAt(lookTarget);
+    if(fortressBackdrop) {
+      // Anchor the distant skyline to the shot bearing and extend it well
+      // below the yard so a low angle cannot reveal the bottom of the paint.
+      const yaw=Math.atan2(camera.position.x-lookTarget.x,camera.position.z-lookTarget.z);
+      const width=Math.max(705,camera.aspect*435);
+      fortressBackdrop.scale.set(width,width/fortressBackdropAspect,1);
+      fortressBackdrop.position.set(lookTarget.x-288*Math.sin(yaw),-52,lookTarget.z-288*Math.cos(yaw));
+      fortressBackdrop.rotation.y=yaw;
+    }
     if(finaleGate){
       const target=state.biome==='fortress'&&state.stage>=2?1:0;
       finaleGateOpen+=(target-finaleGateOpen)*(1-Math.exp(-dt*4));
@@ -1054,7 +1201,8 @@ export function createRenderer(canvas) {
     }else fortressRimLight.visible=false;
     const dx=p.x-camera.position.x,dz=p.z-camera.position.z,rayLength=dx*dx+dz*dz;
     silhouette.visible=state.buildings.some(b=>{const u=((b.x-camera.position.x)*dx+(b.z-camera.position.z)*dz)/rayLength;if(u<=0||u>=1)return false;return IW.inFootprint({x:camera.position.x+dx*u,z:camera.position.z+dz*u},b,.8,camera.position.y+(2-camera.position.y)*u);});
-    for(let i=0;i<playerParts.length;i++){ghostParts[i].position.copy(playerParts[i].position);ghostParts[i].quaternion.copy(playerParts[i].quaternion);ghostParts[i].scale.copy(playerParts[i].scale);if(i)ghostParts[i].visible=playerParts[i].visible;}
+    for(let i=0;i<playerParts.length;i++){ghostParts[i].position.copy(playerParts[i].position);ghostParts[i].quaternion.copy(playerParts[i].quaternion);ghostParts[i].scale.copy(playerParts[i].scale);if(i)ghostParts[i].visible=playerParts[i].visible || !!(lifter && playerParts[i].isMesh && playerParts[i]!==player.muzzle);}
+    if(lifter) lifter.update(state,p.x-lastX,p.z-lastZ,speed,player.g.scale.x);
     lastX=p.x;lastZ=p.z;initialized=true;
     let nearest=null,nearDist=Infinity,falling=null;
     for(const b of state.buildings){
@@ -1105,6 +1253,7 @@ export function createRenderer(canvas) {
     aim.position.set(p.x+Math.sin(p.angle||0)*8,.06,p.z+Math.cos(p.angle||0)*8);
     const enemyIds=new Set(state.enemies.map(e=>e.id));
     for(const[id,v]of enemies)if(!enemyIds.has(id)){scene.remove(v.g,v.marker);if(v.ring)scene.remove(v.ring);enemies.delete(id);}
+    bossTarget=null;
     for(const e of state.enemies){
       let v=enemies.get(e.id);
       if(v&&v.g.userData.enemyType!==e.type){scene.remove(v.g,v.marker);if(v.ring)scene.remove(v.ring);enemies.delete(e.id);v=null;}
@@ -1112,7 +1261,7 @@ export function createRenderer(canvas) {
         v=e.type==='boss'?makeFortress():e.type==='hunter'?makeHunter():e.type==='escort'?makeMech(true):e.type==='artillery'?makeArtillery():makeTank();
         v.g.name='enemy:'+e.id;v.g.userData.enemyType=e.type;if(v.cannon)v.cannon.name='weapon';if(v.ring)v.ring.name='enemy-ring:'+e.id;addMarker(v,e);enemies.set(e.id,v);
       }
-      v.g.position.set(e.x,0,e.z);v.g.visible=!e.escaped&&Math.hypot(e.x-p.x,e.z-p.z)<95;
+      v.g.position.set(e.x,0,e.z);v.g.visible=!e.escaped&&((e.type==='boss'&&state.stage===2)||Math.hypot(e.x-p.x,e.z-p.z)<95);
       v.g.rotation.set(0,0,0);
       v.marker.position.set(e.x,e.type==='boss'?17:e.type==='tank'?2.9:4.1,e.z);v.marker.quaternion.copy(camera.quaternion);v.marker.visible=false;v.markerLabel.material=e.disabled?ripLabel:labels[e.type]||(e.type==='tank'?hostileLabel:escortLabel);v.hpBar.scale.x=1.9*Math.max(0,e.hp/e.maxHp);v.hpBar.position.x=-(1-e.hp/e.maxHp)*.95;
       // Animate an attack only while its actual source-tagged strike exists. An idle
@@ -1142,19 +1291,30 @@ export function createRenderer(canvas) {
         v.g.rotation.z=e.disabled?.18:0;v.turret.rotation.y=e.angle||0;v.weapon.visible=!e.weaponTaken;
         v.rails.position.z=-attack*.42;
       }else if(e.type==='boss'){
-        const portraitOnly=state.biome==='fortress'&&state.stage===2&&bossFrameBlend>.55;
-        v.g.children.forEach(child=>{child.visible=!portraitOnly||child===v.spriteRig||child===v.groundShadow;});
-        v.core.material=e.exposed?M.cyan:v.dormantCoreMaterial;v.halo.material.color.set(e.exposed?0x5af5eb:0xffaa62);v.halo.visible=e.alive;
-        v.halo.scale.setScalar((e.exposed?1.45:1.18)+Math.sin(t*(e.exposed?5:2.5))*.08);
-        v.spriteRig.quaternion.copy(camera.quaternion);
-        v.spriteRig.position.y=14;v.spriteRig.position.z=-3;
+        if(walker){
+          if(walker.root.parent!==v.g)v.g.add(walker.root);
+          for(const child of v.g.children)child.visible=child===walker.root||child===v.groundShadow;
+          walker.update(e,t,attack,state.stage===2);
+          walker.glow.material.color.set(e.exposed?0x37edff:0xff851e);
+          walker.glow.scale.setScalar((e.exposed?348:268)+attack*90);
+        }else{
+          v.core.material=e.exposed?M.cyan:v.dormantCoreMaterial;
+          v.halo.material.color.set(e.exposed?0x5af5eb:0xffaa62);
+          v.halo.visible=e.alive;
+          v.halo.scale.setScalar((e.exposed?1.45:1.18)+Math.sin(t*(e.exposed?5:2.5))*.08);
+        }
       }
       else{v.g.rotation.y=Math.PI*.5;v.turret.rotation.y=(e.angle||0)-Math.PI*.5;}
       if(!e.alive&&!e.disabled){v.g.scale.set(e.type==='boss'?1:1.14,.32,e.type==='boss'?1:1.14);v.g.rotation.z=.16;}
       else if(e.type==='boss'){
-        const bossScale=camera.aspect<.75?1.2:1.5;v.g.scale.setScalar(bossScale);
-        v.spriteRig.scale.setScalar(1/bossScale);v.spriteRig.position.set(0,24/bossScale,-3/bossScale);
-        v.portrait.scale.set(48*sovereignSpriteAspect,48,1);
+        const bossScale=walker ? 1 : camera.aspect<.75 ? 1.2 : 1.5;
+        v.g.scale.setScalar(bossScale);
+        if (state.stage===2 && e.alive) {
+          bossTarget=e;
+          bodyRegion.center.set(e.x,walker?27:18,e.z);
+          if (walker) walker.eye.getWorldPosition(eyeRegion.center);
+          else eyeRegion.center.copy(bodyRegion.center);
+        }
       }
       else v.g.scale.set(1,1,1);
       v.lastX=e.x;v.lastZ=e.z;
@@ -1180,11 +1340,12 @@ export function createRenderer(canvas) {
       const active=new Set();for(const strike of state.strikes){active.add(strike.id);let v=strikeMeshes.get(strike.id);if(!v){v=group();const d=mesh(discGeo,dangerMaterial,0,.12,0,1,1,1,v);d.rotation.x=-Math.PI/2;d.castShadow=false;const r=mesh(torusGeo,M.red,0,.15,0);r.rotation.x=-Math.PI/2;r.castShadow=false;v.add(r);strikeMeshes.set(strike.id,v);}v.position.set(strike.x,0,strike.z);v.scale.setScalar(strike.radius);v.children[1].scale.setScalar(.25+.75*(1-strike.life/strike.maxLife));}
       for(const[id,v]of strikeMeshes)if(!active.has(id)){scene.remove(v);strikeMeshes.delete(id);}
     }
+    district.animate(state);
     renderer.render(scene,camera);
     // render() has updated matrixWorld, including the current camera pose.
     drawTactical(state);
   }
-  function dispose(){tactical.remove();markerNodes.clear();renderer.dispose();for(const x of geometries)x.dispose();for(const x of materials)x.dispose();for(const x of textures)x.dispose();buildings.clear();enemies.clear();shots.clear();effects.clear();}
+  function dispose(){disposed=true;lifter?.dispose();walker?.glow.material.dispose();walker?.dispose();tactical.remove();markerNodes.clear();renderer.dispose();for(const x of geometries)x.dispose();for(const x of materials)x.dispose();for(const x of textures)x.dispose();buildings.clear();enemies.clear();shots.clear();effects.clear();}
   resize();
   return{render,resize,pick,project,dispose};
 }

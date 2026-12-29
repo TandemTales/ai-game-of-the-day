@@ -1,7 +1,8 @@
 @charset "UTF-8";
+@import "../../../src/arcade-type.css";
 .touch-fire-hint{display:none}
 @media(pointer:coarse),(max-width:900px){.touch-fire-hint{display:block;font-size:7px;letter-spacing:.4px;line-height:1;color:#ffd69c}}
-:root{color-scheme:dark;--orange:#ffad4f;--white:#e9eeeb;--muted:#97aaa7;--line:#7b96964a;font-family:Arial,Helvetica,sans-serif;background:#0b1319;color:var(--white)}
+:root{color-scheme:dark;--orange:#ffad4f;--white:#e9eeeb;--muted:#97aaa7;--line:#7b96964a;font-family:Outfit,Arial,Helvetica,sans-serif;background:#0b1319;color:var(--white)}
 *{box-sizing:border-box}body{margin:0;overflow:hidden}button,input{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}[hidden]{display:none!important}
 #game{position:relative;width:100%;height:100svh;overflow:hidden}#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 header{position:absolute;top:0;left:0;right:0;padding:18px 26px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#071016e6,transparent);pointer-events:none}header>*{pointer-events:auto}header a{font-size:10px;letter-spacing:2px;color:var(--white);text-decoration:none;padding:12px 0}header strong{font-size:26px;letter-spacing:5px;font-weight:900}header strong span{color:var(--orange)}header button{background:none;border:1px solid var(--line);color:var(--muted);font-size:9px;letter-spacing:1px;min-height:36px;padding:0 10px}
@@ -51,3 +52,124 @@ header>div{pointer-events:auto;display:flex;gap:5px}#objectiveTitle{font-size:18
 .map-columns{align-items:start}.map-columns>div{min-width:0}
 
 .map-jump{min-height:44px;margin:0 0 16px;padding:10px 14px;border:1px solid var(--line);background:#11252c;color:#8de5d7;font-size:12px}
+
+/* Naval dispatch. Preserve the top bar and the route through the chapter brief. */
+:root { --orange:#ffb865; --muted:#bdd0d6 }
+header strong { font-family:Bungee,sans-serif; filter:drop-shadow(0 2px 3px #060c15) }
+header button, header a { background:#081426c4; color:#fff0da; border:1px solid #ffe9c14a; border-radius:4px }
+header a { padding-inline:12px }
+#game:has(#overlay:not([hidden])) header { z-index:3 }
+#game:has(#overlay:not([hidden])) #mapButton { display:none }
+#game:has(#overlay:not([hidden])) #radar { visibility:hidden }
+#overlay:has(#briefing:not([hidden])) {
+  background:linear-gradient(90deg,#040c18a6,transparent 72%),url(../images/breakwater.webp) center / cover;
+}
+#briefing {
+  justify-self:start; margin-left:clamp(0px,4vw,136px)!important;
+  width:clamp(490px,42vw,760px);
+  border:0; border-left:3px solid #ffac45; border-top:1px solid #9ebdc044;
+  background:linear-gradient(135deg,#0b2034ee,#051120df 78%); box-shadow:0 18px 48px #02050b80;
+  backdrop-filter:blur(8px);
+}
+#briefing h1 { line-height:1.03; letter-spacing:-.04em; color:#fff5e8; font-size:clamp(38px,4.35vw,78px) }
+#briefPlace { font-size:12px; font-weight:700; text-transform:uppercase }
+#briefStory { font-size:clamp(14px,1.15vw,19px); color:#e3edf5; line-height:1.55 }
+#manual summary { font-size:14px; color:#86f4fa }
+#manual p { font-size:14px; color:#dbe3f1 }
+#chapterTrack span { font-size:clamp(9px,.75vw,13px); color:#adc0ce; padding-inline:0 }
+#chapterTrack .current { color:#ffbc69; border-top-color:#ffb05b }
+#saveNote { font-size:12px }
+.primary { background:linear-gradient(112deg,#ffb350,#ffcd80); color:#1a1620; font-size:14px }
+.primary:hover, header button:hover, header a:hover, .actions button:hover, .exhibit button:hover { background:#ffe9b6; color:#0e1020 }
+#orders { background:linear-gradient(90deg,#041024ed,#071322b0 75%,transparent); padding:10px 32px 10px 12px; border-left:2px solid #ffc16b }
+#orders #message { margin-bottom:4px }
+#orders #context:empty, #orders #message:empty { display:none }
+#radio { background:#051224ec; color:#e5f7ff; box-shadow:0 4px 24px #0005; border-left:3px solid #4ef0f1 }
+#hud > div { background:#08162bec; border-left-color:#59cbcf }
+#hud label,.keyboard-hint { color:#d2e7ef }
+#hud .score-cell { border-left-color:var(--orange) }
+.actions button { background:#07162ce8; border-radius:5px; font-weight:700 }
+.actions button:active,.actions button[aria-pressed="true"] { background:#a8fffb; color:#001627 }
+.actions button:hover small,.actions button:hover .touch-fire-hint { color:inherit }
+.exhibit { position:relative; overflow:hidden; background:radial-gradient(ellipse,#294967,#0a1120 75%); border:1px solid #497481 }
+.exhibit canvas { display:block; width:100%; height:clamp(208px,37dvh,400px); touch-action:none; cursor:grab }
+.exhibit canvas:active { cursor:grabbing }
+.exhibit > span { position:absolute; top:8px; left:12px; font-size:10px; color:#9aceda; letter-spacing:.1em; pointer-events:none }
+.exhibit > div { display:flex; justify-content:center; gap:6px; margin:0 0 8px }
+.exhibit button { border:1px solid #538da4; background:#15283b; color:#dffaff; border-radius:3px; min-width:65px; padding:6px }
+@media(min-width:1001px) and (min-height:700px) {
+  header button,header a,#orders>span,#hud label,#hud small { font-size:11px }
+  #hud b { font-size:20px }
+  #radio { font-size:14px }
+  .keyboard-hint,.actions small { font-size:11px }
+}
+@media(max-width:1000px) {
+  #briefing { margin-left:0!important; width:min(520px,56vw); padding:20px }
+  #briefing h1 { font-size:clamp(29px,5.2vw,46px); margin:12px 0 }
+  #briefing p { font-size:13px }
+  #chapterTrack { margin:10px 0 }
+  #chapterTrack span { font-size:8px }
+  #orders { padding:6px 18px 6px 9px }
+}
+@media(max-aspect-ratio:1/1) and (min-height:501px) {
+  #overlay:has(#briefing:not([hidden])) {
+    padding:clamp(144px,37svh,510px) 12px 12px;
+    background:linear-gradient(transparent 12%,#06112133 34%,#03101ff4 57%),url(../images/breakwater.webp) 88% top / auto 54svh no-repeat,#051023;
+  }
+  #briefing { width:min(640px,100%); justify-self:center; align-self:end; padding:16px 20px }
+  #briefing h1 { font-size:clamp(28px,7.2vw,50px); margin:8px 0 }
+  #briefPlace { font-size:10px }
+  #briefStory { font-size:clamp(13px,2.2vw,17px) }
+  #manual { margin:8px 0 }
+  #manual summary { padding:6px 0 }
+  #chapterTrack { flex-wrap:nowrap; margin:6px 0 }
+  #chapterTrack span { font-size:clamp(7px,1.4vw,11px); padding:5px 0 }
+  .mission-facts { margin:8px 0 }
+  #saveNote { margin-top:10px; font-size:11px }
+}
+@media(max-width:600px) {
+  #orders { padding:4px 6px; border:0; background:#061424b8 }
+  #orders>span { letter-spacing:.3px }
+  header a { padding-inline:5px }
+}
+@media(max-height:720px) and (orientation:portrait) {
+  #overlay:has(#briefing:not([hidden])) { padding:23svh 8px 8px; background-size:cover,auto 39svh; background-position:center,87% top }
+  #briefing { padding:10px 12px }
+  #briefStory { line-height:1.35; margin:7px 0 }
+  .mission-facts { display:none }
+  #briefPlace { font-size:9px }
+  #manual { margin:6px 0 }
+  #saveNote { margin-top:5px; font-size:10px }
+}
+@media(orientation:landscape) and (max-height:605px) {
+  #overlay:has(#briefing:not([hidden])) { padding:45px 14px 10px }
+  #overlay #briefing { padding:12px 18px; margin-inline:0; width:56vw; max-height:calc(100svh - 56px); overflow:auto }
+  #briefing h1 { font-size:clamp(22px,4.1vw,38px); margin:5px 0 }
+  #manual { margin:2px 0 }
+  #saveNote { font-size:10px }
+  #briefStory,#manual summary { font-size:12px }
+  .mission-facts { display:none }
+  #briefPlace { font-size:9px }
+  #chapterTrack { margin:4px 0 }
+  #chapterTrack span { font-size:7px; padding:3px 0 }
+  .primary { min-height:42px; padding:6px 10px }
+  #orders { max-width:240px; padding-block:4px }
+}
+
+#reactor {
+  display:grid; grid-template-columns:1fr auto auto; gap:6px 12px;
+  position:absolute; left:26px; top:161px; padding:10px 14px;
+  width:min(300px,33vw); background:#071425ec; color:#ffb95f;
+  font-size:13px; text-transform:uppercase; letter-spacing:.06em; border-left:2px solid; pointer-events:none;
+}
+#reactor b { color:white }
+#reactor.exposed { color:#5cfff4 }
+#bossHealth { height:7px; color:inherit }
+#bossHealth::-webkit-meter-optimum-value { background:currentColor }
+#bossHealth::-moz-meter-bar { background:currentColor }
+@media (max-width:700px) {
+  #reactor { left:8px; top:124px; font-size:10px; gap:5px; width:calc(100% - 120px); padding:8px }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  #reactor { top:112px; left:14px; width:214px; font-size:10px; padding:6px }
+}

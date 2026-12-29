@@ -5,7 +5,12 @@ const root=path.resolve(__dirname,'../..'),output=path.resolve(process.env.IW_SH
 const sizes=(process.env.IW_VIEWPORTS||'320x568,390x844,844x390,768x1024,1440x900,3840x2160').split(',').map(s=>s.split('x').map(Number));
 const server=http.createServer((req,res)=>{let file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}fs.readFile(file,(e,data)=>{if(e){res.writeHead(404).end();return;}res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.png')?'image/png':'text/html');res.end(data);});});
 async function main(){fs.mkdirSync(output,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true,executablePath:process.env.IW_CHROME||'C:/Users/jshun/AppData/Local/ms-playwright/chromium-1155/chrome-win/chrome.exe'});const report=[];try{
- for(const [width,height]of sizes){const page=await browser.newPage({viewport:{width,height},hasTouch:width<1000});const errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(['error','warning'].includes(m.type()))errors.push(m.text());});page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'))external.push(r.url());});await page.goto(`http://127.0.0.1:${server.address().port}/ironwake/index.html`);await page.waitForFunction(()=>window.IW?.runtime);await page.screenshot({path:path.join(output,`${width}x${height}-ready.png`)});await page.locator('#start').click();
+ for(const [width,height]of sizes){const page=await browser.newPage({viewport:{width,height},hasTouch:width<1000});const errors=[],external=[],readbacks=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{
+  // Screenshot readbacks on Chromium's software driver are a separate
+  // performance diagnostic. Retain them in the report beside game errors.
+  if(m.type()==='warning'&&/^\[\.WebGL-0x[\da-f]+\]GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels/.test(m.text()))readbacks.push(m.text());
+  else if(['error','warning'].includes(m.type()))errors.push(m.text());
+ });page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'))external.push(r.url());});await page.goto(`http://127.0.0.1:${server.address().port}/ironwake/index.html`);await page.waitForFunction(()=>window.IW?.runtime);await page.screenshot({path:path.join(output,`${width}x${height}-ready.png`)});await page.locator('#start').click();
  // Opening aimed punch is actual keyboard input, at normal clock/state.
  await page.keyboard.press('e');await page.waitForFunction(()=>IW.runtime.state.collapseKills>0,{},{timeout:12000});await page.screenshot({path:path.join(output,`${width}x${height}-collapse.png`)});
  const before=await page.evaluate(()=>IW.runtime.state.player.x);await page.keyboard.down('d');await page.waitForTimeout(250);await page.keyboard.up('d');assert(await page.evaluate(x=>IW.runtime.state.player.x>x,before),'keyboard moves');
@@ -37,7 +42,7 @@ async function main(){fs.mkdirSync(output,{recursive:true});await new Promise(r=
  await page.waitForTimeout(1100);await page.screenshot({path:path.join(output,`${width}x${height}-sovereign-close.png`)});
  assert(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),'fortress staging has no horizontal overflow');
 
- assert.deepEqual(errors,[]);assert.deepEqual(external,[]);report.push({width,height,collapse:true,input:true,results:true,leaderboard:true,errors});await page.close();
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);report.push({width,height,collapse:true,input:true,results:true,leaderboard:true,readbacks,errors});await page.close();
  }
  }finally{await browser.close();}fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));}
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

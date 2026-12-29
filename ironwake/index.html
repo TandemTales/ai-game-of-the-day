@@ -6,6 +6,7 @@
   <meta name="description" content="A five-chapter mech campaign across an occupied coast. Break the blockade, free a city, and bring down a walking fortress.">
   <link rel="icon" href="../images/botbuiltarcade-icon-face.png">
   <link rel="stylesheet" href="assets/css/game.css">
+  <script type="importmap">{"imports":{"three":"./assets/js/vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <main id="game">
@@ -17,6 +18,10 @@
     <div><label>OBJECTIVES</label><b id="objective">0 / 4</b><small id="timer">00:00</small></div>
     <div class="score-cell"><label>SCORE</label><b id="score">000000</b><small id="weapon">STANDARD CANNON</small></div>
   </section>
+  <div id="reactor" hidden>
+    <b>Sovereign</b><span id="phase">Armored</span><span id="bossTime"></span>
+    <meter aria-label="Sovereign health" id="bossHealth" value="1" min="0" max="1"></meter>
+  </div>
   <div id="orders"><span id="chapterName">OPERATION / BREAKWATER</span><h2 id="objectiveTitle"></h2><div id="objectiveDetail"></div><p id="message"></p><div id="context"></div></div>
   <button id="radar" aria-label="Open mission map"><canvas id="minimap" width="240" height="240"></canvas><small>MAP / TAB</small></button>
   <div id="radio" aria-live="polite"></div>
@@ -40,7 +45,13 @@
       <nav id="chapterTrack" aria-label="Campaign progress"></nav>
       <p id="briefStory"></p>
       <div class="mission-facts"><span>5 CHAPTERS</span><span>20 OBJECTIVES</span><span>CHAPTER SAVES</span></div>
-      <details><summary>Mech field manual</summary><p>WASD / arrows move · mouse aims · click fires · E / right click punches · Q rips a disabled gun · Space vents · Shift boosts · F interacts. TAB or Escape pauses and opens the map.</p><p>Touch: drag MOVE with one thumb. Hold FIRE with the other and drag in the direction you want to shoot; keep holding to strafe and fire. You can also tap the battlefield to aim a precise shot or punch. Gold rings and OBJECTIVE tags mark your next goal; arrows point beyond the camera. Red tags identify nearby hostiles, including enemies hidden by cover. Cyan OFF tags name the disabled chassis first; RIP plus the HEAVY or RAIL affordance means you are close enough to take its gun. Cyan caches repair armor. White archives tell the story. The Breakwater archive also reveals an optional battery relay: hold INTERACT there for five uninterrupted seconds to disable the coastal artillery. Red circles warn of incoming shells. Amber hunter lanes lock before a rush: move sideways or boost out, then hit while the cyan RECOVERING tag is visible. Solid buildings and rubble stop a rush. Boost through danger; vent behind cover. Nearby optional caches call out their type before auto-recovery.</p></details>
+      <details id="manual"><summary>Mech field manual</summary>
+        <div class="exhibit" id="exhibit" hidden>
+          <canvas id="inspection" width="560" height="295" aria-label="Animated dockyard lifter. Drag or use the arrow keys to turn the mech." tabindex="0"></canvas>
+          <span>DRAG TO TURN</span>
+          <div><button type="button" data-look="0">Front</button><button type="button" data-look="90">Side</button><button type="button" data-look="180">Rear</button></div>
+        </div>
+        <p>WASD / arrows move · mouse aims · click fires · E / right click punches · Q rips a disabled gun · Space vents · Shift boosts · F interacts. TAB or Escape pauses and opens the map.</p><p>Touch: drag MOVE with one thumb. Hold FIRE with the other and drag in the direction you want to shoot; keep holding to strafe and fire. You can also tap the battlefield to aim a precise shot or punch. Gold rings and OBJECTIVE tags mark your next goal; arrows point beyond the camera. Red tags identify nearby hostiles, including enemies hidden by cover. Cyan OFF tags name the disabled chassis first; RIP plus the HEAVY or RAIL affordance means you are close enough to take its gun. Cyan caches repair armor. White archives tell the story. The Breakwater archive also reveals an optional battery relay: hold INTERACT there for five uninterrupted seconds to disable the coastal artillery. Red circles warn of incoming shells. Amber hunter lanes lock before a rush: move sideways or boost out, then hit while the cyan RECOVERING tag is visible. Solid buildings and rubble stop a rush. Boost through danger; vent behind cover. Nearby optional caches call out their type before auto-recovery.</p></details>
       <button class="primary" id="start">DEPLOY CHAPTER <span>→</span></button>
       <button class="secondary" id="newCampaign">START NEW CAMPAIGN</button>
       <small id="saveNote">Progress saves between chapters. Explore at your own pace; there is no mission timer.</small>
@@ -63,4 +74,5 @@
   <div id="error" role="alert" hidden></div>
 </main>
 <script src="assets/js/logic.js"></script><script src="assets/js/campaign.js"></script><script type="module" src="assets/js/main.js"></script>
+  <script type="module" src="assets/js/showcase.js"></script>
 </body></html>

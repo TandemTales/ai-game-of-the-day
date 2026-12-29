@@ -22,7 +22,7 @@ const actions=['fire','punch','vent','rip','dash','interact'];
 function clearInput(){keys.clear();pointers.clear();queued.clear();touchFirePointer=fieldAimPointer=null;touchAimDirection=null;$('crosshair').style.display='none';stickPointer=null;stickX=stickZ=0;for(const k of actions) input[k]=false;input.moveX=input.moveZ=0;$('stickKnob').style.transform='';document.querySelectorAll('.active').forEach(e=>e.classList.remove('active'));}
 function start(){clearInput();paused=false;$('mapPanel').hidden=true;IW.start(state);save();input.aimX=state.player.x;input.aimZ=state.player.z-20;$('scoreStatus').textContent='';lastEffect=0;enableAudio();audio(110,.3,.07,'sawtooth');sync();$('scene').focus({preventScroll:true});}
 $('start').onclick=start;$('retry').onclick=start;
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'SOUND OFF':'SOUND ON';$('mute').setAttribute('aria-pressed',String(muted));};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'SOUND OFF':'SOUND ON';$('mute').setAttribute('aria-pressed',String(muted));if(state.status==='playing'&&!paused)canvas.focus({preventScroll:true});};
 function drawJournal(listId){
  const entries=IW.archiveEntries(state),list=$(listId);
  list.replaceChildren(...entries.map(entry=>{
@@ -62,7 +62,7 @@ const canvas=$('scene');canvas.addEventListener('contextmenu',e=>e.preventDefaul
 function aim(e){
  if(!renderer||state.status!=='playing'||paused||touchFirePointer!==null)return;
  if(e.pointerType!=='mouse'&&e.pointerId!==fieldAimPointer)return;
- const point=renderer.pick(e.clientX,e.clientY);if(point){touchAimDirection=null;input.aimX=point.x;input.aimZ=point.z;$('crosshair').style.left=e.clientX+'px';$('crosshair').style.top=e.clientY+'px';$('crosshair').style.display='block';}
+ const point=renderer.pick(e.clientX,e.clientY,true);if(point){touchAimDirection=null;input.aimX=point.x;input.aimZ=point.z;$('crosshair').style.left=e.clientX+'px';$('crosshair').style.top=e.clientY+'px';$('crosshair').style.display='block';}
 }
 function dragFireAim(e){
  if(e.pointerId!==touchFirePointer||!renderer||state.status!=='playing'||paused)return;
@@ -110,6 +110,14 @@ function drawMap(canvas){const ctx=canvas.getContext('2d'),w=canvas.width,h=canv
 }
 function sync(){
  const c=IW.CAMPAIGN[state.chapter],o=state.objectives[state.stage];
+ const boss=state.status==='playing' && o?.type==='boss' && state.enemies.find(e=>e.type==='boss'&&e.alive);
+ $('reactor').hidden=!boss || paused;
+ if(boss){
+   $('reactor').classList.toggle('exposed',boss.exposed);
+   $('bossHealth').value=Math.max(0,boss.hp/boss.maxHp);
+   $('phase').textContent=boss.exposed?'Core exposed':'Armored';
+   $('bossTime').textContent=Math.ceil((boss.exposed?12:8)-state.time%12)+'s';
+ }
  $('armor').textContent=Math.ceil(state.player.hp);$('armorMeter').max=state.player.maxHp;$('armorMeter').value=state.player.hp;$('heat').textContent=state.player.overheated?'HOT':Math.ceil(state.player.heat)+'%';$('heatMeter').value=state.player.heat;
  $('objective').textContent=state.stage+' / '+state.objectives.length;
  $('timer').textContent=String(Math.floor(state.time/60)).padStart(2,'0')+':'+String(Math.floor(state.time%60)).padStart(2,'0');$('score').textContent=String(state.score).padStart(6,'0');$('weapon').textContent={heavy:'STOLEN HEAVY GUN',rail:'STOLEN RAILGUN',cannon:'STANDARD CANNON'}[state.player.weapon];$('message').textContent=state.message;
@@ -119,6 +127,7 @@ function sync(){
  if(state.status==='ready'&&lastBrief!==state.chapter){lastBrief=state.chapter;$('briefPlace').textContent=c.place;$('briefTitle').textContent=c.title;$('briefStory').textContent=c.briefing;$('chapterTrack').replaceChildren(...IW.CAMPAIGN.map((ch,i)=>{const el=document.createElement('span');el.textContent=String(i+1).padStart(2,'0')+' '+ch.title;el.className=i===state.chapter?'current':i<state.chapter?'complete':'';return el;}));$('newCampaign').hidden=state.chapter===0;$('saveNote').textContent=saveAvailable?'Progress saves between chapters. Explore at your own pace; there is no mission timer.':'Browser storage unavailable. Keep this tab open to preserve campaign progress.';}
  if(lastStatus===state.status)return;if(state.status==='won')save();lastStatus=state.status;
  if(['won','lost'].includes(state.status)){$('debriefArchiveCount').textContent=drawJournal('debriefArchiveEntries')+' / 5';$('debriefJournal').open=false;}
+ if(state.status!=='ready')$('manual').open=false;
  $('overlay').hidden=state.status==='playing';$('briefing').hidden=state.status!=='ready';$('results').hidden=!['won','lost'].includes(state.status);$('crosshair').style.display='none';$('restartCampaign').hidden=!(state.status==='won'&&state.chapter===4);
   if(['won','lost'].includes(state.status)){const finale=state.status==='won'&&state.chapter===4,totalTime=state.time+(finale?(state.totals.time||0):0),totalKills=state.kills+(finale?state.totals.kills:0),totalCrushed=state.collapseKills+(finale?(state.totals.collapseKills||0):0),archives=state.totals.intel?.length||0;clearInput();$('resultTitle').textContent=state.status==='won'?(state.chapter===4?'THE TIDE IS OURS.':'CHAPTER SECURED.'):'MECH DOWN.';$('finalScore').textContent=String(state.score).padStart(6,'0');$('resultStats').textContent=`${totalKills} kills · ${totalCrushed} crushed · ${Math.ceil(state.player.hp)} armor · ${archives}/5 archives · ${Math.floor(totalTime/60)}m ${Math.floor(totalTime%60)}s`;$('debriefStory').textContent=state.status==='won'?c.outro+' '+(archives===5?'All five archives are in Orla’s hands.':'The side channels still hold '+(5-archives)+' archive signal'+(5-archives===1?'':'s')+'.'):'Your chapter checkpoint is safe. Try a different approach, look for repair caches, and boost out of marked artillery strikes.';$('upgradePanel').hidden=state.status!=='won'||state.chapter===4;$('scoreForm').hidden=state.status==='won'&&state.chapter<4;audio(state.status==='won'?260:65,.5,.08,'sawtooth');$('overlay').scrollTop=0;}
 }
@@ -127,10 +136,25 @@ try{
  renderer=createRenderer(canvas);
  window.addEventListener('resize',()=>{clearInput();renderer.resize();});
  IW.runtime={state,input,renderer,start,get paused(){return paused;},stop(){running=false;},resume(){if(!running){running=true;previous=0;requestAnimationFrame(frame);}}};
- function frame(now){if(!running)return;const dt=previous?Math.min(.05,(now-previous)/1000):0;previous=now;
+ function frame(now){if(!running)return;const dt=previous?Math.max(0,Math.min(.15,(now-previous)/1000)):0;previous=now;
   input.moveX=stickX+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);input.moveZ=stickZ+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);
   for(const action of actions)input[action]=[...pointers.values()].includes(action)||queued.has(action);input.punch ||=keys.has('e');input.rip ||=keys.has('q');input.vent ||=keys.has(' ');input.dash ||=keys.has('shift');input.interact ||=keys.has('f');
-  updateTouchAim();if(!document.hidden&&!paused){IW.step(state,input,dt);if(dt>0)queued.clear();}renderer.render(state,paused?0:dt);updateTouchAim();sync();
+  updateTouchAim();
+  if(!document.hidden&&!paused&&dt>0){
+    // Cover slow frames in small collision steps, preserving input edges.
+    const count=Math.ceil(dt*30);
+    for(let j=0;j<count;j++){
+      IW.step(state,input,dt/count);
+      if(j===0 && queued.size) {
+        queued.clear();
+        for(const action of actions) input[action]=[...pointers.values()].includes(action);
+        input.punch ||=keys.has('e');input.rip ||=keys.has('q');input.dash ||=keys.has('shift');
+      }
+    }
+  }
+  if(state.status==='playing'||state.status!==lastStatus) renderer.render(state,paused?0:dt);
+  updateTouchAim();
+  sync();
   const effects=state.effects||[];for(const effect of effects){if(effect.id>lastEffect){if(/collapse|crush|explos|kill/.test(effect.type))audio(60,.3,.06,'sawtooth');else if(/punch|shot|muzzle/.test(effect.type))audio(120,.08,.025);lastEffect=Math.max(lastEffect,effect.id);}}
   requestAnimationFrame(frame);
  }

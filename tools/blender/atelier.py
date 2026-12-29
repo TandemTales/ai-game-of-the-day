@@ -30,6 +30,7 @@ class Model:
         self.parts = []
         self.bones = {'Root': (0, 0, 0)}
         self.keys = {}
+        self.parents = {}
         self.active = 'Root'
         self.scene.render.fps = 24
         self.scene.frame_end = 49
@@ -47,7 +48,8 @@ class Model:
         mat['emit'] = glow
         return mat
 
-    def bone(self, name, pivot, keys):
+    def bone(self, name, pivot, keys, parent='Root'):
+        self.parents[name] = parent
         self.active = name
         self.bones[name] = pivot
         self.keys[name] = keys
@@ -151,7 +153,7 @@ class Model:
             bone.head = pivot
             bone.tail = Vector(pivot) + Vector((0, 40, 0))
             if name != 'Root':
-                bone.parent = arm.edit_bones['Root']
+                bone.parent = arm.edit_bones[self.parents[name]]
         bpy.ops.object.mode_set(mode='OBJECT')
         for obj in self.parts:
             obj.parent = rig
@@ -240,7 +242,7 @@ class Model:
             return 1-.76*occluded/len(samples)
         return evaluate
 
-    def export(self, folder, bake_ao=0):
+    def export(self, folder, bake_ao=0, frame_step=4):
         # One skin and one draw per surface regardless of armor panel count.
         ao = self.occlusion(bake_ao) if bake_ao else None
         neutral = self.material('Flight alloys', 'ffffff', .22, .37)
@@ -253,9 +255,16 @@ class Model:
             if ao and not mat['emit'] and not mat.get('transparent'):
                 rgb = mat.diffuse_color[:3]
                 values = []
+                lip = mat.get('lip')
                 for vertex in data.vertices:
                     factor = ao(vertex)
-                    values.extend([rgb[0]*factor, rgb[1]*factor, rgb[2]*factor,1])
+                    if lip is not None:
+                        normal = sorted(abs(c) for c in vertex.normal)
+                        wear = min(.16, normal[1]**4 * .56)
+                        values.extend((rgb[i]*(1-wear)+lip[i]*wear)*factor for i in range(3))
+                        values.append(1)
+                    else:
+                        values.extend([rgb[0]*factor, rgb[1]*factor, rgb[2]*factor,1])
                 attr.data.foreach_set('color',values)
             else:
                 attr.data.foreach_set('color',list(mat.diffuse_color)*len(data.vertices))
@@ -277,5 +286,5 @@ class Model:
         target = ROOT / folder / (self.name+'.glb')
         target.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.export_scene.gltf(filepath=str(target), use_selection=True,
-            export_format='GLB', export_animations=True, export_frame_step=4,
+            export_format='GLB', export_animations=True, export_frame_step=frame_step,
             export_vertex_color='ACTIVE', export_yup=True, export_texcoords=False)

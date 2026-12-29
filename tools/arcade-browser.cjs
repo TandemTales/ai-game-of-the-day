@@ -25,6 +25,58 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'crimson-descent'(p,phone) {
+    const press=s=>phone?p.tap(s):p.click(s);
+    await p.waitForFunction(()=>ready && window.descentView);
+    await press('#launch');
+    await p.waitForFunction(()=>state.phase==='playing');
+    await press('#mapBtn');
+    const frozen=await p.evaluate(()=>state.time);
+    await p.waitForTimeout(100);
+    assert.equal(await p.evaluate(()=>state.time),frozen);
+    await press('#chart [data-close]');
+    await p.keyboard.down('Space');
+    await p.waitForFunction(()=>lander.thrusting);
+    await p.keyboard.up('Space');
+    assert.deepEqual(await p.evaluate(()=>{
+      Object.assign(lander,{x:400,y:241,vx:0,vy:18,fuel:22});
+      const landed=attemptLanding();
+      Object.assign(lander,weaponLocation);
+      handleGunPickup();
+      lander.y-=38;lander.vy=-8;
+      return [landed,lander.fuel,weapon.hasGun,weapon.ammo];
+    }),[true,100,true,50]);
+    await p.keyboard.down('f');
+    await p.waitForFunction(()=>weapon.ammo<50);
+    await p.keyboard.up('f');
+    await press('#howToBtn');
+    const stateSnap=await p.evaluate(()=>[state.time,lander.y,projectiles.length]);
+    await p.waitForTimeout(170);
+    assert.deepEqual(await p.evaluate(()=>[state.time,lander.y,projectiles.length]),stateSnap);
+    await p.keyboard.press('Escape');
+    for(const n of [1,2]){
+      assert.equal(await p.evaluate(()=>state.phase),'playing');
+      const result=await p.evaluate(()=>{
+        const count=hostages.length;
+        state.levelStartTime=2;
+        Object.assign(lander,exit);
+        const locked=!attemptExit();
+        for(const h of hostages){lander.x=h.x;lander.y=h.y-30;handleHostageRescue();}
+        Object.assign(lander,exit);
+        const rescue=state.rescueScore;
+        const complete=attemptExit();
+        return [count,locked,rescue,complete];
+      });
+      assert.deepEqual(result,n===1?[4,true,1000,true]:[9,true,2250,true]);
+      if(n===1) await p.waitForFunction(()=>state.currentLevel===2 && state.phase==='playing' && weapon.hasGun);
+    }
+    assert.equal(await p.evaluate(()=>state.totalScore>=6250 && state.phase==='landed'),true);
+    await press('#playAgainBtn');
+    await p.waitForFunction(()=>state.phase==='playing' && state.currentLevel===1);
+    assert.deepEqual(await p.evaluate(()=>[weapon.hasGun,state.totalScore,hostages.length]),[false,0,4]);
+    await p.evaluate(()=>{Object.assign(lander,{x:400,y:241,vx:0,vy:65});attemptLanding();});
+    assert.deepEqual(await p.evaluate(()=>[state.phase,state.totalScore]),['crashed',0]);
+  },
   async 'neon-brick-breaker'(p,phone) {
     await p.waitForSelector('#overlay.show');
     const press=s=>phone?p.tap(s):p.click(s);

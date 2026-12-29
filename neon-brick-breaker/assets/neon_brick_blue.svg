@@ -1,19 +1,17 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="128" height="40" viewBox="0 0 128 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="60" viewBox="0 0 110 30" preserveAspectRatio="none">
   <defs>
-    <linearGradient id="brickBlue" x1="0" y1="0" x2="128" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#00FFFF"/>
-      <stop offset="100%" stop-color="#00BFFF"/>
+    <linearGradient id="prism" x2="0" y2="1">
+      <stop stop-color="#2efeff"/><stop offset=".43" stop-color="#1cdaff"/>
+      <stop offset=".46" stop-color="#1486ff"/><stop offset="1" stop-color="#193db5"/>
     </linearGradient>
-    <filter id="brickGlow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="3" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
+    <linearGradient id="sheen">
+      <stop stop-color="#fff" stop-opacity=".58"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
   </defs>
-  <rect x="2" y="4" rx="10" ry="10" width="124" height="32" fill="url(#brickBlue)" stroke="#AFFFFF" stroke-width="2" filter="url(#brickGlow)"/>
-  <rect x="8" y="10" rx="6" ry="6" width="112" height="20" fill="rgba(255,255,255,0.08)"/>
-  <rect x="2" y="4" rx="10" ry="10" width="124" height="32" fill="none" stroke="#00FFFF" stroke-width="1" opacity="0.8"/>
+  <path fill="#193db5" d="M7 2H103L110 9V23L103 30H7L0 23V9Z"/>
+  <path fill="url(#prism)" stroke="#a0ffff" stroke-width="1.6" d="M7 1H103L109 7V21L103 27H7L1 21V7Z"/>
+  <path fill="#a0ffff" opacity=".55" d="M3 8L8 3H102L107 8L103 7H7ZM3 19L8 24H102L107 19L103 21H7Z"/>
+  <path d="M7 7H103V21H7Z" stroke="#193db5" fill="none" opacity=".4"/>
+  <path fill="url(#sheen)" d="M7 7H102L7 14ZM15 21L30 7H54L39 21Z"/>
+  <path stroke="#fff" stroke-width="1.5" d="M8 3H27M94 25H101"/>
 </svg>

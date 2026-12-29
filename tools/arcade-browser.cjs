@@ -25,6 +25,40 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'neon-brick-breaker'(p,phone) {
+    await p.waitForSelector('#overlay.show');
+    const press=s=>phone?p.tap(s):p.click(s);
+    await p.keyboard.press('p');
+    assert.equal(await p.evaluate(()=>paused),false);
+    if (phone) await press('#overlay');
+    else await p.keyboard.press('Space');
+    await p.waitForFunction(()=>running && balls[0].y<500);
+    await press('#pause');
+    const snapshot=()=>p.evaluate(()=>[gameTime,paddleX,balls[0].y,magnetTimer,SPECIAL_BAR.stateTime]);
+    const frozen=await snapshot();
+    await p.mouse.move(40,340);
+    await p.waitForTimeout(200);
+    assert.deepEqual(await snapshot(),frozen);
+    await press('#overlay');
+    await p.waitForFunction(t=>gameTime>t,frozen[0]);
+    // End a life and simulate an empty level without posting to a live board.
+    await p.evaluate(()=>{balls.length=0;update(1/60);});
+    assert.equal(await p.textContent('#lives'),'2');
+    await press('#overlay');
+    await p.evaluate(()=>{bricks.forEach(b=>b.alive=false);splitBars=[];update(1/60);});
+    assert.equal(await p.textContent('#level'),'2');
+    await press('#overlay');
+    await p.evaluate(()=>{lives=1;balls.length=0;update(1/60);});
+    await p.keyboard.press('ArrowLeft');
+    await press('#overlay');
+    assert.deepEqual(await p.evaluate(()=>[level,lives,gameOverHandled,running]),[1,3,false,true]);
+    await p.setViewportSize({width:812,height:375});
+    await p.waitForTimeout(160);
+    assert.equal(await p.evaluate(()=>[canvas,headerEl].every(el=>{
+      const r=el.getBoundingClientRect();
+      return r.left>=0 && r.bottom<=innerHeight+1 && r.right<=innerWidth+1;
+    })),true);
+  },
   async 'bastion-builder'(p,phone) {
     const press = s=>phone ? p.tap(s) : p.click(s);
     await press('#overlay');

@@ -1,20 +1,20 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="260" height="48" viewBox="0 0 260 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="48" viewBox="0 0 200 24" preserveAspectRatio="none">
   <defs>
-    <linearGradient id="paddleGradient" x1="0" y1="0" x2="260" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#00FFFF"/>
-      <stop offset="50%" stop-color="#00BFFF"/>
-      <stop offset="100%" stop-color="#00FFFF"/>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#f8ffff"/><stop offset=".31" stop-color="#89cbfd"/><stop offset=".4" stop-color="#393e94"/>
+      <stop offset=".71" stop-color="#0c1847"/><stop offset="1" stop-color="#7152ae"/>
     </linearGradient>
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="4" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
+    <linearGradient id="lamp" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".5" stop-color="#4cf9ff"/><stop offset="1" stop-color="#117add"/>
+    </linearGradient>
+    <g id="end">
+      <path fill="#251645" stroke="#98ffff" d="M4 2H35L29 23H8L1 17V7Z"/>
+      <path fill="#ff3fb8" d="M6 5H15L11 19H8L4 15V8ZM18 5H23L19 19H14ZM26 5H30L26 19H22Z"/>
+      <path stroke="#ffcfec" stroke-width="2" d="M6 6H14M18 6H23M26 6H30"/>
+    </g>
   </defs>
-  <rect x="4" y="6" rx="16" ry="16" width="252" height="36" fill="url(#paddleGradient)" stroke="#AFFFFF" stroke-width="3" filter="url(#glow)"/>
-  <rect x="10" y="12" rx="12" ry="12" width="240" height="24" fill="rgba(255,255,255,0.08)"/>
-  <rect x="4" y="6" rx="16" ry="16" width="252" height="36" fill="none" stroke="#00FFFF" stroke-width="1.5" opacity="0.8"/>
+  <path fill="url(#steel)" stroke="#a9ffff" d="M6 1H194L199 7V17L192 23H8L1 17V7Z"/>
+  <path fill="url(#lamp)" stroke="#92ffff" d="M35 4H165L168 17H32Z"/>
+  <path fill="#160c44" d="M87 4H113L100 19Z"/><path fill="#fff" d="M93 5H107L100 13Z"/>
+  <use href="#end"/><use href="#end" transform="translate(200 0) scale(-1 1)"/>
 </svg>

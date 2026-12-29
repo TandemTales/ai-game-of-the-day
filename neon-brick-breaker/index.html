@@ -501,6 +501,7 @@
       body { align-items: flex-start; padding-top: 16px; }
     }
   </style>
+  <link rel="stylesheet" href="afterglow.css">
 </head>
 <body>
   <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
@@ -515,21 +516,22 @@
     <div class="panel">
       <header>
         <div class="title">
-          <img src="../images/botbuiltarcade-icon-face.png" alt="BotBuilt" width="36" height="36" style="border-radius:50%; border:2px solid var(--gold)">
           <div>
             <h1>Neon Brick Breaker</h1>
           </div>
         </div>
         <div class="actions">
-          <button class="btn" id="mute-btn" type="button" aria-pressed="false">🔇 Mute</button>
-          <a class="btn" href="../index.html">⟵ Back to Home</a>
+          <button class="btn" id="pause" type="button" disabled>Pause</button>
+          <button class="btn" id="mute-btn" type="button" aria-pressed="false">Mute</button>
+          <a id="scores" class="btn" href="../leaderboard.html?gameId=neon-brick-breaker">Scores</a>
+          <a class="btn" href="../index.html">← Arcade</a>
         </div>
       </header>
 
       <div class="hud">
-        <div>Score: <span id="score">0</span></div>
-        <div>Level: <span id="level">1</span></div>
-        <div>Lives: <span id="lives">3</span></div>
+        <div>Score <span id="score">0</span></div>
+        <div>Level <span id="level">1</span></div>
+        <div>Lives <span id="lives">3</span></div>
       </div>
 
       <div id="notification-bar" class="notification-bar" aria-live="polite" aria-atomic="false">
@@ -539,11 +541,11 @@
 
       <div class="stage">
         <canvas id="game" width="900" height="600"></canvas>
-        <div class="overlay" id="overlay">
+        <div class="overlay" id="overlay" role="button" tabindex="0">
           <div>
             <h2 id="ov-title">Neon Brick Breaker</h2>
             <p id="ov-sub">Tap/Click or press Space to launch</p>
-            <div class="controls">Move: Arrow Keys / A & D / Drag. Pause: P</div>
+            <div class="controls">Move with the mouse, arrow keys or A / D · P to pause</div>
           </div>
         </div>
       </div>
@@ -625,6 +627,10 @@
     const levelEl = document.getElementById('level');
     const livesEl = document.getElementById('lives');
     const overlayEl = document.getElementById('overlay');
+    const pauseBtn = document.getElementById('pause');
+    const touch = matchMedia('(pointer:coarse)').matches;
+    const launchLabel = touch ? 'Tap to launch' : 'Click or press Space to launch';
+    if(touch) document.querySelector('.controls').textContent='Drag the paddle or use the slider below';
     const ovTitle = document.getElementById('ov-title');
     const ovSub = document.getElementById('ov-sub');
     const wrapEl = document.getElementById('wrap');
@@ -717,7 +723,6 @@
     const SOUNDTRACK_FILES = [
       'assets/NBB_soundtrack01.mp3',
       'assets/NBB_soundtrack02.mp3',
-      'assets/NBB_soundtrack03.mp3',
       'assets/NBB_soundtrack04.mp3'
     ].filter(src => src && src.toLowerCase().includes('soundtrack'));
 
@@ -939,7 +944,7 @@
 
     function updateMuteButton() {
       if (!muteBtn) return;
-      muteBtn.textContent = isMuted ? '🔊 Unmute' : '🔇 Mute';
+      muteBtn.textContent = isMuted ? 'Unmute' : 'Mute';
       muteBtn.setAttribute('aria-pressed', String(isMuted));
       updateSfxMuteState();
     }
@@ -1368,7 +1373,7 @@
     function init() {
       hideLoadingScreen();
       resetLevel(1);
-      showOverlay('Neon Brick Breaker', 'Tap/Click or press Space to launch');
+      showOverlay('Break the wall', launchLabel);
       render();
       lastTime = 0;
       gameTime = 0;
@@ -1378,7 +1383,23 @@
     }
 
     function attachControls() {
+      pauseBtn.addEventListener('click',()=>{togglePause();pauseBtn.blur();});
+      window.addEventListener('blur',()=>{
+        input.left=input.right=false;
+        if(running && !paused) togglePause();
+      });
       window.addEventListener('keydown', (e) => {
+        if(e.ctrlKey || e.altKey || e.metaKey) return;
+        if(e.code==='Space' && e.target.closest('button,a')) return;
+        if((e.code==='Enter'||e.code==='NumpadEnter') && e.target===overlayEl){
+          e.preventDefault();
+          if(!e.repeat) launch();
+          return;
+        }
+        if(['Space','ArrowLeft','ArrowRight','KeyP'].includes(e.code)){
+          e.preventDefault();
+          if(e.repeat) return;
+        }
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
         if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
         if (e.code === 'Space') launch();
@@ -1390,6 +1411,7 @@
         if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
       });
       function movePaddle(e) {
+        if(paused || gameOverHandled) return;
         const rect = canvas.getBoundingClientRect();
         const x = e.clientX - rect.left;
         // Convert to canvas space
@@ -1403,7 +1425,11 @@
         syncSliderToPaddle();
       }
       [canvas, overlayEl].forEach(el => {
-        el.addEventListener('pointerdown', (e) => { movePaddle(e); launch(); primeAudio(); });
+        el.addEventListener('pointerdown', (e) => {
+          if(e.button!==0) return;
+          e.preventDefault();
+          movePaddle(e); launch(); primeAudio();
+        });
         el.addEventListener('pointermove', movePaddle);
       });
       if (mobileSlider) {
@@ -1411,6 +1437,7 @@
         const max = Number(mobileSlider.max || 100);
         const range = max - min || 1;
         const applySliderValue = (value) => {
+          if(paused || gameOverHandled) return;
           const numericValue = Number(value);
           if (!Number.isFinite(numericValue)) return;
           let ratio = (numericValue - min) / range;
@@ -1551,9 +1578,13 @@
     }
 
     function togglePause() {
+      if(!running) return;
       paused = !paused;
+      input.left=input.right=false;
+      pauseBtn.textContent=paused?'Resume':'Pause';
+      if(mobileSlider) mobileSlider.disabled=paused;
       if (paused) {
-        showOverlay('Paused', 'Press P to resume');
+        showOverlay('Paused', touch ? 'Tap to resume' : 'Click or press P to resume');
       } else {
         hideOverlay();
         lastTime = performance.now();
@@ -1561,11 +1592,12 @@
     }
 
     function showOverlay(title, sub) {
+      pauseBtn.disabled=!running;
       ovTitle.textContent = title;
       ovSub.textContent = sub;
       overlayEl.classList.add('show');
     }
-    function hideOverlay(){ overlayEl.classList.remove('show'); }
+    function hideOverlay(){ overlayEl.classList.remove('show'); pauseBtn.disabled=false; }
 
     function createTrickState() {
       return {
@@ -2215,7 +2247,7 @@
       SPECIAL_BAR.flashTimer = SPECIAL_BAR.flashInterval;
       SPECIAL_BAR.flashVisible = true;
       splitBars = [];
-      showOverlay('Level ' + level, 'Tap/Click or press Space to launch');
+      showOverlay('Level ' + level, launchLabel);
       magnetActive = false;
       magnetTimer = 0;
       magnetPulse = 0;
@@ -3299,6 +3331,13 @@
 
     function launch() {
       if (paused) { togglePause(); return; }
+      if (gameOverHandled) {
+        gameOverHandled = false;
+        score = 0; lives = 3; gameTime = 0;
+        notificationQueue.length = 0;
+        for (const column of notificationColumns) column.replaceChildren();
+        resetLevel(1);
+      }
       if (!running) {
         const ball = balls.find(b => b.lockedToPaddle) || balls[0];
         if (ball) {
@@ -3602,12 +3641,11 @@
         resetComboMultiplier();
         if (lives <= 0) {
           running = false;
-          showOverlay('Game Over', 'Press Space to restart');
+          showOverlay('Score ' + score, touch ? 'Tap to play again' : 'Click or press Space to play again');
           if (!gameOverHandled) { gameOverHandled = true; maybeSubmitLeaderboard().catch(console.error); }
-          window.addEventListener('keydown', restartOnce, { once: true });
         } else {
           running = false;
-          showOverlay('Life Lost', 'Tap/Click or press Space to relaunch');
+          showOverlay('Life Lost', launchLabel);
           balls = [createBall(paddleX + paddleWidth / 2, PADDLE_Y - BALL_R - 2, true)];
           magnetActive = false;
           magnetTimer = 0;
@@ -3740,38 +3778,34 @@
       }
     }
 
-    function restartOnce(e) {
-      if (e.code === 'Space') {
-        score = 0; lives = 3; level = 1;
-        scoreEl.textContent = score; livesEl.textContent = lives; levelEl.textContent = level;
-        gameOverHandled = false;
-        resetLevel(1);
-      }
-    }
-
+    // The leaderboard request may finish after another serve. Keep the
+    // finished run immutable and never navigate away from a new game.
+    let resultId = 0;
     async function maybeSubmitLeaderboard() {
+      const result = ++resultId;
+      const finalScore = score;
       let dest = `../leaderboard.html?gameId=${encodeURIComponent(GAME_ID)}`;
       try {
-        const res = await fetch(`/api/leaderboard/rank?gameId=${encodeURIComponent(GAME_ID)}&score=${encodeURIComponent(score)}`, {
+        const res = await fetch(`/api/leaderboard/rank?gameId=${encodeURIComponent(GAME_ID)}&score=${encodeURIComponent(finalScore)}`, {
           headers: { 'Accept': 'application/json' }
         });
         if (res.ok) {
           const data = await res.json();
           const rank = Number(data?.rank);
           const qualifies = Number.isFinite(rank) && rank > 0 && rank <= 20;
-          if (qualifies) {
+          if (qualifies && gameOverHandled && result===resultId) {
             let name = prompt(`New High Score! You placed #${rank}. Enter your name (max 20 chars):`, '');
             if (name != null) {
               name = name.trim().replace(/[^\w \-'.!]/g, '').slice(0, 20);
               if (name) {
                 let submitted = false;
                 try {
-                  await fetch('/api/leaderboard/submit', {
+                  const response = await fetch('/api/leaderboard/submit', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ gameId: GAME_ID, name, score })
+                    body: JSON.stringify({ gameId: GAME_ID, name, score:finalScore })
                   });
-                  submitted = true;
+                  submitted = response.ok;
                 } catch {}
                 if (submitted) {
                   dest += `&highlightRank=${encodeURIComponent(rank)}`;
@@ -3783,7 +3817,7 @@
       } catch (e) {
         console.error(e);
       } finally {
-        location.href = dest;
+        if(result===resultId) document.getElementById('scores').href = dest;
       }
     }
 
@@ -3820,16 +3854,56 @@
     }
 
     function drawNeonGrid() {
-      // subtle glow grid for retro vibe
+      const w=canvas.width,h=canvas.height,horizon=h*.62;
       ctx.save();
-      ctx.strokeStyle = 'rgba(0,255,255,0.05)';
-      ctx.lineWidth = 1;
-      const step = 40;
-      for (let x=0; x<=canvas.width; x+=step) {
-        ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke();
+      const haze=ctx.createLinearGradient(0,horizon-100,0,h);
+      haze.addColorStop(0,'#e42f9a00');
+      haze.addColorStop(.3,'#f643ab18');
+      haze.addColorStop(1,'#141137b3');
+      ctx.fillStyle=haze;
+      ctx.fillRect(0,horizon-100,w,h);
+      const neon=ctx.createLinearGradient(0,horizon,0,h);
+      neon.addColorStop(0,'#ff60e224');
+      neon.addColorStop(1,'#34ccff5c');
+      ctx.strokeStyle=neon;
+      ctx.lineWidth=1.3;
+      ctx.beginPath();
+      for(let i=-16;i<=16;i++){
+        ctx.moveTo(w*.5+i*26,horizon);ctx.lineTo(w*.5+i*88,h);
       }
-      for (let y=0; y<=canvas.height; y+=step) {
-        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke();
+      for(let i=0;i<=11;i++){
+        const depth=(i+gameTime*.56%1)/11;
+        const y=horizon+depth*depth*(h-horizon);
+        ctx.moveTo(0,y);ctx.lineTo(w,y);
+      }
+      ctx.stroke();
+      for (const x of [1,w-3]){
+        ctx.fillStyle='#fea7f5';
+        ctx.shadowColor='#ff4bda';
+        ctx.shadowBlur=10;
+        ctx.fillRect(x,0,2,h-40);
+        for(let i=0;i<6;i++){
+          ctx.fillStyle='#c8feff';
+          ctx.fillRect(x-1,((gameTime*105+i*98)%(h-60)),4,18);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawWake(ball){
+      if(!ball.wake || !ball.wake.length) return;
+      ctx.save();
+      ctx.globalCompositeOperation='lighter';
+      ctx.lineCap='round';
+      let prev=ball;
+      for(const sample of ball.wake){
+        const p=1-(gameTime-sample.time)/.15;
+        if(p<=0 || Math.hypot(sample.x-prev.x,sample.y-prev.y)>80) break;
+        ctx.globalAlpha=.48*p;
+        ctx.strokeStyle=p>.5?'#ffaf49':'#ff4e97';
+        ctx.lineWidth=BALL_R*p*1.3;
+        ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(sample.x,sample.y);ctx.stroke();
+        prev=sample;
       }
       ctx.restore();
     }
@@ -4261,6 +4335,7 @@
 
       for (const ball of balls) {
         if (!ball) continue;
+        drawWake(ball);
         if (ball.energyTrailTimer > 0) {
           const normalized = Math.max(0, Math.min(1, ball.energyTrailTimer / ENERGY_TRAIL_DURATION));
           const speed = Math.hypot(ball.vx, ball.vy);
@@ -4297,8 +4372,13 @@
     }
 
     function loop(timestamp) {
+      if (paused) {
+        lastTime = timestamp;
+        requestAnimationFrame(loop);
+        return;
+      }
       if (!lastTime) lastTime = timestamp;
-      const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+      const dt = Math.max(0,Math.min((timestamp - lastTime) / 1000, 0.05));
       lastTime = timestamp;
       gameTime += dt;
 
@@ -4334,7 +4414,17 @@
       if (running && !paused) {
         updateComboTimer(dt);
         updateShieldWalls(dt);
-        update(dt);
+        for(const ball of balls){
+          const wake=ball.wake || (ball.wake=[]);
+          if(!wake.length || gameTime-wake[0].time>=1/120){
+            wake.unshift({x:ball.x,y:ball.y,time:gameTime});
+            if(wake.length>18) wake.pop();
+          }
+        }
+        // At high speeds one slow frame can cross an entire brick.
+        const speed = balls.reduce((max,b)=>Math.max(max,Math.hypot(b.vx,b.vy)),0);
+        const steps = Math.min(12,Math.max(1,Math.ceil(speed*dt/BALL_R)));
+        for(let i=0;i<steps && running;i++) update(dt/steps);
       }
       render();
       requestAnimationFrame(loop);
@@ -4382,6 +4472,15 @@
         ctx.lineWidth = 2;
         ctx.strokeStyle = 'rgba(255,255,255,0.3)';
         ctx.strokeRect(x, y, w, h);
+
+        ctx.fillStyle='#140628b8';
+        ctx.font='900 14px Outfit, sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(color==='green' ? '+1 LIFE' : '+20% SPEED',x+w*.5,y+h*.53);
+        for(let i=0;maxHp>1 && i<maxHp;i++){
+          ctx.fillStyle=i<hp?'#fff7cf':'#3b153e80';
+          ctx.fillRect(x+8+i*6,y+h*.5-4,3,8);
+        }
 
         // Draw crack detail as HP decreases
         if (hp <= maxHp - 1) {
@@ -4645,115 +4744,22 @@
     }
 
     function resizeGame() {
-      const wrapStyles = getComputedStyle(wrapEl);
-      const panelStyles = getComputedStyle(panelEl);
-      const stageStyles = getComputedStyle(stageEl);
-
-      const wrapPaddingX = parseFloat(wrapStyles.paddingLeft) + parseFloat(wrapStyles.paddingRight);
-      const wrapPaddingY = parseFloat(wrapStyles.paddingTop) + parseFloat(wrapStyles.paddingBottom);
-      const panelPaddingX = parseFloat(panelStyles.paddingLeft) + parseFloat(panelStyles.paddingRight);
-      const panelPaddingY = parseFloat(panelStyles.paddingTop) + parseFloat(panelStyles.paddingBottom);
-      const stagePaddingX = parseFloat(stageStyles.paddingLeft) + parseFloat(stageStyles.paddingRight);
-      const stagePaddingY = parseFloat(stageStyles.paddingTop) + parseFloat(stageStyles.paddingBottom);
-      const stageBorderX = parseFloat(stageStyles.borderLeftWidth) + parseFloat(stageStyles.borderRightWidth);
-      const stageBorderY = parseFloat(stageStyles.borderTopWidth) + parseFloat(stageStyles.borderBottomWidth);
-
-      const stageOffsetHeight = stageEl.offsetHeight || (canvas.height + stagePaddingY + stageBorderY);
-      const panelOffsetHeight = panelEl.offsetHeight || stageOffsetHeight;
-      const panelNonStageHeight = Math.max(panelOffsetHeight - stageOffsetHeight, 0);
-
-      const stageExtrasY = stagePaddingY + stageBorderY;
-
-      const viewportW = window.innerWidth || document.documentElement.clientWidth || canvas.width;
-      const viewportH = (window.visualViewport ? window.visualViewport.height : window.innerHeight) || document.documentElement.clientHeight || canvas.height;
-      const isMobile = viewportW <= 640;
-
-      const horizontalMargin = isMobile ? 0 : 16;
-      const fullScaleWrapWidth = canvas.width + stagePaddingX + stageBorderX + panelPaddingX + wrapPaddingX;
-      const widthAllowance = Math.max(viewportW - horizontalMargin, 240);
-
-      let maxWrapWidth;
-      if (isMobile) {
-        maxWrapWidth = viewportW;
-      } else if (widthAllowance >= fullScaleWrapWidth) {
-        const desktopCap = fullScaleWrapWidth + 260;
-        maxWrapWidth = Math.min(widthAllowance, desktopCap);
-      } else {
-        maxWrapWidth = widthAllowance;
+      const view = window.visualViewport;
+      const w = Math.min(innerWidth, view?.width || innerWidth);
+      const h = Math.min(innerHeight, view?.height || innerHeight);
+      const compact = matchMedia('(max-height:520px) and (orientation:landscape)').matches;
+      const available = Math.min(1080,w - 2*parseFloat(getComputedStyle(wrapEl).paddingLeft)
+        - (compact ? 2*(headerEl.offsetWidth+6) : 0));
+      let width = Math.max(150,available);
+      // Measure twice to account for header wrapping and the mobile slider.
+      for (let i=0;i<2;i++) {
+        panelEl.style.width=width+'px';
+        const chrome = panelEl.offsetHeight - stageEl.offsetHeight;
+        width = Math.max(150,Math.min(available,(h-chrome-12)*canvas.width/canvas.height));
       }
-
-      wrapEl.style.maxWidth = maxWrapWidth + 'px';
-      wrapEl.style.width = '100%';
-
-      const actualWrapWidth = wrapEl.clientWidth || maxWrapWidth;
-      const availableWidth = actualWrapWidth - wrapPaddingX - panelPaddingX - stagePaddingX - stageBorderX;
-      const verticalBuffer = isMobile ? 8 : 24;
-      const availableHeight = viewportH - wrapPaddingY - panelNonStageHeight - stageExtrasY - verticalBuffer;
-
-      const widthScale = availableWidth > 0 ? availableWidth / canvas.width : Number.POSITIVE_INFINITY;
-      const heightScale = availableHeight > 0 ? availableHeight / canvas.height : Number.POSITIVE_INFINITY;
-
-      let scale = Math.min(widthScale, heightScale, 1);
-      if (!Number.isFinite(scale)) {
-        scale = Math.min(
-          widthScale === Number.POSITIVE_INFINITY ? heightScale : widthScale,
-          1
-        );
-      }
-      if (!Number.isFinite(scale) || scale <= 0) {
-        const safeWidth = widthScale > 0 && Number.isFinite(widthScale) ? widthScale : 1;
-        const safeHeight = heightScale > 0 && Number.isFinite(heightScale) ? heightScale : 1;
-        scale = Math.min(safeWidth, safeHeight, 1);
-        if (scale <= 0) scale = 0.25;
-      }
-
-      const containerInnerWidth = actualWrapWidth - wrapPaddingX - panelPaddingX;
-      const stageContentMax = Math.max(containerInnerWidth - stagePaddingX - stageBorderX, 0);
-      const horizontalLimit = stageContentMax > 0 ? stageContentMax : Math.max(containerInnerWidth, 0);
-
-      function applyScale(nextScale) {
-        const safeScale = Math.max(0.1, Math.min(nextScale, 1));
-        const displayWidth = canvas.width * safeScale;
-        const displayHeight = canvas.height * safeScale;
-
-        canvas.style.width = `${displayWidth}px`;
-        canvas.style.height = `${displayHeight}px`;
-
-        const maxStageContentWidth = Math.min(displayWidth, horizontalLimit);
-        stageEl.style.maxWidth = '100%';
-        stageEl.style.width = `${maxStageContentWidth}px`;
-        stageEl.style.margin = '0 auto';
-
-        return { scale: safeScale, displayWidth, displayHeight };
-      }
-
-      let applied = applyScale(scale);
-
-      if (!isMobile) {
-        const maxIterations = 2;
-        for (let i = 0; i < maxIterations; i++) {
-          const panelRect = panelEl.getBoundingClientRect();
-          const chromeHeight = Math.max(panelRect.height - applied.displayHeight, 0);
-          const heightAllowance = viewportH - wrapPaddingY - verticalBuffer - chromeHeight;
-          if (heightAllowance >= applied.displayHeight - 0.5) {
-            break;
-          }
-          const maxHeightScale = heightAllowance > 0 ? Math.min(heightAllowance / canvas.height, 1) : 0;
-          const nextScale = Math.min(applied.scale, maxHeightScale);
-
-          if (!Number.isFinite(nextScale) || nextScale <= 0) {
-            if (applied.scale <= 0.1) break;
-            applied = applyScale(0.1);
-            continue;
-          }
-
-          if (nextScale < applied.scale - 0.001) {
-            applied = applyScale(nextScale);
-            continue;
-          }
-          break;
-        }
-      }
+      panelEl.style.width=Math.floor(width)+'px';
+      if(compact && touch) document.querySelector('.controls').textContent='Drag to move the paddle';
+      else if(touch) document.querySelector('.controls').textContent='Drag the paddle or use the slider below';
     }
 
     window.updateWallPulseIntervalForLevel = updateWallPulseIntervalForLevel;

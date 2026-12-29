@@ -9,13 +9,29 @@
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++)
       if (!x || !y || x === W - 1 || y === H - 1) s.cells[index(x, y)] = 1;
     s.player = { x: 0, y: 12 }; s.anchor = { x: 0, y: 12 }; s.trail = [];
-    s.enemies = [];
-    for (var i = 0; i < [1, 2, 2, 3, 3][s.stage]; i++) {
-      var angle = random(s) * Math.PI * 2;
-      s.enemies.push({ x: 21 + random(s) * 8, y: 6 + random(s) * 12,
-        vx: Math.cos(angle) * (2.7 + s.stage * 0.4), vy: Math.sin(angle) * (2.7 + s.stage * 0.4) });
-    }
-    s.buoys = [{ x: 7, y: 6 }, { x: 9, y: 18 }, { x: 17, y: 10 }, { x: 25, y: 5 }, { x: 26, y: 19 }];
+    // Each chart starts with its own safe approach. Keep the original
+    // random sequence for the training chart, then spread out the squalls.
+    var weather = [
+      [[21,6,8,12]],
+      [[5,5,8,3],[18,4,10,6]],
+      [[6,5,4,15],[22,5,6,15]],
+      [[6,5,5,6],[22,6,6,6],[13,16,8,4]],
+      [[4,15,6,5],[15,4,6,6],[23,13,6,7]]
+    ][s.stage];
+    s.enemies = weather.map(function (bounds) {
+      var angle = random(s) * Math.PI * 2, speed = 2.7 + s.stage * 0.4;
+      return { x: bounds[0] + random(s) * bounds[2], y: bounds[1] + random(s) * bounds[3],
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed };
+    });
+    var lights = [
+      [[7,6],[9,18],[17,10],[25,5],[26,19]],
+      [[5,12],[13,4],[18,17],[25,13],[9,19]],
+      [[5,10],[13,19],[16,6],[22,14],[28,4]],
+      [[6,17],[14,12],[18,4],[24,19],[28,13]],
+      [[5,6],[12,15],[17,20],[21,10],[27,5]]
+    ];
+    s.buoys = lights[s.stage].map(function (p) { return { x: p[0], y: p[1] }; });
+    s.claim = null; s.fault = null;
     s.time = 90; s.freeze = 0; s.invulnerable = 0; s.ratio = 0; s.clear = false;
     s.last = 'Leave the shore. Reconnect to claim water.'; s.event = 'ready'; s.serial++;
   }
@@ -24,12 +40,23 @@
       charges: 1, rescued: 0, over: false, won: false, serial: 0 };
     board(s); return s;
   }
-  function hit(s) {
-    if (s.over || s.clear || s.invulnerable > 0) return false;
-    s.lives--; s.trail = []; s.player = { x: s.anchor.x, y: s.anchor.y };
-    s.invulnerable = 0.8; s.last = 'Cable lost. Launch again from the shore.';
-    s.event = 'hit'; s.serial++;
-    if (s.lives <= 0) { s.over = true; s.last = 'The cable went dark.'; }
+  function touching(s, p) {
+    return s.enemies.some(function (e) { return Math.hypot(p.x - e.x, p.y - e.y) < 0.8; });
+  }
+  function hit(s, point, crossed) {
+    if (s.over || s.clear) return false;
+    // Protection saves a life. The exposed cable must still retract, or
+    // the next fill can erase the only source of open water on a chart.
+    var safe = s.invulnerable > 0;
+    // Save where the cable actually broke, even far behind the boat.
+    // The old polyline is detached before the next launch.
+    s.fault = { x: point.x, y: point.y, line: [s.anchor].concat(s.trail) };
+    s.trail = []; s.player = { x: s.anchor.x, y: s.anchor.y };
+    if (!safe) { s.lives--; s.invulnerable = 0.8; }
+    s.last = safe ? 'Cable reeled in. You kept your life.' :
+      crossed ? 'You crossed your cable. Retrace to reel it in.' : 'A storm cut the cable. Try a shorter loop.';
+    s.event = safe ? 'reel' : 'hit'; s.serial++;
+    if (s.lives <= 0) { s.over = true; s.last = 'Out of cables.'; }
     return true;
   }
   function capture(s) {
@@ -57,30 +84,36 @@
       if (!b.saved && s.cells[index(b.x, b.y)]) { b.saved = true; rescued++; }
     });
     s.rescued += rescued; s.charges = Math.min(3, s.charges + rescued);
-    s.score += gained * 10 + rescued * 250; s.ratio = claimed / ((W - 2) * (H - 2));
-    s.trail = []; s.last = '+' + gained * 10 + ' · ' + rescued + ' buoys rescued';
+    var points = gained * 10 + rescued * 250;
+    s.score += points; s.ratio = claimed / ((W - 2) * (H - 2));
+    s.claim = { cells: gained, rescued: rescued, points: points, bonus: 0 };
+    s.trail = []; s.last = '+' + points + (rescued ? ' · ' + rescued + (rescued === 1 ? ' buoy' : ' buoys') : ' · Cable secured');
     s.event = 'capture'; s.serial++;
     if (s.ratio >= 0.6) {
-      s.clear = true; s.score += Math.ceil(s.time) * 20 + (s.stage + 1) * 500;
+      s.clear = true; s.claim.bonus = Math.ceil(s.time) * 20 + (s.stage + 1) * 500; s.score += s.claim.bonus;
       s.last = 'Safe passage secured.'; s.event = 'clear';
       if (s.stage === charts.length - 1) { s.won = true; s.over = true; }
     }
   }
   function move(s, dx, dy) {
-    if (s.over || s.clear || Math.abs(dx) + Math.abs(dy) !== 1) return false;
+    if (s.over || s.clear || !Number.isInteger(dx) || !Number.isInteger(dy) || Math.abs(dx) + Math.abs(dy) !== 1) return false;
     var x = s.player.x + dx, y = s.player.y + dy;
     if (x < 0 || x >= W || y < 0 || y >= H) return false;
-    var n = index(x, y), tail = s.trail[s.trail.length - 2];
-    if (s.trail.length && tail && tail.x === x && tail.y === y) {
+    var n = index(x, y), tail = s.trail[s.trail.length - 2] || s.anchor;
+    if (s.trail.length && tail.x === x && tail.y === y) {
       s.trail.pop(); s.player = { x: x, y: y }; return true;
     }
     if (!s.cells[n]) {
-      if (s.trail.some(function (p) { return p.x === x && p.y === y; })) { hit(s); return false; }
+      if (s.trail.some(function (p) { return p.x === x && p.y === y; })) { hit(s, { x: x, y: y }, true); return false; }
       if (!s.trail.length) s.anchor = { x: s.player.x, y: s.player.y };
       // A cable may never seal a storm inside a claimed cell.
-      if (s.enemies.some(function (e) { return Math.round(e.x) === x && Math.round(e.y) === y; })) { hit(s); return false; }
+      if (touching(s, { x: x, y: y })) { hit(s, { x: x, y: y }); return false; }
       s.trail.push({ x: x, y: y });
-    } else if (s.trail.length) capture(s);
+    } else if (s.trail.length) {
+      var cut = s.trail.find(function (p) { return touching(s, p); });
+      if (cut) { hit(s, cut); return false; }
+      capture(s);
+    }
     s.player = { x: x, y: y }; return true;
   }
   function pulse(s) {
@@ -92,21 +125,31 @@
     if (s.over || s.clear || !Number.isFinite(dt) || dt <= 0) return;
     dt = Math.min(dt, 0.05);
     s.time = Math.max(0, s.time - dt); s.invulnerable = Math.max(0, s.invulnerable - dt);
-    var frozen = s.freeze > 0; s.freeze = Math.max(0, s.freeze - dt);
-    if (!s.time) { s.over = true; s.last = 'The tide closed in.'; s.event = 'hit'; s.serial++; return; }
-    if (frozen) return;
+    var held = Math.min(dt, s.freeze); s.freeze -= held;
+    if (!s.time) { s.over = true; s.fault = null; s.last = 'The tide closed in.'; s.event = 'hit'; s.serial++; return; }
+    dt -= held;
+    if (dt <= 0) return;
     function blocked(x, y) { return x < 1 || x > W - 2 || y < 1 || y > H - 2 || s.cells[index(Math.round(x), Math.round(y))]; }
     s.enemies.forEach(function (e) {
       var nx = e.x + e.vx * dt, ny = e.y + e.vy * dt;
       if (blocked(nx, e.y)) e.vx *= -1; else e.x = nx;
       if (blocked(e.x, ny)) e.vy *= -1; else e.y = ny;
-      if (s.trail.some(function (p) { return Math.hypot(p.x - e.x, p.y - e.y) < 0.8; })) hit(s);
+      var cut = s.trail.find(function (p) { return Math.hypot(p.x - e.x, p.y - e.y) < 0.8; });
+      if (cut) hit(s, cut);
     });
   }
+  function practice(stage, seed) {
+    if (!Number.isInteger(stage) || stage < 0 || stage >= charts.length) return null;
+    // Advance exactly the same seeded sequence used by normal voyages.
+    var s = newGame(seed);
+    while (s.stage < stage) { s.stage++; board(s); }
+    s.practice = true;
+    return s;
+  }
   function next(s) {
-    if (!s.clear || s.over) return false;
+    if (!s.clear || s.over || s.practice) return false;
     s.stage++; board(s); return true;
   }
   TL.Logic = { W: W, H: H, charts: charts, index: index, newGame: newGame,
-    move: move, tick: tick, pulse: pulse, next: next };
+    move: move, tick: tick, pulse: pulse, next: next, practice: practice };
 })(window);

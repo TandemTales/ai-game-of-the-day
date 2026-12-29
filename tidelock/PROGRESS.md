@@ -75,3 +75,34 @@ suspended. Preserve its files and existing catalog until a selection authorizes
 the next implementation. Read .arcade-agent/game-proposals.md and the updated
 runner's awaiting-user-choice gate. Do not follow the prior polish-next advice
 while selection is pending. No replacement runtime has been started.
+
+## December 29, 2026 · Arcade art pass
+
+The arcade-wide pass includes this module. Its existing unlisted routes
+and the public catalog policy remain unchanged. The five charts now have
+separate seas, buoy fields and starting weather. The painted harbour,
+Boatyard and overhead chart share the animated Gannet and bell buoy from
+[the Blender workshop](../docs/art/README.md#tidelock). Chart practice and
+the animated guide are available at the harbour.
+
+Fixed fractional movement, phantom captures while reeling in, an instant
+clear during damage protection, pulse expiry inside a tick, the position
+of the cable break, stale hints on resume and the display of point totals.
+A top-20 result requires an explicit score submission. Practice and local
+file play skip it.
+
+- All 22 mechanics tests passed. Live seeded crossings at three simulation
+  steps cover the entire campaign. The two rigs passed 5,151 transform
+  samples and the 76-view projection comparison had 99.02% minimum
+  silhouette overlap with the Blender renders.
+- The six-size browser smoke, desktop and phone arcade checks and direct
+  file boot passed. The layout sweep exercised 590 combinations across
+  five states, supplemented by dialog, gesture and focus tests.
+- Real-time keyboard and emulated touch pilots cleared the five charts
+  with all three cables intact. Each saved 15 buoys. Their respective
+  totals were 41,480 and 41,460. Both retained the chart log on reload.
+- Additional local checks covered a context loss at sea, late
+  rank response after a replay, offline and malformed ranks, invalid name
+  and malformed confirmation. All leaderboard traffic was mocked.
+- Headless Chromium supplied the browser evidence. Physical devices,
+  first-time players and a hardware GPU were outside this check.

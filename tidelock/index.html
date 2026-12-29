@@ -1,40 +1,160 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Stitch a safe passage through the storm. A territory-capture arcade game with salvage-powered storm pulses.">
-  <link rel="icon" href="data:,"><title>Tidelock — Bot Built Arcade</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Pilot the Gannet through five stormy seas. Draw a cable from shore to shore, recover bell buoys and close a safe passage.">
+  <link rel="icon" href="assets/art/bellhero.webp">
+  <title>Tidelock — Bot Built Arcade</title>
+  <link rel="preload" href="assets/art/sundown.webp" as="image">
+  <link rel="preload" href="assets/art/gannethero.webp" as="image">
+  <link rel="stylesheet" href="../src/arcade-type.css">
   <link rel="stylesheet" href="assets/css/game.css">
-  <script defer src="assets/js/logic.js"></script><script defer src="assets/js/render.js"></script>
-  <script defer src="assets/js/audio.js"></script><script defer src="assets/js/game.js"></script>
+  <script type="importmap">{"imports":{"three":"../zephyr-circuit/assets/js/vendor/three.module.min.js"}}</script>
+  <script defer src="assets/js/logic.js"></script>
+  <script defer src="assets/js/art.js"></script>
+  <script defer src="assets/js/harbour.js"></script>
+  <script defer src="assets/js/render.js"></script>
+  <script defer src="assets/js/audio.js"></script>
+  <script defer src="assets/js/game.js"></script>
 </head>
-<body>
+<body data-mode="title">
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="i-go" viewBox="0 0 24 24"><path d="M5 4.6Q5 3 6.6 4L20 11.5q.9.5 0 1L6.6 20Q5 21 5 19.4Z" fill="currentColor"/></symbol>
+    <symbol id="i-body" viewBox="0 0 24 24"><path d="M4 19H2m20 0h-2M5 16l-3-5h20l-4 5zM6 11V7h4V4h5v7m-8 8q2 2 5 0 2 2 5 0"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 4 6 9H3v6h3l5 5zm4 5q3 3 0 6m3-10q7 7 0 14"/></symbol>
+    <symbol id="i-quiet" viewBox="0 0 24 24"><path d="M11 4 6 9H3v6h3l5 5zm4 5 6 6m0-6-6 6"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 2.9 8.1L23 12l-8.1 2.9L12 23l-2.9-8.1L1 12l8.1-2.9Z" stroke-width="0"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="m3 16 9-10 9 10-9-3z" fill="currentColor"/></symbol>
+    <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M12 8v13M7 11h10M3 14c3 8 15 8 18 0m-15 1-3-1-1 3m16-2 3-1 1 3"/></symbol>
+  </svg>
   <main class="game-shell">
-    <header class="masthead"><a href="../index.html">← Back to Arcade</a><span>TIDELOCK <b> / </b> SALVAGE AUTHORITY</span><button id="sound" type="button" aria-pressed="false">Sound on</button></header>
-    <section class="instrument" aria-label="Voyage status">
-      <div><span class="eyebrow">SALVAGE SCORE</span><strong id="score">0</strong></div>
-      <div><span class="eyebrow">SAFE WATER</span><strong><span id="claimed">0</span><small> / 60%</small></strong></div>
-      <div><span class="eyebrow">CABLES</span><strong id="lives">3</strong></div>
-      <div><span class="eyebrow">TIDE IN</span><strong id="time">90</strong></div>
-    </section>
-    <div class="chart-label"><span id="chart">01 / THE QUIET REACH</span><span>GOLD ◇ SALVAGE · CORAL ↻ STORM</span></div>
-    <section class="playfield" aria-label="Storm chart">
-      <canvas id="chart-canvas" aria-label="Territory capture chart. Use arrow keys or the direction buttons to draw a cable and reconnect to safe land."></canvas>
-      <div class="overlay" id="panel">
-        <div class="briefing"><span class="eyebrow" id="kicker">FIRST PLAYABLE / 01</span><h1 id="title">Hold back<br>the tide.</h1>
-          <p id="copy">Leave the pale shore to draw a cable. Reconnect to claim storm-free water. Secure <b>60%</b> of each chart.</p>
-          <p class="tip" id="tip">Enclose gold buoys for storm pulses. Your cable is vulnerable until you return.</p>
-          <button class="primary" id="start" type="button">LAUNCH THE CABLE <span>↗</span></button>
-          <span class="keyboard">ARROWS / WASD TO STEER · SPACE TO PULSE · P TO PAUSE</span>
+    <header class="masthead">
+      <a id="back" class="tab" href="../index.html"><svg><use href="#i-home"/></svg>Arcade</a>
+      <div id="chartLabel" class="at-sea"><span id="chartNo"></span><strong id="chart"></strong></div>
+      <div class="utilities">
+        <button id="guide" class="tab" aria-label="How to play" title="How to play"><svg><use href="#i-book"/></svg><span>How to play</span></button>
+        <button id="sound" class="tab" aria-label="Sound" aria-pressed="true" title="Sound on"><svg><use href="#i-sound"/></svg></button>
+        <button id="pause" class="tab at-sea" aria-label="Pause" title="Pause (P)"><svg><use href="#i-pause"/></svg></button>
+      </div>
+    </header>
+
+    <div id="voyage" class="at-sea">
+      <section id="chartBox" aria-label="Storm chart">
+        <div class="chartFrame">
+          <canvas id="chart-canvas" aria-label="Pilot your boat with the arrow keys, swipe or hold a direction. Reconnect your cable to the pale shore."></canvas>
+          <canvas aria-hidden="true" id="pilot"></canvas>
+          <div id="signal" aria-hidden="true">You</div>
+        </div>
+        <div class="rim" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </section>
+
+      <section class="instrument" aria-label="Voyage status">
+        <div class="chronometer">
+          <div class="bracket"></div><div class="dial"><div class="dialFace"><span class="tag">Tide in</span><strong id="secondHand" role="timer">90s</strong><svg><use href="#i-anchor"/></svg></div></div><div class="bracket"></div>
+        </div>
+        <div class="meter"><span class="tag">Safe water</span>
+          <strong><span id="claimed">0%</span><small> / 60%</small></strong>
+          <div class="gauge" aria-hidden="true"><i id="progress"></i></div>
+        </div>
+        <div class="stat score"><span class="tag">Score</span><strong id="score">0</strong></div>
+        <div class="stat ropes"><span class="tag">Cables</span><strong id="lives">3</strong><span class="knots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <div class="stat hauled"><span class="tag">Buoys</span><strong id="rescued">0 / 5</strong></div>
+        <div class="stat clock"><span class="tag">Tide in</span><strong><span id="time">90</span>s</strong></div>
+      </section>
+      <div id="message"><p id="notice" role="status">Pilot into deep water and return to the pale shore.</p></div>
+      <section class="deck" aria-label="Game controls">
+        <div class="helm" aria-label="Direction controls">
+          <button data-dir="up" aria-label="Move up"><svg><use href="#i-move"/></svg></button>
+          <button data-dir="left" aria-label="Move left"><svg><use href="#i-move"/></svg></button>
+          <button data-dir="down" aria-label="Move down"><svg><use href="#i-move"/></svg></button>
+          <button data-dir="right" aria-label="Move right"><svg><use href="#i-move"/></svg></button>
+        </div>
+        <button id="pulse"><img src="assets/art/bellhero.webp" alt=""><span><strong id="pulseText">Freeze storms</strong><b id="charges">1 pulse</b></span><kbd>Space</kbd><i id="holdGauge"></i></button>
+        <p class="steer">Steer with <b>WASD</b> or <b>arrows</b></p>
+      </section>
+    </div>
+
+    <section class="playfield" id="panel" aria-label="Tidelock">
+      <canvas id="harbour" class="ashore" aria-label="Gannet, a red and gold survey boat at sunset"></canvas>
+      <div class="briefing">
+        <div class="ashore welcome">
+          <h1><img src="assets/art/crest.webp" alt="Tidelock"></h1>
+          <p>Draw a cable from shore to shore.<br>Seal off <em>60%</em> of each chart from the storms.</p>
+        </div>
+        <div class="at-sea summary">
+          <span class="tag" id="kicker"></span><h2 id="title"></h2>
+          <p id="copy"></p><p id="tip"></p>
+          <div id="report" hidden>
+            <div><span class="tag">Score</span><strong id="total"></strong></div>
+            <div><span class="tag">Buoys</span><strong id="salvage"></strong></div>
+            <div><span class="tag">Best</span><strong id="best"></strong></div>
+          </div>
+          <div id="rank" hidden>
+            <span id="response" role="status"></span>
+            <form id="submit" hidden>
+              <input id="captain" maxlength="20" aria-label="Leaderboard name" placeholder="Captain’s name" autocomplete="off" required>
+              <button class="tab" type="submit">Post score</button>
+            </form>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="start"><svg><use href="#i-go"/></svg><span>Set sail</span></button>
+          <button class="tab ashore" id="yard"><svg><use href="#i-body"/></svg>Boatyard</button>
+          <button class="tab at-sea" id="return"><svg><use href="#i-anchor"/></svg>Harbour</button>
+        </div>
+        <button class="at-sea" id="helpAgain"><svg><use href="#i-book"/></svg>How to play</button>
+        <div class="ashore options">
+          <button id="charts"><svg><use href="#i-book"/></svg><span id="progressText">5 charts</span></button>
+          <i></i>
+          <a href="../leaderboard.html?gameId=tidelock" id="scores"><svg><use href="#i-star"/></svg><span id="record">High scores</span></a>
         </div>
       </div>
     </section>
-    <section class="deck" aria-label="Game controls">
-      <div class="helm" aria-label="Direction controls"><button type="button" data-dir="up" aria-label="Move up">↑</button><button type="button" data-dir="left" aria-label="Move left">←</button><button type="button" data-dir="down" aria-label="Move down">↓</button><button type="button" data-dir="right" aria-label="Move right">→</button></div>
-      <button class="pulse" id="pulse" type="button">HOLD THE STORM <span id="charges">1 PULSE</span></button>
-      <button id="pause" type="button">Pause</button>
-    </section>
-    <footer><p id="notice" role="status">Reconnect your cable to claim safe water.</p><a href="../leaderboard.html?gameId=tidelock">View Leaderboard ↗</a></footer>
   </main>
+
+  <dialog id="instructions" aria-labelledby="how">
+    <button class="close tab" aria-label="Close guide"><svg><use href="#i-close"/></svg></button>
+    <h2 id="how">How to play</h2>
+    <div class="lessons">
+      <div><canvas id="lesson" width="648" height="408" aria-label="A boat crosses from the upper shore to the lower one. The side without a storm turns bright."></canvas>
+        <p class="legend"><span>Safe shore</span><span>Cable</span><span>Storm</span></p>
+      </div>
+      <ol>
+        <li><strong>Steer off the pale shore.</strong> Hold an arrow, WASD or a direction button. You can also drag on the chart. Release to stop.</li>
+        <li><strong>Reconnect to shore.</strong> Only storm-free water turns pale and safe. Leave storms on both sides and only your line counts. Two short crossings can be safer than one long loop. Secure 60% before the tide arrives.</li>
+        <li><strong>Protect the cable.</strong> Reverse to reel it in. Crossing it or touching a storm costs one cable. You have three for the voyage.</li>
+        <li><strong>Freeze storms with Space.</strong> They stop for 2.5 seconds but still cut cable. The tide clock runs. Enclose a gold buoy for a pulse, up to three.</li>
+      </ol>
+    </div>
+    <p class="rules">Each square earns 10 points. Buoys earn 250. A clear adds 20 per second left and 500 × the chart number. Press P or Escape to pause.</p>
+    <button class="primary done">Got it</button>
+  </dialog>
+
+  <dialog id="workshop" aria-labelledby="modelName">
+    <button class="close tab" aria-label="Close boatyard"><svg><use href="#i-close"/></svg></button>
+    <div class="switches"><button data-model="gannet" aria-pressed="true">Gannet</button><button data-model="bell" aria-pressed="false">Bell buoy</button></div>
+    <canvas id="model" aria-label="Rotate with the left and right arrow keys or drag to inspect the model" tabindex="0"></canvas>
+    <div class="study">
+      <div><h2 id="modelName">Gannet</h2><p id="modelText"></p></div>
+      <div class="turn">
+        <button class="tab" id="port" aria-label="Turn left"><svg><use href="#i-back"/></svg></button>
+        <button class="tab" id="perform">Pause</button>
+        <button class="tab" id="starboard" aria-label="Turn right"><svg><use href="#i-back"/></svg></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="log" aria-labelledby="logTitle">
+    <button class="close tab" aria-label="Close charts"><svg><use href="#i-close"/></svg></button>
+    <h2 id="logTitle">Charts</h2>
+    <p>Practice any chart you’ve reached. Practice leaves your best score and the leaderboard untouched.</p>
+    <div id="routes"></div>
+  </dialog>
 </body>
 </html>

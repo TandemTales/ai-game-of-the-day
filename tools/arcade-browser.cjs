@@ -25,6 +25,72 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'tidelock'(p,phone) {
+    const press=sel=>phone?p.tap(sel):p.click(sel);
+    const wait=mode=>p.waitForFunction(mode=>TL.Game.getMode()===mode,mode);
+    const state=()=>p.evaluate(()=>TL.Game.getState());
+    await p.waitForFunction(()=>!!document.getElementById('harbour').dataset.driver);
+    await press('#guide');
+    assert(await p.isVisible('#lesson'));
+    await press('#instructions .done');
+    await press('#yard');
+    for(const actor of ['gannet','bell']){
+      await press('[data-model="'+actor+'"]');
+      await p.waitForFunction(name=>{
+        const canvas=document.getElementById('model');
+        return canvas.dataset.actor===name&&canvas.dataset.driver;
+      },actor);
+      await press('#perform');
+      assert.equal(await p.textContent('#perform'),'Play');
+      await press('#port');
+      await p.waitForFunction(name=>TL.Art.ready(name)||TL.Art.image(name+'turn'),actor);
+      await p.keyboard.press('ArrowRight');
+      await p.keyboard.press('Home');
+      assert.equal(await p.textContent('#perform'),'Pause');
+    }
+    await press('#workshop .close');
+    await press('#charts');
+    assert.equal(await p.locator('#routes button:disabled').count(),4);
+    await press('#routes button:first-child');
+    await wait('playing');
+    assert.equal((await state()).practice,true);
+    await p.waitForFunction(()=>!!document.getElementById('chart-canvas').dataset.driver);
+    await press('#sound');
+    await p.keyboard.press('Space');
+    assert((await state()).freeze>0);
+    await p.keyboard.press('d');
+    assert.equal((await state()).player.x,1);
+    await p.keyboard.press('a');
+    assert.equal((await state()).trail.length,0);
+    await press('#pause');
+    await press('#helpAgain');
+    await press('#instructions .close');
+    await wait('paused');
+    const time=(await state()).time;
+    await p.waitForTimeout(180);
+    assert.equal((await state()).time,time);
+    await press('#start');
+    // Closing next to home yields a real two-square claim. Use the
+    // clock fixture only to check the practice end screen.
+    for(const key of ['d','s','a'])await p.keyboard.press(key);
+    assert.equal((await state()).score,20);
+    await p.evaluate(()=>{TL.Game.getState().time=.01});
+    await wait('end');
+    assert.equal(await p.isVisible('#rank'),false);
+    assert.equal(await p.textContent('#best'),'0');
+    await press('#start');
+    assert.equal((await state()).practice,true);
+    assert.equal((await state()).score,0);
+    await p.keyboard.press('Escape');
+    await press('#return');
+    await wait('paused');
+    await press('#return');
+    await wait('title');
+    await press('#start');
+    await wait('playing');
+    assert.equal(!!(await state()).practice,false);
+    assert.deepEqual(await p.evaluate(()=>[...TL.Art.failed]),[]);
+  },
   async 'rattletrap-express'(p,phone) {
     const press=sel=>phone?p.tap(sel):p.click(sel);
     await p.waitForFunction(()=>!!document.getElementById('scene').dataset.driver);

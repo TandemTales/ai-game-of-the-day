@@ -84,3 +84,167 @@ test('storms stay out of claimed cells during long seeded runs', () => {
     }
   }
 });
+
+test('fractional, nonnumeric and simultaneous directions never split a tile', () => {
+  const L = load(), s = L.newGame(), original = JSON.stringify(s);
+  for (const pair of [[.5,.5],[.75,-.25],['1',0],[1,undefined],[0,'-1'],[NaN,0],[0,0]])
+    expect(L.move(s, ...pair)).toBe(false);
+  expect(JSON.stringify(s)).toBe(original);
+});
+
+test('completely reeling in a cable earns no tiles, rescues or points', () => {
+  const L = load(), s = L.newGame(); park(s);
+  for (const distance of [1, 8, 16]) {
+    walk(L,s,1,0,distance); walk(L,s,-1,0,distance);
+    expect(s.trail).toHaveLength(0); expect(s.ratio).toBe(0); expect(s.score).toBe(0);
+    expect(s.player).toEqual(s.anchor); expect(s.lives).toBe(3);
+  }
+});
+
+test('a protected launch cannot make a storm disappear inside a short loop', () => {
+  const L = load(), s = L.newGame(), e = s.enemies[0]; park(s,1);
+  L.move(s,1,0);
+  expect(s.lives).toBe(2); expect(s.invulnerable).toBeGreaterThan(0);
+  Object.assign(e, { x: 1.91, vx: -4.2 });
+  L.move(s,1,0); expect(s.trail).toHaveLength(1);
+  L.tick(s,.05);
+  expect(s.player).toEqual(s.anchor); expect(s.trail).toHaveLength(0);
+  expect(s.lives).toBe(2); expect(s.event).toBe('reel');
+  L.move(s,0,1); L.move(s,-1,0);
+  expect(s.cells[L.index(Math.round(e.x),12)]).toBe(0); expect(s.clear).toBe(false);
+  expect(s.ratio).toBe(0); expect(s.score).toBe(0);
+});
+
+test('closing and opening both check contact while a squall is frozen', () => {
+  const L = load(), s = L.newGame(); park(s,1.6);
+  L.pulse(s); expect(L.move(s,1,0)).toBe(false); expect(s.lives).toBe(2);
+  park(s); L.move(s,1,0); L.move(s,0,1); park(s,1,12);
+  expect(L.move(s,-1,0)).toBe(false);
+  expect(s.ratio).toBe(0); expect(s.lives).toBe(2); expect(s.trail).toHaveLength(0);
+});
+
+test('the latest claim includes all the buoys and the exact passage bonus', () => {
+  const L = load(), s = L.newGame(); park(s); split(L,s,12);
+  expect(s.last).toContain('+' + s.score);
+  expect(s.claim).toEqual({ cells: 276, points: 3260, rescued: 2, bonus: 0 });
+  const before = s.score;
+  split(L,s,22);
+  expect(s.claim.bonus).toBe(2300);
+  expect(s.score).toBe(before + s.claim.points + s.claim.bonus);
+  L.next(s); expect(s.claim).toBeNull();
+});
+
+test('all charts have independent stations and distinct open storm sectors', () => {
+  const L = load(), s = L.newGame(), seen = new Set();
+  for (let j = 0; j < 5; j++) {
+    seen.add(JSON.stringify(s.buoys));
+    for (const b of s.buoys) {
+      expect(s.cells[L.index(b.x,b.y)]).toBe(0);
+      expect(s.enemies.every(e => Math.hypot(e.x-b.x,e.y-b.y) > .8)).toBe(true);
+    }
+    if (j > 1) expect(new Set(s.enemies.map(e => e.x < 16)).size).toBe(2);
+    park(s); split(L,s,22); L.next(s);
+  }
+  expect(seen.size).toBe(5);
+});
+test('practice replays the seeded voyage without advancing beyond the chosen chart', () => {
+  const L=load();
+  for (const seed of [0, 731, 1201, 0xffffffff]) {
+    const voyage=L.newGame(seed);
+    for (let i=0; i<L.charts.length; i++) {
+      const s=L.practice(i,seed);
+      expect(s.practice).toBe(true);
+      expect(s.enemies).toEqual(voyage.enemies);
+      expect(s.buoys).toEqual(voyage.buoys);
+      expect(s.cells).toEqual(voyage.cells);
+      expect([s.stage,s.charges,s.lives,s.time,s.score,s.rescued]).toEqual([i,1,3,90,0,0]);
+      park(s); split(L,s,22);
+      expect(s.clear).toBe(true);
+      expect(L.next(s)).toBe(false);
+      park(voyage); split(L,voyage,22);
+      expect(L.next(voyage)).toBe(i<L.charts.length-1);
+    }
+  }
+  for(const invalid of [-1, 5, 20, .5, null, true, undefined, NaN, '1'])
+    expect(L.practice(invalid)).toBeNull();
+});
+
+test('a frame straddling the end of a pulse advances only the unfrozen fraction', () => {
+  const L=load(),s=L.newGame(),e=s.enemies[0];
+  const {x,y,vx,vy}=e;
+  L.pulse(s);
+  for(let i=0;i<49;i++)L.tick(s,.05);
+  L.tick(s,.037);
+  expect(s.freeze).toBeCloseTo(.013,9);
+  expect(e.x).toBeCloseTo(x,9);
+  L.tick(s,.041);
+  expect(e.x).toBeCloseTo(x+vx*.028,9);
+  expect(e.y).toBeCloseTo(y+vy*.028,9);
+  expect(s.freeze).toBe(0);
+  expect(s.time).toBeCloseTo(87.472,9);
+  for(const dt of [-1,0,NaN,Infinity])L.tick(s,dt);
+  expect(s.time).toBeCloseTo(87.472,9);
+});
+test.each([1/60,1/30,.03937])('two real crossings per chart win without parking any storms at step %p', dt => {
+  const L=load(),s=L.newGame();
+  function wait(seconds) {
+    while(seconds>1e-8){ L.tick(s,Math.min(seconds,dt)); seconds-=dt; }
+  }
+  function leg(dx,dy,steps,gap=.235) {
+    for(let i=0;i<steps;i++) {
+      if(i)wait(.085);
+      expect(L.move(s,dx,dy)).toBe(true);
+    }
+    wait(gap);
+  }
+  // Move along the top shore, run down a cable, slide along the
+  // opposite shore and sail back up. The last two charts need a lull.
+  const plans=[[8,21,0],[6,17,0],[22,9,0,2.25],[6,19,5.75],[8,19,10.5]];
+  let expected=0,totalSaved=0;
+  for(const [stage,[out,back,lull,first=0]] of plans.entries()) {
+    expect(s.stage).toBe(stage);
+    expect(s.enemies).toEqual(L.practice(stage).enemies);
+    leg(0,-1,12,.22);
+    for(const [target,delay,dy] of [[out,first,1],[back,lull,-1]]) {
+      wait(delay);
+      leg(Math.sign(target-s.player.x),0,Math.abs(target-s.player.x));
+      expect(L.pulse(s)).toBe(true);
+      wait(.081);
+      leg(0,dy,24);
+      expect(s.trail).toHaveLength(0);
+      expect(s.lives).toBe(3);
+      expect(s.clear).toBe(dy<0);
+      const {points,cells,rescued,bonus}=s.claim;
+      expect(points).toBe(cells*10+rescued*250);
+      expect(bonus).toBe(s.clear?Math.ceil(s.time)*20+500*(stage+1):0);
+      expected+=points+bonus;totalSaved+=rescued;
+      expect(s.score).toBe(expected);expect(s.rescued).toBe(totalSaved);
+      for(const e of s.enemies)expect(s.cells[L.index(Math.round(e.x),Math.round(e.y))]).toBe(0);
+    }
+    expect(s.ratio).toBeGreaterThanOrEqual(.6);
+    expect(L.next(s)).toBe(stage<4);
+  }
+  expect(s.won).toBe(true);
+  expect(s.over).toBe(true);
+});
+test('the tear follows the severed square, even when it is behind the pilot', () => {
+  const L=load(),s=L.newGame();
+  park(s);walk(L,s,1,0,11);
+  L.move(s,0,-1);
+  park(s,3,12);L.tick(s,.02);
+  expect([s.fault.x,s.fault.y]).toEqual([3,12]);
+  expect(s.fault.line).toHaveLength(13);
+  expect(s.fault.line[0]).toEqual({x:0,y:12});
+  expect(s.fault.line.at(-1)).toEqual({x:11,y:11});
+  expect(s.player).toEqual(s.anchor);
+  park(s);
+  walk(L,s,1,0,4);
+  L.move(s,0,-1);L.move(s,-1,0);L.move(s,0,1);
+  expect(s.event).toBe('reel');
+  expect([s.fault.x,s.fault.y]).toEqual([3,12]);
+  expect(s.fault.line).toHaveLength(7);
+  expect(s.lives).toBe(2);
+  split(L,s,22);
+  L.next(s);
+  expect(s.fault).toBeNull();
+});

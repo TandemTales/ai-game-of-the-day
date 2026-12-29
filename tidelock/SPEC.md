@@ -2,17 +2,26 @@
 
 ## Concept
 
-A classic Qix-lineage territory-capture game with original nautical IP. The
-surveyor's cable leaves the safe shoreline and reconnects to claim every region
-without a storm. Storms cut exposed cable; crossing your own cable costs a life.
-Retracing your last segment is allowed. Gold buoys enclosed by a capture award
-250 points and one charge (maximum three). Space or HOLD THE STORM consumes a
-charge to freeze storms for 2.5 seconds while the tide clock keeps running.
-Claim 60% to advance. Five charts, three cables, 90 seconds per chart, final
-victory or loss, replay and numeric leaderboard define the playable scaffold.
+Pilot the Gannet from shore to shore, trailing cable through open water. The
+loop secures every region that contains no storm. The boat can retrace its
+line to reel in. Crossing an older segment or touching a storm breaks the
+line and returns the boat to its last anchor. A 0.8-second grace period
+protects a spare cable while the boat relaunches.
 
-Started: 2026-11-01 Pacific. Forced second-Saturday release: 2026-11-14.
-FIRST PLAYABLE remains visible; no AAA acceptance or full campaign claim.
+Claim 60% on each of five 90-second charts using three cables for the whole
+voyage. Enclosing a gold buoy earns 250 points and an extra pulse up to a
+maximum of three. A pulse freezes the storms for 2.5 seconds. They can still
+cut the cable and the tide clock keeps running.
+
+Hold an arrow, WASD or a direction on the pad to steer. A drag on the
+chart sets a heading until release. A tap takes a single step toward the
+pointer. Space or Freeze storms uses a pulse. Press P or Escape to pause.
+Opening the guide at sea also pauses. Choose Resume when ready.
+
+The chart log opens practice on any chart reached. Each attempt starts
+fresh with one pulse and the normal seeded weather for that chart. It ends
+after a single chart. Only voyages update the local best and cleared chart
+count or offer an optional leaderboard entry. The module stays unlisted.
 
 ## Single-file ownership
 
@@ -24,6 +33,7 @@ cross-file needs to the lead. A separate critic touches no implementation files.
 | index.html | lead: DOM, accessibility and script order |
 | assets/js/logic.js | gameplay agent: deterministic simulation and capture |
 | assets/js/render.js | renderer agent: chart materials, objects, lighting and VFX |
+| assets/js/art.js, launch.js, harbour.js | Model loading, live rendering, film and Boatyard |
 | assets/js/audio.js | audio agent: synthesized sound and audio lifecycle |
 | assets/css/game.css | UI agent: responsive composition and control hierarchy |
 | assets/js/game.js | lead: input, state machine, timing, DOM and leaderboard |
@@ -31,9 +41,11 @@ cross-file needs to the lead. A separate critic touches no implementation files.
 | ../__tests__/tidelock.test.js | lead: mechanics and solvability checks |
 | ../tools/tidelock-browser-smoke.cjs | lead: browser and input proof |
 
-Classic non-module scripts on window.TL, loaded logic → render → audio → game.
-No runtime external assets or fonts. Canvas art and Web Audio are procedural.
-The same local files run over HTTP and file://; file mode skips leaderboard.
+The local scripts share window.TL. The chart, harbour and model inspector
+combine Canvas 2D with Blender models. WebGL2 and the local Three.js module
+are optional. Cycles film sheets support file URLs, software rendering and
+the loss of a graphics context. All art and fonts are local. Offline play
+skips the leaderboard. Sound uses Web Audio.
 
 ## Simulation and interfaces
 
@@ -45,10 +57,12 @@ stops. A cable is open until it reconnects. Capture flood-fills from ALL storms,
 preserving every storm-containing region. Claimed cells never revert.
 
 TL.Logic: W, H, charts, index(x,y), newGame(seed), move(state,dx,dy),
-tick(state,dt), pulse(state), next(state). All mutate only the supplied state.
+tick(state,dt), pulse(state), next(state), practice(stage,seed).
 State includes cells, player, anchor, trail, enemies, buoys, score, lives, stage,
 charges, rescued, ratio, time, freeze, invulnerable, clear, over, won, serial,
-event and last. serial increments for audio events; rendering never mutates state.
+event, last, claim, fault and an optional practice flag. Fault records where
+the line broke. The renderer uses serial to observe events without changing
+the simulation.
 TL.Render.draw(canvas,state,seconds); TL.Audio.unlock/play/toggle.
 TL.Game.start/getState/getMode are integration and browser-inspection surfaces.
 
@@ -102,7 +116,7 @@ Sources: [Museum of the Game popularity list](https://www.arcade-museum.com/top1
 [PS3 best sellers](https://en.wikipedia.org/wiki/List_of_best-selling_PlayStation_3_video_games),
 [Xbox 360 best sellers](https://en.wikipedia.org/wiki/List_of_best-selling_Xbox_360_video_games).
 
-## Future quality gate
+## Original release plan (superseded by the November 2 hold)
 
 Scaffold only tonight. Polish runs must use one-file workers and independent
 harsh side-by-side critics with actual shipped-game screenshots. Visual,

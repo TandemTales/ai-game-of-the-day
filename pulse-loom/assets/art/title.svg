@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8 704 402" fill="none" aria-label="Pulse Loom" role="img">
+  <defs>
+    <linearGradient id="leaf" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#fff5c1"/><stop offset=".11" stop-color="#edb75f"/>
+      <stop offset=".25" stop-color="#fff3c4"/><stop offset=".45" stop-color="#ffffeb"/>
+      <stop offset=".57" stop-color="#ffe4a0"/><stop offset=".76" stop-color="#e2a051"/>
+      <stop offset=".93" stop-color="#ffed9b"/><stop offset="1" stop-color="#fff5c8"/>
+    </linearGradient>
+    <linearGradient id="thread" gradientUnits="userSpaceOnUse" x1="50" y1="300" x2="660" y2="300">
+      <stop stop-color="#ffeda6" stop-opacity="0"/><stop offset=".17" stop-color="#ffb84a"/><stop offset=".37" stop-color="#fe7dab"/>
+      <stop offset=".55" stop-color="#ffefd0"/><stop offset=".69" stop-color="#82ebff"/><stop offset=".82" stop-color="#dbb5ff"/><stop offset="1" stop-color="#ddbafa" stop-opacity="0"/>
+    </linearGradient>
+    <path id="gleam" d="M0-22Q1-1 14 0Q1 1 0 22Q-1 1-14 0Q-1-1 0-22" stroke="none" fill="#fffadb"/>
+    <path id="spark" fill="#ffda87" stroke="none" d="M0-5L3 0L0 5L-3 0Z"/>
+    <path id="o" fill-rule="evenodd" d="M0-66C42-66 68-37 68 0C68 42 39 66 0 66C-40 66-68 39-68 0C-68-37-39-66 0-66ZM-3-59C-29-59-43-34-43-5C-43 31-27 59 3 59C33 59 43 32 43 5C43-28 28-59-3-59Z"/>
+    <g id="letters" fill="url(#leaf)" fill-rule="evenodd" stroke="#fff0aa" stroke-linejoin="round" stroke-width=".85">
+      <path d="M19 87C25 36 83 25 123 25C179 25 209 49 209 80C209 121 172 145 125 132L125 129C166 134 181 109 181 81C181 50 155 32 123 32C79 32 35 48 19 87ZM62 178C81 175 86 172 86 154V76C86 55 82 54 66 57C82 48 111 43 132 43C114 49 112 54 112 74V153C112 168 118 176 141 178H62Z"/>
+      <path d="M218 60H266C251 64 249 67 249 83V133C249 156 262 171 284 171C307 171 317 155 317 132V84C317 67 312 63 298 60H347C333 63 328 66 328 84V131C328 162 310 181 278 181C246 181 226 167 226 135V84C226 70 222 64 206 60Z"/>
+      <path d="M355 60H418C405 63 399 65 399 83V157C399 168 403 171 421 171C447 171 451 163 459 147L454 178H355C373 175 375 170 375 156V83C375 68 369 62 355 60Z"/>
+      <path d="M552 91C544 70 530 63 516 63C502 63 494 71 494 81C494 91 504 97 524 107C548 118 559 128 559 147C559 170 539 182 515 182C493 182 483 175 476 172L474 141C483 161 495 175 515 175C531 175 540 167 540 155C540 144 531 138 510 128C489 118 474 108 474 89C474 69 492 56 517 56C532 56 541 60 552 62Z"/>
+      <path d="M568 60H661L663 90C655 74 650 67 630 67H610V113H630C642 113 645 108 648 97V136C645 124 642 120 630 120H610V162C610 171 615 171 623 171H637C653 171 660 166 668 147L663 178H568C584 175 586 170 586 156V83C586 67 581 63 568 60Z"/>
+      <path d="M35 212C62 189 104 186 144 201C118 201 114 210 114 230V314C114 327 119 333 143 333C169 333 184 322 194 299L186 341H44C84 336 87 330 87 311V230C87 206 69 198 35 212Z"/>
+      <use href="#o" transform="translate(267 278)"/>
+      <use href="#o" transform="translate(414 278)"/>
+      <path d="M480 216H529L573 304L616 216H663C644 220 642 223 643 239L650 317C651 332 656 336 671 340H608C621 336 626 334 625 318L618 235L566 343H562L509 235L504 315C503 332 507 336 524 340H476C489 336 492 332 493 316L499 233C498 224 494 219 480 216Z"/>
+    </g>
+    <filter id="light" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter>
+    <path id="wave" d="M38 354C194 292 201 167 340 278S507 384 662 266"/>
+    <path id="reverse" d="M31 261C173 311 222 386 340 278S509 204 670 344"/>
+  </defs>
+  <g stroke="#ecc37b">
+    <path d="M195 45C170 4 37 3 18 74M217 36H306Q337 36 347 18Q358 36 389 36H662M305 36H386"/>
+    <path d="M113 357Q193 351 246 363T346 373Q396 377 446 363T606 357"/>
+    <path d="M15 147V108L28 89M683 111V189L694 204L683 219V247M32 249V294M19 283V314"/>
+  </g>
+  <use href="#spark" x="15" y="153"/><use href="#spark" x="683" y="105"/><use href="#spark" x="683" y="253"/>
+  <use href="#spark" x="32" y="244"/><use href="#spark" x="19" y="320"/>
+  <use href="#spark" x="346" y="374"/><use href="#spark" x="396" y="36"/><use href="#spark" x="296" y="36"/>
+  <use href="#gleam" x="347" y="17"/>
+  <g stroke="url(#thread)" stroke-width="1.5">
+    <use href="#wave"/><use href="#reverse"/>
+    <g stroke-width="4" opacity=".84" filter="url(#light)"><use href="#wave"/><use href="#reverse"/></g>
+  </g>
+  <use href="#letters" transform="translate(0 3)" stroke-width="4" opacity=".42"/>
+  <use href="#letters"/>
+  <g stroke="#ffce6a" fill="none" stroke-width="1.25">
+    <circle cx="267" cy="278" r="31"/><circle cx="414" cy="278" r="31"/>
+    <path d="M267 242V314M231 278H303M414 242V314M378 278H450"/>
+  </g>
+  <use href="#gleam" x="267" y="278"/><use href="#gleam" x="414" y="278"/>
+  <use href="#gleam" x="340" y="278"/><use href="#gleam" x="646" y="333"/>
+  <use href="#gleam" x="99" y="51"/>
+</svg>

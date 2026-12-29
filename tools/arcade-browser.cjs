@@ -25,6 +25,89 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(file).pipe(res);
 });
 const games = {
+  async 'pulse-loom'(p,phone) {
+    const press=sel=>phone?p.tap(sel):p.click(sel);
+    const wait=mode=>p.waitForFunction(mode=>PL.Game.getState().mode===mode,mode);
+    await wait('title');
+    if(!phone) {
+      const drift=await p.evaluate(async()=>{
+        const T=await import('three');
+        const {GLTFLoader}=await import('../src/vendor/three/loaders/GLTFLoader.js');
+        const {poseTime}=await import('./assets/js/balcony.js');
+        const {scene,animations:[clip]}=await new GLTFLoader().loadAsync('assets/models/maestro.glb');
+        const mixer=new T.AnimationMixer(scene);
+        mixer.clipAction(clip).play();
+        const {tips,frames}=PL.film, timeAt=poseTime(clip,frames);
+        const marker=(i,f)=>new T.Vector3().fromArray(tips[f],i*3).negate();
+        // Bind eight fingertips and the lifted foot to the first pose.
+        // Predict the following poses from skinning alone and check the actual
+        // Blender attachment points. The exported first key is offset by 1/24s.
+        mixer.setTime(0);
+        scene.updateMatrixWorld(true);
+        const anchors=Array.from({length:9},(_,i)=>{
+          const name=i===8?'Ankle1':'Finger'+(i<4?'-1':'1')+String(1+i%4);
+          const bone=scene.getObjectByName(name);
+          return {bone,local:bone.worldToLocal(marker(i,0))};
+        });
+        let worst=0;
+        for(let f=0;f<frames;f++){
+          mixer.setTime(timeAt(f));
+          scene.updateMatrixWorld(true);
+          anchors.forEach(({bone,local},i)=>{
+            worst=Math.max(worst,bone.localToWorld(local.clone()).distanceTo(marker(i,f)));
+          });
+        }
+        return worst;
+      });
+      assert.ok(drift<.02,'Maestro pose drift of '+drift+' model units');
+    }
+    await press('#help-btn');
+    await press('#quiet');
+    await press('#guide [data-close]');
+    await press('#mute');
+    assert.equal(await p.getAttribute('#mute','aria-pressed'),'true');
+    await press('#practice');
+    await press('[data-act="3"]');
+    await wait('playing');
+    assert.deepEqual(await p.evaluate(()=>[PL.Game.getRun().notes.length,PL.Game.getRun().practice]),[48,true]);
+    const centers=await p.evaluate(()=>{
+      const canvas=document.getElementById('loom');
+      const rect=canvas.getBoundingClientRect(),v=PL.Render.view(canvas),lanes=[];
+      for(let i=0;i<4;i++){
+        for(const q of [0,.132,.46,.88,1,1.12]){
+          const x=rect.left+v.x(i,q),y=rect.top+v.y(q);
+          if(PL.Render.laneAt(canvas,x,y)!==i)throw Error('Offset lane at '+i+' / '+q);
+        }
+        lanes.push([rect.left+v.x(i,1),rect.top+v.keyY]);
+      }
+      return lanes;
+    });
+    if(phone)await press('#pause');else await p.keyboard.press('Escape');
+    await wait('paused');
+    const stopped=await p.evaluate(()=>PL.Game.getState().time);
+    await p.waitForTimeout(190);
+    assert.equal(await p.evaluate(()=>PL.Game.getState().time),stopped);
+    await press('#review');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('#resume');
+    if(phone)await press('#resume');else await p.keyboard.press('p');
+    await wait('countdown');
+    assert.equal(await p.evaluate(()=>PL.Game.getState().time),stopped);
+    await wait('playing');
+    await p.keyboard.press('p');
+    await press('#leave');
+    await wait('title');
+    await press('#start');
+    await wait('playing');
+    assert.equal(await p.evaluate(()=>PL.Game.getRun().practice),false);
+    await p.waitForFunction(()=>PL.Game.getState().time>=PL.Game.getRun().notes[0].time-.045);
+    if(phone)await p.touchscreen.tap(...centers[1]);else await p.keyboard.press('f');
+    assert.equal(await p.evaluate(()=>PL.Game.getRun().hits),1);
+    await press('#pause');
+    await press('#restart');
+    await wait('playing');
+    assert.deepEqual(await p.evaluate(()=>[PL.Game.getRun().score,PL.Game.getState().flashLane]),[0,-1]);
+  },
   async 'prism-warden'(p,phone) {
     const press=sel=>phone?p.tap(sel):p.click(sel);
     const wait=status=>p.waitForFunction(status=>PW.game.status===status,status);

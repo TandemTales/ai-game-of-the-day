@@ -5,7 +5,7 @@
   var audioZero = null, nextBeat = 0, recoveryPending = false;
   var readiness = 'unavailable';
   var LEAD_IN = 0.16, LOOKAHEAD = 0.22;
-  var liveSources = [];
+  var liveSources = [], muted = false, generation = 0, endBeat = 128;
   var roots = [146.83, 116.54, 98, 110]; // Dm, Bb, Gm, A7
   var minor = [0, 3, 7, 10], major = [0, 4, 7, 11];
   var dominant = [0, 4, 7, 10], addNine = [0, 4, 7, 14];
@@ -57,7 +57,7 @@
         var AudioContext = global.AudioContext || global.webkitAudioContext;
         if (!AudioContext) { readiness = 'unavailable'; return Promise.resolve(false); }
         ctx = new AudioContext();
-        master = ctx.createGain(); master.gain.value = 0.72;
+        master = ctx.createGain(); master.gain.value = muted ? 0 : .72;
         var limiter = ctx.createDynamicsCompressor();
         limiter.threshold.value = -18; limiter.ratio.value = 3;
         master.connect(limiter); limiter.connect(ctx.destination);
@@ -79,19 +79,52 @@
       return Promise.resolve(false);
     }
   };
-  A.begin = function () {
-    return A.unlock().then(function (ready) {
-      if (ctx) stopQueued();
-      audioZero = ready ? ctx.currentTime + LEAD_IN : null;
-      nextBeat = 0; currentBeat = 0; recoveryPending = false;
-      // Anchor the downbeat here: the first animation frame can arrive after
-      // the lead-in on a cold browser start or a busy device.
-      if (audioZero !== null) {
-        playBeat(0, audioZero);
-        nextBeat = 1;
-      }
-      return ready ? LEAD_IN : 0;
-    });
+  // Keep the music clock alive while muted, so switching the sound on never
+  // changes a single judgment. The gain node also silences scheduled tails.
+  A.mute = function (value) {
+    muted = !!value;
+    if (!master) return;
+    if (master.gain.setTargetAtTime) master.gain.setTargetAtTime(muted ? 0 : .72, ctx.currentTime, .009);
+    else master.gain.value = muted ? 0 : .72;
+  };
+  A.stop = function () {
+    generation++;
+    if (ctx) stopQueued();
+    audioZero = null;
+    recoveryPending = false;
+  };
+  A.clock = function () {
+    if (!ctx || audioZero === null || recoveryPending || ctx.state !== 'running') return null;
+    return ctx.currentTime - audioZero;
+  };
+  A.latency = function () {
+    return ctx ? Math.min(.18, Math.max(0, (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + .006)) : 0;
+  };
+  A.begin = async function (options) {
+    const { time = 0, beat = 60 / 112, end = 128, countdown = 0 } = options || {};
+    A.stop();
+    const serial = generation;
+    // A browser awaiting an audio permission gesture may leave resume()
+    // pending indefinitely. The silent chart is always available.
+    const attempt = A.unlock();
+    let timer;
+    const ready = ctx && ctx.state !== 'running' && global.setTimeout ?
+      await Promise.race([attempt, new Promise(resolve => { timer = global.setTimeout(() => resolve(false), 550); })]) :
+      await attempt;
+    if (timer) global.clearTimeout(timer);
+    if (serial !== generation) return 0;
+    const lead = countdown > 0 ? countdown * beat : ready ? LEAD_IN : 0;
+    audioZero = ready ? ctx.currentTime + lead - time : null;
+    nextBeat = Math.max(0, Math.ceil(time / beat - 1e-8));
+    endBeat = end;
+    currentBeat = nextBeat;
+    if (ready && countdown > 0) {
+      for (let i = 0; i < countdown; i++) hiss(ctx.currentTime + .016 + i * beat, .035, .036, 3100);
+    }
+    // Queue the downbeat now, before a potentially expensive first paint.
+    // A mid-beat resume starts at the next unplayed beat.
+    if (ready) A.schedule(time - lead, beat);
+    return lead;
   };
   function voice(frequency, start, duration, wave, level, cutoff) {
     if (!ctx || !master) return;
@@ -208,7 +241,7 @@
     readiness = 'ready';
     nextBeat = Math.max(nextBeat, Math.max(0,
       Math.ceil((songTime - 0.025) / beatDuration)));
-    while (nextBeat < 128 && audioZero + nextBeat * beatDuration <= ctx.currentTime + LOOKAHEAD) {
+    while (nextBeat < endBeat && audioZero + nextBeat * beatDuration <= ctx.currentTime + LOOKAHEAD) {
       var when = audioZero + nextBeat * beatDuration;
       if (when >= ctx.currentTime + 0.004) playBeat(nextBeat, when);
       nextBeat++;

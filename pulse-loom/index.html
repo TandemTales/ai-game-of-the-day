@@ -1,11 +1,166 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c1323"><meta name="description" content="Pulse Loom: weave a living song in a four-lane rhythm score attack.">
-<title>Pulse Loom · Bot Built Arcade</title><link rel="icon" href="data:,"><link rel="stylesheet" href="assets/css/game.css"></head>
-<body><main class="shell"><header><div><p class="eyebrow">BOT BUILT ARCADE PRESENTS</p><h1>Pulse Loom</h1></div><a href="../index.html">← Back to Arcade</a></header>
-<div class="metrics"><div><span>Score</span><strong id="score">0</strong></div><div><span>Combo</span><strong id="combo">0</strong></div><div><span>Movement</span><strong id="section">1 / 4</strong></div></div>
-<div class="stage"><canvas id="loom" width="800" height="600" aria-label="Four lane rhythm game. Press D F J K or tap the lanes when notes cross the line."></canvas>
-<div class="song-readout" id="song-readout" hidden><span>SONG PROGRESS</span><progress id="song-progress" max="100" value="0" aria-label="Song progress"></progress><strong id="song-percent">0%</strong></div>
-<section class="panel" id="panel"><span class="kicker">FOUR MOVEMENTS · ONE SONG</span><h2 id="panel-title">Weave the light.</h2><p id="panel-copy">Tap the four lanes, or press D F J K, as each note reaches the glowing line. Every eight bars the loom rotates. Chase a perfect thread.</p><button id="start">START SONG</button></section></div>
-<footer><p>Tap lanes · D F J K · Headphones</p><p id="feedback" aria-live="polite">FOLLOW THE THREAD</p><a href="../leaderboard.html?gameId=pulse-loom">View Leaderboard</a></footer></main>
-<script src="assets/js/logic.js"></script><script src="assets/js/audio.js"></script><script src="assets/js/render.js"></script><script src="assets/js/game.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0719">
+  <meta name="description" content="Perform a four-movement rhythm game on a starlit stage. Press D F J K or tap the four lanes in time.">
+  <title>Pulse Loom · Bot Built Arcade</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" as="image" href="assets/art/velvet.webp">
+  <link rel="preload" as="image" href="assets/poses/portrait.webp">
+  <link rel="stylesheet" href="assets/css/game.css">
+  <script type="importmap">{"imports":{"three":"../zephyr-circuit/assets/js/vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<svg width="0" height="0" class="symbols" aria-hidden="true">
+  <defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m-6 0 6-6"/></symbol>
+    <symbol id="hold" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l13 8-13 8z"/></symbol>
+    <symbol id="orbit" viewBox="0 0 32 24"><path d="M10 16C-4 14 1 6 16 6s19 9 0 11m4-4-4 4 4 4M16 2V10"/></symbol>
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M6 4h12q0 11-6 11T6 4zm0 2H2q1 6 6 6m10-6h4q-1 6-6 6m-4 3v5m-5 0h10"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+    <symbol id="loop" viewBox="0 0 24 24"><path d="M7 7h9c7 0 7 11 0 11H9c-4 0-6-2-6-5m8-10L7 7l4 4"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5c-2 1-2 1.5-2 3.5"/><circle cx="12" cy="19" r=".65"/></symbol>
+  </defs>
+</svg>
+<main id="concert" data-mode="title" data-section="0">
+  <div id="scenery" aria-hidden="true">
+    <img class="on" src="assets/art/velvet.webp" alt="" fetchpriority="high">
+    <img data-src="assets/art/glass.webp" alt="">
+    <img data-src="assets/art/rose.webp" alt="">
+    <img data-src="assets/art/solar.webp" alt="">
+  </div>
+  <div id="scrim"></div>
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <div id="performer">
+    <div class="spotlight"></div>
+    <div class="floor"></div>
+    <div id="figure" aria-hidden="true">
+      <img id="portrait" src="assets/poses/portrait.webp" alt="" fetchpriority="high">
+      <canvas id="cells"></canvas>
+    </div>
+    <canvas id="thread" aria-hidden="true"></canvas>
+    <button type="button" id="turn" aria-label="Turn the conductor. Drag or use left and right. Double-click or press Home to reset.">
+      <span><svg viewBox="0 0 32 24"><use href="#orbit"/></svg><span id="turn-label">Drag to turn</span></span>
+    </button>
+  </div>
+
+  <header id="bar">
+    <a id="exit" href="../index.html"><svg><use href="#arrow"/></svg>Arcade</a>
+    <div class="spacer"></div>
+    <a id="scores" href="../leaderboard.html?gameId=pulse-loom"><svg><use href="#cup"/></svg>Scores</a>
+    <button type="button" id="help-btn" class="round" title="How to play" aria-label="How to play"><svg><use href="#help"/></svg></button>
+    <button type="button" id="mute" class="round" title="Mute sound (M)" aria-label="Mute sound" aria-pressed="false">
+      <svg><use href="#sound"/></svg>
+    </button>
+    <button type="button" id="pause" class="round" title="Pause (Esc)" aria-label="Pause" hidden><svg><use href="#hold"/></svg></button>
+  </header>
+
+  <section id="panel" class="bill" aria-labelledby="panel-title">
+    <h1 id="panel-title"><img src="assets/art/title.svg" alt="Pulse Loom"></h1>
+    <div class="eyebrow">Four movements <span>✦</span> 112 bpm</div>
+    <div class="lesson">
+      <p>Strike each note on the gold line.</p>
+      <p class="keys"><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd><span>or tap the lanes</span></p>
+    </div>
+    <button type="button" id="start" class="primary"><svg><use href="#play"/></svg>Start song</button>
+    <button type="button" id="practice" class="link"><svg><use href="#loop"/></svg>Rehearse a movement</button>
+    <div id="record" class="eyebrow" hidden></div>
+  </section>
+  <section id="stage" hidden aria-label="Performance">
+    <div id="movement">
+      <div id="ribbon">
+        <span id="practice-flag" hidden>Practice</span>
+        <span id="section">I</span><span id="movement-title">The Orrery</span>
+        <button type="button" id="alert" hidden></button>
+        <time id="clock">1:09</time>
+      </div>
+      <div id="track" role="progressbar" aria-label="Song played" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="played"></div><i></i><i></i><i></i>
+      </div>
+    </div>
+    <div id="metrics">
+      <div class="score-box"><span class="eyebrow">Score</span><strong id="score">0</strong></div>
+      <div class="line"></div>
+      <div class="streak"><strong id="combo">0</strong><span class="eyebrow">Combo</span></div>
+      <div id="multiplier">×1</div>
+      <div id="boost"></div>
+    </div>
+    <div id="deck">
+      <canvas id="loom" aria-label="Four lanes. Press D F J K or tap notes when they reach the gold line."></canvas>
+      <div id="keyboard" aria-label="Play a lane">
+        <button aria-label="Left lane D"></button><button aria-label="Left middle lane F"></button>
+        <button aria-label="Right middle lane J"></button><button aria-label="Right lane K"></button>
+      </div>
+      <div id="feedback" class="sr" aria-live="polite"></div>
+      <div id="count" hidden></div>
+    </div>
+  </section>
+
+  <section id="finale" class="bill" aria-labelledby="encore" hidden>
+    <div class="eyebrow" id="bow">Curtain call</div>
+    <h2 id="encore">Song complete</h2>
+    <strong id="points">0</strong><div class="eyebrow" id="new-record">Points</div>
+    <div id="recap">
+      <div><b id="perfect">0</b>Perfect</div><div><b id="good">0</b>Good</div>
+      <div><b id="missed">0</b>Missed</div><div><b id="best">0</b>Best combo</div>
+    </div>
+    <p id="tips"></p>
+    <div id="result-status" role="status"></div>
+    <form id="post" hidden>
+      <label for="player" class="sr">Leaderboard name</label>
+      <input id="player" maxlength="20" placeholder="Your name" autocomplete="off" required>
+      <button type="submit" id="send">Post score</button>
+    </form>
+    <button type="button" class="primary" id="again"><svg><use href="#play"/></svg><span>Play again</span></button>
+    <button type="button" id="home" class="link">Back to title</button>
+  </section>
+</main>
+<dialog id="book" aria-labelledby="chapter">
+  <button type="button" class="close round" data-close aria-label="Close"><svg><use href="#x"/></svg></button>
+  <h2 id="chapter">How to play</h2>
+  <div id="guide">
+    <div class="sample" aria-hidden="true">
+      <span><b>✦</b>D</span><span><b>◆</b>F</span><span><b>☾</b>J</span><span><b>✤</b>K</span>
+    </div>
+    <ol>
+      <li>Press the key or tap its lane as the jewel meets the gold line.</li>
+      <li>Colors shift one lane right every eight bars. Keys stay put. Follow the jewel’s lane.</li>
+      <li>Every 10 hits raise your multiplier. A miss or extra tap breaks the streak.</li>
+    </ol>
+    <div class="values">Perfect ±75 ms · Good ±180 ms · Up to ×4</div>
+    <label class="check"><input type="checkbox" id="quiet"> Reduce motion and hold the pose</label>
+    <label class="adjust" for="offset">Note timing <output id="shift">0 ms</output></label>
+    <input id="offset" type="range" min="-200" max="200" step="10" value="0">
+    <p class="fine">Move right if the sound arrives after the notes. Applies on the next start.</p>
+    <button type="button" class="primary" data-close>Got it</button>
+  </div>
+  <div id="selection" hidden>
+    <p>Try one movement with a four-beat lead-in. Rehearsals stay off the leaderboard.</p>
+    <div id="acts">
+      <button data-act="0"><span>I</span>The Orrery<small>14 notes</small></button>
+      <button data-act="1"><span>II</span>Sea of Glass<small>32 notes</small></button>
+      <button data-act="2"><span>III</span>Evening Garden<small>32 notes</small></button>
+      <button data-act="3"><span>IV</span>Dawn Chorus<small>48 notes</small></button>
+    </div>
+  </div>
+  <div id="break" hidden>
+    <p id="pause-caption"></p>
+    <button type="button" class="primary" id="resume"><svg><use href="#play"/></svg>Resume</button>
+    <button type="button" class="secondary" id="restart">Restart</button>
+    <button type="button" class="secondary" id="review">How to play</button>
+    <button type="button" class="link" id="leave">Back to title</button>
+  </div>
+</dialog>
+<script src="assets/js/logic.js"></script>
+<script src="assets/js/poses.js"></script>
+<script src="assets/js/audio.js"></script>
+<script src="assets/js/conductor.js"></script>
+<script src="assets/js/render.js"></script>
+<script src="assets/js/game.js"></script>
+</body>
+</html>

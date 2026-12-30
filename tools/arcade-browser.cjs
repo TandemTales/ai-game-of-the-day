@@ -957,13 +957,17 @@ const games = {
     await p.waitForFunction(()=>lander.thrusting);
     await p.keyboard.up('Space');
     assert.deepEqual(await p.evaluate(()=>{
+      Object.assign(lander,{x:400,y:301,vx:0,vy:-10,fuel:22});
+      const underside=!attemptLanding()&&checkWallCollision()&&lander.fuel===22;
+      Object.assign(lander,{x:351,y:263,vx:6,vy:1});
+      const side=!attemptLanding()&&checkWallCollision()&&lander.y===263;
       Object.assign(lander,{x:400,y:241,vx:0,vy:18,fuel:22});
       const landed=attemptLanding();
       Object.assign(lander,weaponLocation);
       handleGunPickup();
       lander.y-=38;lander.vy=-8;
-      return [landed,lander.fuel,weapon.hasGun,weapon.ammo];
-    }),[true,100,true,50]);
+      return [underside,side,landed,lander.fuel,weapon.hasGun,weapon.ammo];
+    }),[true,true,true,100,true,50]);
     await p.keyboard.down('f');
     await p.waitForFunction(()=>weapon.ammo<50);
     await p.keyboard.up('f');

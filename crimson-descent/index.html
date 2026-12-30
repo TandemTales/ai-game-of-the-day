@@ -454,6 +454,7 @@
       if (!ready) return;
       state.phase='playing';
       state.levelStartTime=0;
+      stage.dataset.sector=String(state.currentLevel);
       document.body.className='playing';
       startScreen.classList.remove('show');
       resultScreen.classList.remove('show');
@@ -487,6 +488,7 @@
       const reason=lastCrashDetail?.type;
       if(success) resultMessage.textContent='Every explorer is home. Both sectors are clear.';
       else if(reason==='hard-landing') resultMessage.textContent='Hard landing. Slow to 35 down and 20 sideways, with less than 20° of tilt.';
+      else if(reason==='pad-edge') resultMessage.textContent='You hit the side of a fuel dock. Approach the blue deck from above.';
       else if(reason==='enemy-bullet') resultMessage.textContent='A saucer hit your ship. Dodge its red bolts or shoot back with the blaster.';
       else resultMessage.textContent='You hit rock. Only the glowing blue pads are safe to land on.';
       const impact=lastCrashDetail?.impact;
@@ -559,6 +561,7 @@
       // Auto-fire while a fire control is held
       handleAutoFire();
 
+      const previousBottom = lander.y + LANDER_HEIGHT * 0.46;
       lander.vy += GRAVITY * dt;
       lander.x += lander.vx * dt;
       lander.y += lander.vy * dt;
@@ -567,7 +570,7 @@
       handleGunPickup();
       handleHostageRescue();
       if (attemptExit()) return;
-      if (attemptLanding()) return;
+      if (attemptLanding(previousBottom)) return;
       if (checkWallCollision()) {
         endRound(false);
       }
@@ -622,7 +625,7 @@
       return false;
     }
 
-    function attemptLanding() {
+    function attemptLanding(previousBottom = lander.y + LANDER_HEIGHT * 0.46) {
       const bottom = lander.y + LANDER_HEIGHT * 0.46;
       const left = lander.x - LANDER_WIDTH * 0.28;
       const right = lander.x + LANDER_WIDTH * 0.28;
@@ -644,7 +647,9 @@
       if (!padDetected) return false;
       const padTop = tileRow * TILE_SIZE;
       const penetration = bottom - padTop;
-      if (penetration < -4) return false;
+      // Only the top deck is a landing surface. Entering the pad from
+      // the side or below must never snap the rocket onto its roof.
+      if (penetration < -4 || previousBottom > padTop + .001) return false;
       const impactVX = lander.vx;
       const impactVY = lander.vy;
       const impactAngle = lander.rotation;
@@ -732,11 +737,11 @@
       ];
       for (const p of points) {
         const tile = tileAtPixel(p.x, p.y);
-        if (tile === TILES.WALL) {
+        if (tile === TILES.WALL || tile === TILES.PAD) {
           const tileX = Math.floor(p.x / TILE_SIZE);
           const tileY = Math.floor(p.y / TILE_SIZE);
           lastCrashDetail = {
-            type: 'wall',
+            type: tile === TILES.PAD ? 'pad-edge' : 'wall',
             point: { x: Number(p.x.toFixed(2)), y: Number(p.y.toFixed(2)) },
             tile: { x: tileX, y: tileY },
             velocity: { vx: Number(lander.vx.toFixed(2)), vy: Number(lander.vy.toFixed(2)) },

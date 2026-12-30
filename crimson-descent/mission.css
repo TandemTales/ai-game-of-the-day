@@ -26,6 +26,7 @@ nav {display:flex;gap:7px}
 #stage::before {content:"";position:absolute;inset:-6% -8%;background:url(assets/horizon.webp) center/cover;
   transform:translate(var(--sky-x,0),var(--sky-y,0));z-index:-2}
 .intro #stage::before {inset:0;transform:none}
+body:not(.intro) #stage[data-sector="2"]::before {background-image:url(assets/glacier.webp)}
 #stage::after {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#2613294f,#290e2454 75%,#1807296b)}
 .intro #stage::after {background:linear-gradient(90deg,#160e27b8 3%,#27102b64 43%,transparent 72%),linear-gradient(transparent 74%,#23051a7a)}
 #game,#space,#jets {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -108,7 +109,7 @@ h2 {font-size:clamp(24px,3.4vw,44px);margin:12px 0 20px}
   .touch-controls,.playing .touch-controls {gap:4px}
 }
 @media(max-aspect-ratio:9/10) {
-  .intro #stage::before {background-position:37% center}
+  .intro #stage::before {background-image:url(assets/vertical.webp);background-position:center}
   .intro #stage::after {background:linear-gradient(#1f123448,transparent 19%,#2d122757 43%,#1c0c25db 73%)}
   #startScreen.show {align-items:end;justify-content:center;padding:0 18px max(6vh,24px)}
   .brief {width:100%;text-align:center}

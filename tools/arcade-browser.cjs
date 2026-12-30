@@ -1081,8 +1081,11 @@ const games = {
     const press = async (selector,options={})=>phone?p.tap(selector,options):p.click(selector,options);
     await press('#overlay');
     await p.waitForFunction(()=>running);
-    const tile = await p.evaluate(()=>canvas.getBoundingClientRect().width/12);
-    const at = (x,y)=>press('#game',{position:{x:tile*(x+.5),y:tile*(y+.5)}});
+    assert.equal(await p.evaluate(()=>vertical),phone);
+    const at = async (x,y)=>{
+      const position=await p.evaluate(([x,y])=>board(x,y),[x,y]);
+      await press('#game',{position});
+    };
     await at(2,2); // trail
     assert.equal(await p.evaluate(()=>towers.length),0);
     await at(2,3);
@@ -1092,8 +1095,11 @@ const games = {
     await at(4,3);
     await at(4,3);
     assert.equal(await p.textContent('#coins'),'0');
-    await p.evaluate(()=>{waveTimer=0;});
+    await press('#launch');
     await p.waitForFunction(()=>spawning);
+    await press('#speed');
+    assert.equal(await p.evaluate(()=>speed),2);
+    await press('#speed');
     await press('#howToBtn');
     const pending = await p.evaluate(()=>pendingSpawns);
     await p.waitForTimeout(950);

@@ -1,0 +1,28 @@
+.score-entry {
+  display:grid;grid-template-columns:minmax(0,1fr);min-width:0;justify-items:center;gap:.5em;margin:12px auto 0;
+  font:600 15px/1.24 Outfit,system-ui,sans-serif;letter-spacing:0;text-transform:none;
+  text-align:center;color:#e9fff9;text-shadow:0 1px 3px #03101b;pointer-events:auto;
+}
+.score-entry[hidden],.score-entry form[hidden]{display:none!important}
+.score-entry form {display:flex;align-items:center;justify-content:center;gap:6px;margin:0;min-width:0;width:100%}
+.score-entry form input,.score-entry form button {
+  flex:0 1 auto;box-sizing:border-box;font:600 16px/1.2 Outfit,system-ui,sans-serif;
+  min-height:40px;margin:0;padding:8px 11px;border:1px solid #86d3d8;
+  border-radius:8px;letter-spacing:normal;white-space:nowrap;text-shadow:none;
+}
+.score-entry form input {
+  width:11.2em;min-width:0;color:#fff;background:#041a29;user-select:text;
+  -webkit-user-select:text;cursor:text;
+}
+.score-entry form input::placeholder {color:#b8c5d5}
+.score-entry form button {
+  font-size:14px;font-weight:800;color:#0c1f2b;background:#9efbee;
+  box-shadow:0 2px 0 #207177;cursor:pointer;
+}
+.score-entry form button:hover {background:#c1fff7}
+.score-entry :disabled {opacity:.65}
+.score-entry :focus-visible {outline:2px solid #fff;outline-offset:1px}
+@media (max-height:460px){
+  .score-entry {font-size:13px;gap:4px;margin-top:6px}
+  .score-entry form input,.score-entry form button {min-height:34px;padding:5px 8px}
+}

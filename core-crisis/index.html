@@ -143,8 +143,10 @@
       pointer-events: none;
     }
   </style>
+  <link rel="stylesheet" href="../src/score-entry.css">
+  <script src="../src/score-entry.js"></script>
   <link rel="stylesheet" href="mine.css">
-  <!-- Simple, original 2D runner with custom SVG art and parallax scenery. -->
+  <script type="importmap">{"imports":{"three":"../zephyr-circuit/assets/js/vendor/three.module.min.js"}}</script>
   <!-- GAME_ID used by leaderboard APIs -->
   <script>
     const GAME_ID = 'core-crisis';
@@ -179,13 +181,13 @@
         <div class="chip hidden" id="shieldHud">
           <div class="jet-label">Shield</div>
         </div>
-        <div class="audio-toggle" title="Toggle Audio (M)">
+        <div class="audio-toggle">
           <button id="pauseBtn" class="btn btn-primary" hidden>Pause</button>
-          <button id="audioIcon" aria-label="Toggle audio">
+          <button id="audioIcon" title="Toggle audio (M)" aria-label="Toggle audio">
             <img id="audioIconImg" src="../nova-striker/assets/unmuted.png" alt="Audio">
           </button>
+          <a href="../index.html" class="btn btn-primary back">← Arcade</a>
         </div>
-      <a href="../index.html" class="btn btn-primary back">← Arcade</a>
     </div>
     <div id="bossHud" class="hidden">
       <div class="boss-label">Boss</div>
@@ -195,17 +197,26 @@
     <div id="bossNotify" class="upgrade-notify"></div>
   </div>
 
-    <div class="center" id="startScreen">
-      <div class="panel">
-        <div class="title">Core Crisis</div>
-        <div class="small">Race through the mine. Grab coolant before you overheat and chain gems for a score bonus.</div>
-        <div class="row">
-          <button disabled id="startBtn" class="btn btn-primary">Start</button>
-          <a class="btn btn-primary" href="../leaderboard.html?gameId=core-crisis">Leaderboard</a>
-        </div>
-        <div class="small" style="margin-top:10px">Tap or press Space to jump. Jump again in midair. Hold to glide once equipped. Dive with ↓ or right-click.</div>
+    <section id="startScreen" aria-label="Core Crisis">
+      <div class="mine-scene"></div>
+      <div class="pit-light"></div>
+      <div class="foreman">
+        <canvas id="collier" width="464" height="664" role="button" tabindex="0"
+          aria-label="Collier the mine robot. Drag or use left and right to turn. Tap or press Enter to wave."></canvas>
       </div>
-    </div>
+      <div class="start-copy">
+        <h1><img alt="Core Crisis" src="assets/core-crisis.webp" draggable="false"></h1>
+        <div class="brief">
+          <p class="objective"><img src="assets/rr_pickup_coolant_large.png" alt="">Collect coolant to survive.<br>Chain gems to score.</p>
+          <div class="row">
+            <button disabled id="startBtn" class="btn btn-primary">Start run <span aria-hidden="true">▶</span></button>
+            <a class="btn btn-primary" href="../leaderboard.html?gameId=core-crisis">Leaderboard</a>
+          </div>
+          <p class="how desktop">Press Space or click to jump. Press again in midair.<br>Hold for height. Dive with ↓ or right-click.</p>
+          <p class="how touch">Tap to jump. Tap again in midair.<br>Hold for height. Use Dive to drop fast.</p>
+        </div>
+      </div>
+    </section>
 
     <div id="mobileCtrls" class="hidden">
       <button id="dive" class="btn btn-primary">Dive ↓</button>
@@ -214,16 +225,19 @@
 
     <div class="center hidden" id="gameOver">
       <div class="panel">
-        <div class="title">Game Over</div>
+        <div class="title">Overheated</div>
         <div id="finalScore" class="small">Score: 0</div>
         <div class="row">
           <button id="againBtn" class="btn btn-primary">Play Again</button>
-          <a id="lbBtn" class="btn btn-primary" href="../leaderboard.html?gameId=core-crisis">View Leaderboard</a>
+          <a id="lbBtn" class="btn btn-primary" href="../leaderboard.html?gameId=core-crisis">Leaderboard</a>
         </div>
+        <div id="postScore" hidden></div>
       </div>
     </div>
   </div>
 
+  <script src="assets/pit/jaw-paths.js"></script>
+  <script src="collier.js"></script>
   <script>
   (function(){
     const canvas = document.getElementById('game');
@@ -236,12 +250,17 @@
     const audioIcon = document.getElementById('audioIcon');
     const audioIconImg = document.getElementById('audioIconImg');
     function showUpgrade(name) {
-      upgradeNotify.textContent = name + ' acquired!';
+      upgradeNotify.textContent = ({
+        Jetpack:'Jetpack · Hold your third jump to fly. Land to refuel.',
+        Gun:'Blaster · Aim by jumping. Shots fire automatically.',
+        Glider:'Glider · Hold jump to slow your fall.',
+        Shield:'Shield · Blocks hits and stops heat gain.'
+      })[name]||name;
       upgradeNotify.style.opacity = 1;
       clearTimeout(upgradeNotify._hide);
       upgradeNotify._hide = setTimeout(() => {
         upgradeNotify.style.opacity = 0;
-      }, 1000);
+      }, 2600);
     }
     function showBossDefeated() {
       bossNotify.textContent = 'Boss Defeated!';
@@ -252,36 +271,36 @@
       }, 1000);
     }
     const isTouch = window.matchMedia('(pointer: coarse)').matches;
+    let shaft = false;
     function resize() {
       const ratio = 16/9;
       let w = window.innerWidth;
       const topOffset = isTouch && innerHeight>innerWidth ? Math.max(90, topbar.offsetHeight+20) : 0;
       let h = window.innerHeight - topOffset;
       if (w/h > ratio) { w = h * ratio; } else { h = w / ratio; }
+      shaft=matchMedia('(max-aspect-ratio:4/5)').matches;
+      if(shaft){
+        // Trim the unused eight percent behind the runner. Keep the
+        // right boundary visible to preserve warning time and reaction.
+        w=innerWidth/.92;
+        h=w/ratio;
+      }
       canvas.style.width = w + 'px';
       canvas.style.height = h + 'px';
-      canvas.style.top = (innerHeight-h)/2+'px';
-      canvas.style.left = (innerWidth-w)/2+'px';
+      canvas.style.top = (shaft?innerHeight*.565-h*(H-56)/H:(innerHeight-h)/2)+'px';
+      canvas.style.left = (innerWidth-w)/(shaft?1:2)+'px';
     }
     window.addEventListener('resize', resize); resize();
 
     // Asset loading
     const ASSETS = {
       mine: 'assets/deep-mine.webp',
-      // Player running spritesheet (4 frames)
       playerRun: 'assets/Bot_animation_running.png',
-      playerRunGun: 'assets/Bot_animation_running_gun.png',
-      // Player gliding sprite (single frame)
-      playerGlide: 'assets/Bot_animation_gliding.png',
-      // Player flying spritesheets (4 frames)
-      playerFly: 'assets/bot_animation_flying.png',
-      playerFlyHit: 'assets/bot_animation_flying_hit.png',
-      playerFlyGun: 'assets/bot_animation_flying_gun.png',
       spike: 'assets/bot_animation_flame_up.png',
       gem: 'assets/gem.svg',
-      jetpack: 'assets/rr_pickup_jetpack.png',
-      glider: 'assets/rr_glider.png',
-      gun: 'assets/rr_pickup_gun.png',
+      jetpack: 'assets/collier/pack.webp',
+      glider: 'assets/collier/wing.webp',
+      gun: 'assets/collier/cannon.webp',
       shield: 'assets/rr_pickup_shield.png',
       shieldImg: 'assets/rr_shield.png',
       coolantSmall: 'assets/rr_pickup_coolant_small.png',
@@ -293,23 +312,14 @@
       platformMedium: 'assets/rr_conveyor_platform_medium.png',
       platformLong: 'assets/rr_conveyor_platform_long.png',
       smasher: 'assets/rr_smasher.png',
-      bossShut: 'assets/boss_eyeball_shut.png',
-      bossOpen: 'assets/boss_eyeball_open.png',
-      bossClose: 'assets/boss_eyeball_close.png',
-      bossLaser: 'assets/boss_eyeball_laser.png',
-      bossFinalClosed: 'assets/boss_final_closed.png',
-      bossFinalOpening: 'assets/boss_final_opening.png',
-      bossFinalClosing: 'assets/boss_final_closing.png',
-      bossFinalOpen: 'assets/boss_final_open.png',
-      bossFinalClawing: 'assets/boss_final_clawing.png',
-      bossCraneMove: 'assets/boss_crane_moving.png',
-      bossCraneAttackHigh: 'assets/boss_crane_attack_high.png',
-      bossCraneAttackLow: 'assets/boss_crane_attack_low.png',
+      watcher:'assets/pit/watcher.webp',
+      crawler:'assets/pit/crawler.webp',
+      foreman:'assets/pit/foreman.webp',
     };
 
     const IMG = {};
     function loadImage(path) { return new Promise(res=>{ const i=new Image(); i.src=path; i.onload=()=>res(i); i.onerror=()=>res(i); }); }
-    Promise.all(Object.entries(ASSETS).map(async ([k,p])=> IMG[k] = await loadImage(p))).then(()=>{
+    Promise.all([collier.ready,...Object.entries(ASSETS).map(async ([k,p])=> IMG[k] = await loadImage(p))]).then(()=>{
       ready = true; startBtn.disabled = false;
       showStart();
       draw(0);
@@ -348,10 +358,9 @@
     const FINAL_CLAW_SPEED = 700;
     const FINAL_CLAW_RETURN_SPEED = 560;
     const FINAL_CLAW_HOLD = 0.45;
-    const FINAL_CLAW_FRAME_DUR = 0.08;
-    const FINAL_CLAW_FRAMES = 5;
-    const FINAL_CLAW_HIT_HEIGHT_RATIO = 0.45;
-    const FINAL_CLAW_HIT_WIDTH_RATIO = 0.65;
+    // The gliding boss can only strike near its three lower claws.
+    const FINAL_CLAW_HIT_HEIGHT_RATIO = 0.36;
+    const FINAL_CLAW_HIT_WIDTH_RATIO = 0.55;
     const FINAL_CLAW_STATES = new Set(['clawDash','clawStrike','clawRetreat']);
     function bossCooldownFor(b){ const pct = b.hp / b.maxHp; return BOSS_COOLDOWN_MIN + (BOSS_COOLDOWN_MAX - BOSS_COOLDOWN_MIN) * pct; }
     function bossTelegraphFor(b){ const pct = b.hp / b.maxHp; return BOSS_TELEGRAPH_MIN + (BOSS_TELEGRAPH_MAX - BOSS_TELEGRAPH_MIN) * pct; }
@@ -374,7 +383,6 @@
       if (!b) return;
       b.state = 'clawDash';
       b.vulnerable = false;
-      b.clawFrame = 0;
       b.clawAnimT = 0;
       b.clawReturnX = b.x;
       b.clawReturnY = b.y;
@@ -385,16 +393,7 @@
       b.clawTargetX = Math.max(b.w / 2, Math.min(b.x, leftLimit));
       b.clawTargetY = Math.min(floorY, bottomLimit);
     }
-    function advanceFinalClawAnim(b, dt){
-      if (!b) return;
-      if (typeof b.clawFrame !== 'number') b.clawFrame = 0;
-      if (typeof b.clawAnimT !== 'number') b.clawAnimT = 0;
-      b.clawAnimT += dt;
-      while (b.clawAnimT >= FINAL_CLAW_FRAME_DUR) {
-        b.clawAnimT -= FINAL_CLAW_FRAME_DUR;
-        b.clawFrame = (b.clawFrame + 1) % FINAL_CLAW_FRAMES;
-      }
-    }
+    function advanceFinalClawAnim(b,dt){ b.clawAnimT+=dt; }
     const CRANE_COOLDOWN_MAX = 3.5;
     const CRANE_COOLDOWN_MIN = 1.2;
     const CRANE_TELEGRAPH_MAX = 0.9;
@@ -403,7 +402,42 @@
     const CRANE_SPEED_MAX = 450;
     const CRANE_CHARGE_SPEED_MIN = 600;
     const CRANE_CHARGE_SPEED_MAX = 900;
-    const CRANE_ATTACK_FRAME_DUR = 0.1;
+    const GRAB_WINDUP = .65;
+    const grabState = b => b.state==='attackHigh'||b.state==='attackLow';
+    function grabFrame(b){
+      return b.animT<GRAB_WINDUP?Math.min(3,Math.floor(b.animT*4/GRAB_WINDUP)):
+        Math.min(19,4+Math.floor((b.animT-GRAB_WINDUP)*24));
+    }
+    function clawBox(b,i=grabFrame(b)){
+      const [dx,dy,w,h]=pitStrikes[b.state==='attackHigh'?1:0][i];
+      return {x:b.x+dx,y:b.y+dy,w,h};
+    }
+    function attackZone(b){
+      if(b.state==='charge')return {x:b.x+21,y:b.y+67,w:175,h:125};
+      if(grabState(b)){
+        const f=grabFrame(b);
+        if(f>=7&&f<=15)return clawBox(b,f);
+      }
+      return null;
+    }
+    function target(b){
+      if(b.type==='crane')return {x:b.x-10,y:b.y+33,w:58,h:51};
+      return {x:b.x-(b.skin==='final'?79:91),y:b.y,w:54,h:56};
+    }
+    function hull(b){
+      if(b.type==='crane')return {x:b.x+19,y:b.y+74,w:176,h:102};
+      return {x:b.x,y:b.y,w:151,h:144};
+    }
+    function bossStatus(b){
+      if(b.state==='telegraph'||b.state==='open')return 'Laser charging';
+      if(b.state==='laser')return 'Avoid the beam';
+      if(b.state==='clawWarn'||b.state==='clawDash')return 'Double jump!';
+      if(grabState(b))return b.state==='attackLow'?'Low claw · Jump':'High claw · Stay low';
+      if(b.state==='chargeTele'||b.state==='charge')return 'Charge · Jump';
+      if(!hasGun)return 'Grab a blaster';
+      if(b.vulnerable)return 'Aim for the light';
+      return b.type==='crane'?'Breaker':b.skin==='final'?'Foreman':'Watcher';
+    }
     function craneCooldownFor(b){ const pct=b.hp/b.maxHp; return CRANE_COOLDOWN_MIN + (CRANE_COOLDOWN_MAX-CRANE_COOLDOWN_MIN)*pct; }
     function craneTelegraphFor(b){ const pct=b.hp/b.maxHp; return CRANE_TELEGRAPH_MIN + (CRANE_TELEGRAPH_MAX-CRANE_TELEGRAPH_MIN)*pct; }
     function craneSpeedFor(b){ const pct=1 - b.hp/b.maxHp; return CRANE_SPEED_MIN + (CRANE_SPEED_MAX-CRANE_SPEED_MIN)*pct; }
@@ -420,8 +454,9 @@
     const RISE_VY_MIN = -800;
     const DIVE_V = 1400;
     const GROUND_Y = H - 90; // baseline
+    const FOOT = 34; // sole below the player origin on both ground and ledges
     const CRANE_HEIGHT = H * 0.5;
-    const CRANE_Y = GROUND_Y + 48 - CRANE_HEIGHT / 2; // align crane feet with player ground level
+    const CRANE_Y = GROUND_Y + FOOT - CRANE_HEIGHT / 2;
     let running=false, dead=false;
     let score=0; let best=0; let dist=0; let time=0;
     let runSpeed = RUN_SPEED;     // current world scroll speed
@@ -430,7 +465,6 @@
     let gemsCollected = 0; // total number of collected gems
     let combo = 0;         // consecutive gems collected without missing
     let last = now();
-    let frameTimer=0, animFrame=0;
     let spawnTimer=0, gemTimer=0;
     let platformTimer=0;
     let coolantTimer=0;
@@ -611,7 +645,11 @@
       pauseBtn.textContent = 'Pause';
       startMusic();
       running = true; dead = false; paused = false; score = 0; dist = 0; time = 0; gemsCollected = 0; combo = 0;
-      frameTimer=0; animFrame=0; spawnTimer=rand(1.8, 3.2); gemTimer=0; coolantTimer = rand(2.5, 4.5);
+      results.reset();
+      collier.start();
+      clearInput();
+      upgradeNotify.style.opacity = bossNotify.style.opacity = 0;
+      spawnTimer=rand(1.8, 3.2); gemTimer=0; coolantTimer = rand(2.5, 4.5);
       heat = 0;
       heatCheat = false; heatTapCount = 0; heatTapLast = 0;
       worldFreeze = 0; hitFlash = 0; shake = 0; hitGrace = 0;
@@ -643,9 +681,8 @@
     // spike=54, jetpack=44, glider=44, shield=44, gem=34, coolant small=28, coolant large=44
     const GRID_CELL = Math.max(54, 44, 44, 44, 34, 28);
     const BOSS_LANES = [GROUND_Y - GRID_CELL*6, GROUND_Y - GRID_CELL*3];
-    const CRANE_SPLIT_Y = (BOSS_LANES[0] + BOSS_LANES[1]) / 2;
+    const CRANE_SPLIT_Y = GROUND_Y - 127;
     const BOSS_LASER_BEAM_OFFSET = 80;
-    const BOSS_UPPER_LASER_SHIFT = 80;
     // Small visual nudge so drawn sprites look centered between vertical borders
     const GRID_ITEM_X_OFFSET = 2; // pixels to the right; platforms excluded
     // Occupied spawn-column rows with expiry times (seconds since start)
@@ -732,6 +769,7 @@
     const shieldText = shieldHud ? shieldHud.querySelector('.jet-label') : null;
     const bossHud = document.getElementById('bossHud');
     const bossFill = document.getElementById('bossFill');
+    const bossLabel = bossHud.querySelector('.boss-label');
 
     function positionBossHud(){
       if (!bossHud || !heatHud) return;
@@ -741,6 +779,7 @@
     }
     window.addEventListener('resize', positionBossHud);
     positionBossHud();
+    if(window.ResizeObserver)new ResizeObserver(positionBossHud).observe(topbar);
     if (heatHud) {
       heatHud.addEventListener('pointerdown', e => {
         e.stopPropagation();
@@ -788,13 +827,19 @@
     }
     let divePointer = null, jumpPointer = null;
     pauseBtn.addEventListener('click',togglePause);
+    // Mouse focus survives a click and turns :focus-visible on the next Space.
+    // Release that focus while keeping keyboard navigation intact.
+    for(const button of [pauseBtn,audioIcon]){
+      button.addEventListener('click',e=>{if(e.detail>0)button.blur();});
+    }
     window.addEventListener('blur',()=>{
       if (running && !paused) togglePause();
       clearInput();
     });
     let showGrid = false; // toggled by 'G'
     window.addEventListener('keydown', e=>{
-      if (e.code === 'Space' && e.target.matches?.('button:focus-visible')) return;
+      if (e.code==='Space' && e.target.matches?.('button:focus-visible,a:focus-visible')) return;
+      if (!ready) return;
       if (e.code === 'Space' || e.key === ' ') {
         if (paused) { if (!e.repeat) togglePause(); e.preventDefault(); return; }
         key.space = true;
@@ -827,7 +872,7 @@
     // - Right-click: dive while held (and suppress context menu)
     window.addEventListener('contextmenu', e=>{ e.preventDefault(); });
     window.addEventListener('pointerdown', e=>{
-      if (e.target.closest('a, .panel, .hud') || dead || !ready) return;
+      if (e.target.closest('a, .panel, .hud, #startScreen') || dead || !ready) return;
       if (paused) { togglePause(); return; }
       if (e.target === diveButton || e.button === 2) {
         divePointer = e.pointerId;
@@ -898,12 +943,9 @@
       }
       // Boss spawn and HUD
       if (!boss && time >= bossNextTime) {
+        if(!hasGun)gunTimer=Math.min(gunTimer,.16);
         if (difficulty % 2 === 1) {
           const isFinal = difficulty === 3;
-          const closedImg = isFinal ? IMG.bossFinalClosed : IMG.bossShut;
-          const openingImg = isFinal ? IMG.bossFinalOpening : IMG.bossOpen;
-          const closingImg = isFinal ? IMG.bossFinalClosing : IMG.bossClose;
-          const openImg = isFinal ? IMG.bossFinalOpen : IMG.bossLaser;
           boss = {
             type: 'eyeball',
             skin: isFinal ? 'final' : 'eyeball',
@@ -924,12 +966,7 @@
             flash: 0,
             hitX: 0.3,
             hitY: 0.3,
-            closedImg,
-            openingImg,
-            closingImg,
-            openImg,
             missileTimer: isFinal ? rand(1.2, 2.4) / FINAL_MISSILE_FREQUENCY_MULT : 0,
-            clawFrame: 0,
             clawAnimT: 0,
             clawTargetX: 0,
             clawTargetY: 0,
@@ -937,16 +974,11 @@
             clawReturnY: 0
           };
         } else {
-          const moveImg = IMG.bossCraneMove;
-          const frames = 4;
-          const fw = moveImg.width / frames;
-          const fh = moveImg.height;
-          const scale = CRANE_HEIGHT / fh;
           boss = {
             type: 'crane',
-            x: W + fw * scale,
+            x: W + 260,
             y: CRANE_Y,
-            w: fw * scale,
+            w: 260,
             h: CRANE_HEIGHT,
             state: 'entry',
             hp: BOSS_MAX_HP * difficulty,
@@ -954,17 +986,18 @@
             timer: 0,
             cooldown: 0,
             animT: 0,
-            animFrame: 0,
             vulnerable: false,
             flash: 0,
             hitX: 0.7,
             hitY: 0.7,
-            moveT: 0,
             passes: 0
           };
         }
       }
       if (boss) {
+        const status = bossStatus(boss);
+        if(bossLabel.textContent!==status)bossLabel.textContent=status;
+        bossHud.classList.toggle('exposed',boss.vulnerable);
         if (boss.flash > 0) boss.flash = Math.max(0, boss.flash - dt);
         const pct = Math.max(0, Math.round((boss.hp / boss.maxHp) * 100));
         if (bossHud) {
@@ -975,7 +1008,7 @@
           switch (boss.state) {
             case 'entry':
               boss.x -= 80 * dt;
-              if (boss.x <= W - 100) { boss.x = W - 100; boss.state = 'idle'; boss.cooldown = bossCooldownFor(boss); }
+              if (boss.x <= W - 137) { boss.x = W - 137; boss.state = 'idle'; boss.cooldown = bossCooldownFor(boss); }
               break;
             case 'idle':
               boss.cooldown -= dt;
@@ -1002,13 +1035,17 @@
               boss.timer -= dt;
               if (boss.timer <= 0) {
                 if (boss.skin === 'final') {
-                  beginFinalClaw(boss);
+                  boss.state = 'clawWarn';boss.timer = .8;boss.vulnerable = false;
                 } else {
                   boss.state = 'close';
                   boss.animT = 0;
                   boss.vulnerable = false;
                 }
               }
+              break;
+            case 'clawWarn':
+              boss.timer -= dt;
+              if(boss.timer<=0)beginFinalClaw(boss);
               break;
             case 'clawDash': {
               advanceFinalClawAnim(boss, dt);
@@ -1093,17 +1130,15 @@
               const idleX = W - boss.w - 20;
               const sp = craneSpeedFor(boss);
               boss.x -= sp * dt;
-              boss.moveT += dt;
               if (boss.x <= idleX) { boss.x = idleX; boss.state = 'idle'; boss.cooldown = craneCooldownFor(boss); }
               break;
             }
             case 'idle':
-              boss.moveT += dt;
               boss.cooldown -= dt;
               if (boss.cooldown <= 0) {
                 if (Math.random() < 0.3) {
                   boss.state = 'chargeTele';
-                  boss.timer = craneTelegraphFor(boss);
+                  boss.timer = Math.max(.7,craneTelegraphFor(boss));
                   boss.vulnerable = true;
                   boss.passes = Math.random() < 0.5 ? 2 : 3;
                   boss.y = CRANE_Y;
@@ -1113,13 +1148,12 @@
               }
               break;
             case 'approach': {
-              boss.moveT += dt;
-              const attackX = P.x + P.w/2 + boss.w/2 + 20;
+              const attackX = P.x + 146;
               const sp = craneSpeedFor(boss);
               if (Math.abs(attackX - boss.x) <= sp * dt) {
                 boss.x = attackX;
                 boss.state = P.y < CRANE_SPLIT_Y ? 'attackHigh' : 'attackLow';
-                boss.animT = 0; boss.animFrame = 0; boss.vulnerable = true;
+                boss.animT = 0; boss.vulnerable = true;
               } else {
                 boss.x += Math.sign(attackX - boss.x) * sp * dt;
               }
@@ -1128,17 +1162,16 @@
             case 'attackHigh':
             case 'attackLow':
               boss.animT += dt;
-              if (boss.animT >= CRANE_ATTACK_FRAME_DUR) { boss.animT -= CRANE_ATTACK_FRAME_DUR; boss.animFrame++; }
-              boss.vulnerable = boss.animFrame === 0;
-              if (boss.animFrame >= 4) { boss.state = 'recover'; boss.timer = craneTelegraphFor(boss) * 0.5; boss.vulnerable = true; boss.animFrame = 0; }
+              boss.vulnerable = boss.animT < GRAB_WINDUP;
+              if(boss.animT>=GRAB_WINDUP+16/24){
+                boss.state='recover';boss.timer=.84;boss.vulnerable=true;
+              }
               break;
             case 'recover':
-              boss.moveT += dt;
               boss.timer -= dt;
               if (boss.timer <= 0) boss.state = 'retreat';
               break;
             case 'retreat': {
-              boss.moveT += dt;
               const idleX = W - boss.w - 20;
               const sp = craneSpeedFor(boss);
               if (Math.abs(idleX - boss.x) <= sp * dt) {
@@ -1153,12 +1186,10 @@
               break;
             }
             case 'chargeTele':
-              boss.moveT += dt;
               boss.timer -= dt;
               if (boss.timer <= 0) { boss.state = 'charge'; boss.vulnerable = false; boss.dir = -1; }
               break;
             case 'charge':
-              boss.moveT += dt;
               const csp = craneChargeSpeedFor(boss) * boss.dir;
               boss.x += csp * dt;
               if (boss.dir < 0 && boss.x < -boss.w) { boss.dir = 1; boss.passes--; }
@@ -1166,7 +1197,6 @@
               if (boss.passes <= 0) { boss.state = 'chargeRecover'; boss.timer = craneTelegraphFor(boss) * 0.5; boss.vulnerable = true; boss.dir = -1; }
               break;
             case 'chargeRecover':
-              boss.moveT += dt;
               boss.timer -= dt;
               if (boss.timer <= 0) boss.state = 'retreat';
               break;
@@ -1253,8 +1283,8 @@
       P.y += P.vy * dt;
       // Platform collisions (one-way from above)
       {
-        const bottomPrev = prevY + P.h/2;
-        const bottomNow = P.y + P.h/2;
+        const bottomPrev = prevY + FOOT;
+        const bottomNow = P.y + FOOT;
         let onPlat = false;
         for (const pl of platforms) {
           const platTop = pl.y - pl.h/2;
@@ -1262,7 +1292,7 @@
           const crossingDown = (P.vy >= -20) && (bottomPrev <= platTop) && (bottomNow >= platTop - 1);
           const stayingOn = (P.vy >= -20) && Math.abs(bottomNow - platTop) <= 2;
           if (overlapX && (crossingDown || stayingOn)) {
-            P.y = platTop - P.h/2;
+            P.y = platTop - FOOT;
             P.onGround = true;
             P.vy = 0;
             onPlat = true;
@@ -1288,11 +1318,7 @@
       wasOnGround = P.onGround;
       primaryPressPulse = false; // consume one-frame press pulse
 
-      // Animate player run
-      frameTimer += dt;
-      let cadence = 0.12;
-      if (P.onGround) cadence = 0.08; else if (P.glide) cadence = 0.18;
-      if (frameTimer > cadence) { frameTimer = 0; animFrame = (animFrame + 1) % 4; }
+      if (P.onGround) { P.glide = false; jetActive = false; }
 
       // Spawning hazards
       spawnTimer -= dt;
@@ -1389,9 +1415,8 @@
 
       // Gun spawn logic – grid-aligned until picked
       if (!gunPicked && guns.length === 0) {
-        // While a boss is active, accelerate the countdown so guns spawn
-        // about 25% more frequently, increasing pickup likelihood
-        gunTimer -= dt * (boss ? 1.25 : 1);
+        // A dropped blaster should cost one attack window at most.
+        gunTimer -= dt;
         if (gunTimer <= 0) {
           const nowSec = time;
           const x = gridSpawnX() + GRID_ITEM_X_OFFSET;
@@ -1406,7 +1431,7 @@
             guns.push({ x, y, baseY: y, w, h, img: IMG.gun, t: 0, hitX: 0.70, hitY: 0.70 });
             spawnGroundPickup(guns, x, w, h, IMG.gun, nowSec);
           }
-          gunTimer = rand(8, 16);
+          gunTimer = boss ? 1.6 : rand(8,16);
         }
       }
 
@@ -1683,9 +1708,6 @@
       function hit(a,b){
         return boxesOverlap(hitBox(a), hitBox(b));
       }
-      function hitWithOverrides(a, b, overrideA, overrideB){
-        return boxesOverlap(hitBox(a, overrideA), hitBox(b, overrideB));
-      }
       // Hazard collisions: add heat and drop items. If shield is owned, it absorbs the hit, losing one durability and preventing heat gain.
       if (hitGrace <= 0) {
         function consumeShieldOnHit() {
@@ -1715,13 +1737,13 @@
           } else if (pick === 'glider') {
             hasGlider = false; gliderPicked = false; gliderTimer = rand(5, 10);
           } else if (pick === 'gun') {
-            hasGun = false; gunPicked = false; gunTimer = rand(5, 11);
+            hasGun = false; gunPicked = false; gunTimer = boss ? .18 : rand(5,11);
           }
           return pick;
         }
         if (boss && boss.state === 'laser' && boss.type === 'eyeball') {
           const beamLeft = boss.x - BOSS_LASER_BEAM_OFFSET;
-          const beamY = boss.y - (boss.lane === 0 ? BOSS_UPPER_LASER_SHIFT : 0);
+          const beamY = boss.y;
           const beam = { x: beamLeft / 2, y: beamY, w: beamLeft, h: P.h * 0.5 };
           if (hit(P, beam)) {
             if (!consumeShieldOnHit()) {
@@ -1757,19 +1779,8 @@
           }
         }
         if (boss && boss.type === 'crane') {
-          if ((boss.state === 'attackHigh' || boss.state === 'attackLow') && boss.animFrame >= 1 && boss.animFrame <= 3) {
-            if (hit(P, boss)) {
-              if (!consumeShieldOnHit()) {
-                heat = clamp(heat + (hasJetpack ? HEAT_HIT_PENALTY : HEAT_HIT_PENALTY_NO_JET), 0, HEAT_MAX);
-                loseRandomItem();
-              }
-              P.vy = Math.min(P.vy, -350);
-              P.onGround = false;
-              hitGrace = 2; worldFreeze = Math.max(worldFreeze, 0.4); hitFlash = Math.max(hitFlash, 0.35); shake = Math.max(shake, 14);
-              return;
-            }
-          }
-          if (boss.state === 'charge' && hit(P, boss)) {
+          const zone=attackZone(boss);
+          if (zone && hit(P,zone)) {
             if (!consumeShieldOnHit()) {
               heat = clamp(heat + (hasJetpack ? HEAT_HIT_PENALTY : HEAT_HIT_PENALTY_NO_JET), 0, HEAT_MAX);
               loseRandomItem();
@@ -1956,8 +1967,8 @@
         gunFireCd -= dt;
         if (gunFireCd <= 0) {
           gunFireCd = 0.75 / 1.3; // fires ~1.73 shots/sec (30% faster)
-          const sx = P.x + P.w * 0.6;
-          const sy = P.y - P.h * 0.1;
+          const sx = P.x + 21;
+          const sy = P.y - (P.onGround?3:7);
           pshots.push({ x: sx, y: sy, w: 12, h: 12, vx: 650, vy: 0, t: 0, hitX: 0.75, hitY: 0.75 });
         }
       }
@@ -1976,10 +1987,10 @@
         }
         if (!hitSomething && boss && boss.vulnerable) {
           let damage = 0;
-          const weakHit = hit(b, boss);
+          const weakHit = hit(b, target(boss));
           if (weakHit) {
             damage = GUN_DAMAGE * 2;
-          } else if (hitWithOverrides(b, boss, null, { x: 1, y: 1 })) {
+          } else if (hit(b, hull(boss))) {
             damage = GUN_DAMAGE;
           }
           if (damage > 0) {
@@ -2013,11 +2024,13 @@
 
     function die(){
       if (dead) return; dead = true; running=false;
+      bossHud.classList.add('hidden');
+      upgradeNotify.style.opacity = bossNotify.style.opacity = 0;
       best = Math.max(best, score);
-      finalScore.textContent = `Score: ${score}`;
+      finalScore.textContent = `Score ${score} · ${gemsCollected} gems · ${Math.floor(time)}s · Best ${best}`;
       pauseBtn.hidden = true;
       showGameOver();
-      maybeSubmitScore(score);
+      if(!heatCheat)results.offer(score);
       // Avoid stuck inputs while on the game-over screen
       key.space = false; key.up = false; key.down = false;
       // Clear jump state
@@ -2027,6 +2040,7 @@
     function draw(dt){
       const t = now(); const delta = Math.min(0.033, (t - last)/1000); last = t;
       // Update
+      if (!running && !dead) {requestAnimationFrame(draw);return;}
       if (running && !dead && !paused) update(delta);
 
       // Clear
@@ -2034,8 +2048,8 @@
 
       // Camera shake transform for impact feedback
       ctx.save();
-      const sx = shake > 0 ? rand(-shake, shake) : 0;
-      const sy = shake > 0 ? rand(-shake, shake) : 0;
+      const sx = shake > 0 && !paused && !dead ? rand(-shake, shake) : 0;
+      const sy = shake > 0 && !paused && !dead ? rand(-shake, shake) : 0;
       ctx.translate(sx, sy);
 
       drawMine();
@@ -2072,6 +2086,7 @@
         ctx.restore();
       }
 
+      if (boss) attackPreview(boss);
       // Draw hazards
       for (const s of spikes) drawSpike(s.x, s.y, s.w, s.h, time);
       // Draw platforms
@@ -2080,10 +2095,9 @@
       ctx.shadowColor = '#ffb625'; ctx.shadowBlur = 12;
       for (const g of gems) drawImg(g.img, g.x, g.y, g.w, g.h);
       ctx.restore();
-      for (const jp of jetpacks) drawImg(jp.img, jp.x, jp.y, jp.w, jp.h);
-      for (const gl of gliders) drawImg(gl.img, gl.x, gl.y, gl.w, gl.h);
-      for (const gu of guns) drawImg(gu.img, gu.x, gu.y, gu.w, gu.h);
-      for (const sh of shields) drawImg(sh.img, sh.x, sh.y, sh.w, sh.h);
+      for(const rack of [jetpacks,gliders,guns,shields]){
+        for(const item of rack)drawTool(item,rack===shields?'#72caff':'#ffe08a');
+      }
       // Draw coolant pickups
       for (const c of coolants) {
         ctx.save();
@@ -2104,7 +2118,7 @@
       if (boss && boss.state === 'laser') {
         const beamH = P.h * 0.5;
         const beamLeft = boss.x - BOSS_LASER_BEAM_OFFSET;
-        const beamY = boss.y - (boss.lane === 0 ? BOSS_UPPER_LASER_SHIFT : 0);
+        const beamY = boss.y;
         const beam = ctx.createLinearGradient(0,beamY-beamH/2,0,beamY+beamH/2);
         beam.addColorStop(0,'#ff351c70'); beam.addColorStop(.34,'#ff4825');
         beam.addColorStop(.5,'#fffce2'); beam.addColorStop(.66,'#ff4825');
@@ -2112,20 +2126,9 @@
         ctx.fillStyle = beam;
         ctx.fillRect(0, beamY - beamH/2, beamLeft, beamH);
       }
-      if (boss) {
-        if (boss.type === 'eyeball') {
-          if (boss.skin === 'final' && FINAL_CLAW_STATES.has(boss.state)) drawBossClaw(boss);
-          else if (boss.state === 'open') drawBossOpen(boss);
-          else if (boss.state === 'close') drawBossClose(boss);
-          else if (boss.state === 'laser' || boss.state === 'post') drawBossImage(boss.openImg || IMG.bossLaser, boss);
-          else drawBossImage(boss.closedImg || IMG.bossShut, boss);
-        } else {
-          drawCrane(boss);
-        }
-      }
+      if (boss) drawMachine(boss);
 
-      // Player (4-frame spritesheet)
-      drawPlayer(P.x, P.y, P.w, P.h, animFrame);
+      drawPlayer();
       if (hasShield || shieldFlash > 0) drawShield(P.x, P.y, P.w * 1.5, P.h * 1.5);
 
       // End shake transform
@@ -2155,13 +2158,13 @@
     function drawMine(){
       // The deep shaft pans a few meters across a long stretch of moving rail.
       const y = GROUND_Y+34;
-      if (IMG.mine.naturalWidth) ctx.drawImage(IMG.mine,-72+58*Math.cos(dist*.00058),-46,W+144,H+81);
+      if (!shaft && IMG.mine.naturalWidth) ctx.drawImage(IMG.mine,-72+58*Math.cos(dist*.00058),-46,W+144,H+81);
       const shade = ctx.createLinearGradient(0,0,0,H);
       shade.addColorStop(0,'#00172875');
       shade.addColorStop(.65,'#031b2f44');
       shade.addColorStop(1,'#041328a8');
       ctx.fillStyle = shade;
-      ctx.fillRect(-12,-12,W+24,H+24);
+      if(!shaft)ctx.fillRect(-12,-12,W+24,H+24);
       // Warm dust and distant lift chains, on different scroll planes.
       for (let i=0;i<45;i++){
         const x = ((i*139-dist*(.06+i%4*.03))%W+W)%W;
@@ -2169,7 +2172,7 @@
         ctx.fillStyle = i%3 ? '#ffc373ad' : '#bcfffaa8';
         ctx.fillRect(x,py,1+i%2,1+i%3);
       }
-      for (let x=-(dist*.41%430);x<W+10;x+=430) {
+      if(!shaft) for (let x=-(dist*.41%430);x<W+10;x+=430) {
         ctx.fillStyle='#071321c4';
         ctx.fillRect(x,-10,4,115); ctx.fillRect(x+15,-10,4,115);
         ctx.fillRect(x-6,103,31,12);
@@ -2179,6 +2182,7 @@
         ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(x,119);ctx.lineTo(x+19,119);
         ctx.lineTo(x+92,304);ctx.lineTo(x-73,304);ctx.fill();
       }
+      // The portrait painting already has a deck below the belt.
       const rail = ctx.createLinearGradient(0,y,0,H);
       for (const [at,col] of [[0,'#a7bcc0'],[.12,'#455961'],[.19,'#1c303b'],[.25,'#58717b'],[.78,'#0e2230'],[1,'#030b16']]) rail.addColorStop(at,col);
       ctx.fillStyle=rail; ctx.fillRect(-16,y,W+32,H-y+16);
@@ -2197,47 +2201,29 @@
     }
 
     function drawImg(img, x, y, w, h){ ctx.drawImage(img, Math.round(x - w/2), Math.round(y - h/2), w, h); }
-    function drawPlayer(x, y, w, h, frame){
-      // Blink while invincible unless shield absorbed the hit
-      if (hitGrace > 0 && shieldFlash <= 0 && Math.floor(time * 10) % 2 === 0) return;
-      let img;
-      let frames = 4;
-      if (P.glide && IMG.playerGlide) {
-        img = IMG.playerGlide;
-        frames = 1;
-        frame = 0;
-      } else if (jetActive && IMG.playerFly) {
-        if (hitGrace > 0 && IMG.playerFlyHit) {
-          img = IMG.playerFlyHit;
-        } else {
-          img = hasGun ? IMG.playerFlyGun : IMG.playerFly;
-        }
-      } else {
-        img = hasGun ? IMG.playerRunGun : IMG.playerRun;
-      }
-      if (!img || !img.width) { return; }
-      const fw = Math.floor(img.width / frames);
-      const fh = img.height;
-      const f = frame % frames;
-      const sx = f * fw;
-      const sy = 0;
-      let dw = w;
-      let dh = h;
-      if (P.glide) {
-        dw = w * 1.33;
-        dh = h * 1.33;
-      }
-      ctx.drawImage(
-        img,
-        sx,
-        sy,
-        fw,
-        fh,
-        Math.round(x - dw / 2),
-        Math.round(y - dh / 2),
-        dw,
-        dh
-      );
+    function drawPlayer(){
+      const visible=collier.draw(ctx,P,{time,dist,gun:hasGun,jet:jetActive,dive:key.down,
+        grace:hitGrace,shield:shieldFlash>0});
+      if(visible)return;
+      // Keep the runner visible even when its model and WebP requests failed.
+      const img=IMG.playerRun;
+      if(!img.naturalWidth)return;
+      const fw=img.naturalWidth/4;
+      ctx.drawImage(img,Math.floor(dist/32)%4*fw,0,fw,img.naturalHeight,
+        P.x-P.w/2,P.y-P.h/2,P.w,P.h);
+    }
+    function drawTool(o,colour){
+      ctx.save();
+      ctx.translate(o.x,o.y);
+      const r=o.w*.61;
+      const glow=ctx.createRadialGradient(0,0,0,0,0,r);
+      glow.addColorStop(0,'#0c1d2bf2');glow.addColorStop(.72,'#172d3aee');glow.addColorStop(1,colour+'b0');
+      ctx.fillStyle=glow;ctx.strokeStyle=colour;ctx.lineWidth=2.3;
+      ctx.shadowColor=colour;ctx.shadowBlur=7;
+      ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.shadowBlur=0;
+      drawImg(o.img,0,0,o.w*1.08,o.h*1.08);
+      ctx.restore();
     }
     function drawPlatform(x, y, w, h, img){
       ctx.save();
@@ -2280,106 +2266,95 @@
       drawImg(IMG.shieldImg, x, y, w, h);
     }
 
-    function drawBossImage(img, b){
-      if (!img || !img.width) return;
-      const x = Math.round(b.x - b.w/2);
-      const y = Math.round(b.y - b.h/2);
+    function drawWarning(x,y,w,h,hot=false){
       ctx.save();
-      ctx.drawImage(img, x, y, b.w, b.h);
-      if (b.flash > 0) {
-        const alpha = Math.min(1, b.flash * 4);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(img, x, y, b.w, b.h);
-      }
+      ctx.beginPath();
+      ctx.roundRect(x-w/2,y-h/2,w,h,Math.min(h/2,12));
+      ctx.fillStyle=hot?'#ff572f5c':'#ff5e2e24';
+      ctx.fill();
+      ctx.lineWidth=2.7;ctx.strokeStyle=hot?'#ffd366':'#ff9056';
+      ctx.setLineDash([11,7]);ctx.lineDashOffset=-time*60;
+      ctx.stroke();
       ctx.restore();
     }
-
-    function drawBossOpen(b){
-      const img = b?.openingImg || IMG.bossOpen;
-      if (!img || !img.width) return;
-      const frames = 3;
-      const fw = img.width / frames;
-      const fh = img.height;
-      const frame = Math.min(frames - 1, Math.floor((b.animT / BOSS_OPEN_DURATION) * frames));
-      const x = Math.round(b.x - b.w/2);
-      const y = Math.round(b.y - b.h/2);
-      ctx.save();
-      ctx.drawImage(img, frame * fw, 0, fw, fh, x, y, b.w, b.h);
-      if (b.flash > 0) {
-        const alpha = Math.min(1, b.flash * 4);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(img, frame * fw, 0, fw, fh, x, y, b.w, b.h);
-      }
-      ctx.restore();
+    function glow(x,y,r,ink){
+      const g=ctx.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,ink+'aa');g.addColorStop(.41,ink+'4c');g.addColorStop(1,ink+'00');
+      ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
     }
-
-    function drawBossClose(b){
-      const img = b?.closingImg || IMG.bossClose;
-      if (!img || !img.width) return;
-      const frames = 3;
-      const fw = img.width / frames;
-      const fh = img.height;
-      const frame = Math.min(frames - 1, Math.floor((b.animT / BOSS_CLOSE_DURATION) * frames));
-      const x = Math.round(b.x - b.w/2);
-      const y = Math.round(b.y - b.h/2);
-      ctx.save();
-      ctx.drawImage(img, frame * fw, 0, fw, fh, x, y, b.w, b.h);
-      if (b.flash > 0) {
-        const alpha = Math.min(1, b.flash * 4);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(img, frame * fw, 0, fw, fh, x, y, b.w, b.h);
+    function attackPreview(b){
+      if(b.state==='telegraph'||b.state==='open'){
+        const length=b.x-P.w;
+        drawWarning(length/2,b.y,length,P.h*.5,b.state==='open');
+        ctx.fillStyle='#ff5838a0';ctx.fillRect(0,b.y-1,length,2);
       }
-      ctx.restore();
+      if(grabState(b)&&grabFrame(b)<7){
+        const t=clawBox(b,10);
+        drawWarning(t.x,t.y,t.w+18,t.h+14,b.animT>GRAB_WINDUP*.65);
+      }
+      if(b.state==='chargeTele'||b.state==='clawWarn'){
+        drawWarning(b.x/2,GROUND_Y-34,b.x,131,true);
+        ctx.save();
+        ctx.fillStyle='#ffc765';
+        for(let i=0;i<7;i++){
+          const x=b.x-130-((time*233+i*57)%376);
+          const y=GROUND_Y-27;
+          ctx.beginPath();ctx.moveTo(x+10,y-15);ctx.lineTo(x-5,y);
+          ctx.lineTo(x+10,y+15);ctx.lineTo(x+20,y+15);
+          ctx.lineTo(x+5,y);ctx.lineTo(x+20,y-15);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
     }
-
-    function drawBossClaw(b){
-      const img = IMG.bossFinalClawing;
-      if (!img || !img.width) return;
-      const frames = FINAL_CLAW_FRAMES;
-      const fw = img.width / frames;
-      const fh = img.height;
-      const frame = ((b?.clawFrame) || 0) % frames;
-      const x = Math.round(b.x - b.w/2);
-      const y = Math.round(b.y - b.h/2);
+    function drawMachine(b){
+      const crane=b.type==='crane',final=b.skin==='final';
+      let frame=Math.floor(time*12)%12;
+      const mark=target(b);
+      let x=b.x,y=b.y,size=296;
+      let img=IMG.watcher;
       ctx.save();
-      ctx.drawImage(img, frame * fw, 0, fw, fh, x, y, b.w, b.h);
-      if (b.flash > 0) {
-        const alpha = Math.min(1, b.flash * 4);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(img, frame * fw, 0, fw, fh, x, y, b.w, b.h);
+      if(crane){
+        img=IMG.crawler;
+        size=356;
+        // One 26.66-unit pitch of tread is 16.8 px in the game camera.
+        const travel=dist+b.x;
+        frame=Math.floor((((travel/16.8)%1+1)%1)*12);
+        if(grabState(b))frame=(b.state==='attackLow'?12:32)+grabFrame(b);
+        ctx.fillStyle='#130e0bcf';
+        ctx.beginPath();ctx.ellipse(x+23,GROUND_Y+FOOT,107,7,0,0,Math.PI*2);ctx.fill();
+      }else{
+        if(final){img=IMG.foreman;x-=24;y+=17;size=394;}
+        if(b.state==='open')frame=12+Math.min(19,Math.floor(b.animT*20/BOSS_OPEN_DURATION));
+        if(b.state==='close')frame=31-Math.min(19,Math.floor(b.animT*20/BOSS_CLOSE_DURATION));
+        if(['laser','post','clawWarn'].includes(b.state))frame=31;
+        if(FINAL_CLAW_STATES.has(b.state))frame=32+Math.floor(b.clawAnimT*24)%24;
       }
-      ctx.restore();
-    }
-
-    function drawCrane(b){
-      let img;
-      if (b.state === 'attackHigh') img = IMG.bossCraneAttackHigh;
-      else if (b.state === 'attackLow') img = IMG.bossCraneAttackLow;
-      else img = IMG.bossCraneMove;
-      if (!img || !img.width) return;
-      const frames = 4;
-      const fw = img.width / frames;
-      const fh = img.height;
-      let frame;
-      if (b.state === 'attackHigh' || b.state === 'attackLow') {
-        frame = Math.min(frames - 1, b.animFrame);
-      } else {
-        frame = Math.floor(b.moveT * 10) % frames;
+      if(!img.naturalWidth){
+        ctx.fillStyle='#4c5667';
+        ctx.beginPath();ctx.arc(x,y,74,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#ff8733';
+        ctx.beginPath();ctx.arc(mark.x,mark.y,25,0,Math.PI*2);ctx.fill();
+      }else{
+        const draw=()=>ctx.drawImage(img,frame%8*368,Math.floor(frame/8)*368,368,368,
+          x-size/2,y-size/2,size,size);
+        draw();
+        if(b.flash>0){
+          ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=clamp(b.flash*4,0,1);
+          draw();ctx.restore();
+        }
       }
-      const x = Math.round(b.x - b.w/2);
-      const y = Math.round(b.y - b.h/2);
-      ctx.save();
-      ctx.drawImage(img, frame * fw, 0, fw, fh, x, y, b.w, b.h);
-      if (b.flash > 0) {
-        const alpha = Math.min(1, b.flash * 4);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(img, frame * fw, 0, fw, fh, x, y, b.w, b.h);
-      }
+      const zone=crane&&attackZone(b);
+      if(zone&&grabState(b))glow(zone.x,zone.y,53,'#ff4821');
+      if(b.vulnerable){
+        const r=26+2*Math.cos(8*time);
+        glow(mark.x,mark.y,55,'#ff9635');
+        ctx.strokeStyle='#9cfff2';ctx.lineWidth=3.1;
+        for(let j=0;j<4;j++){
+          const a=j*Math.PI/2+time*1.3;
+          ctx.beginPath();ctx.arc(mark.x,mark.y,r,a,a+.98);ctx.stroke();
+        }
+      }else if(b.state==='telegraph'||b.state==='open')glow(mark.x,mark.y,46+7*Math.cos(time*19),'#ff330d');
       ctx.restore();
     }
 
@@ -2428,39 +2403,7 @@
       ctx.restore();
     }
 
-    // Leaderboard integration
-    let lbGuard = false; // prevent double submit on refreshes
-    async function maybeSubmitScore(score){
-      if (lbGuard) return; lbGuard = true;
-      try {
-        const rankRes = await fetch(`/api/leaderboard/rank?gameId=${encodeURIComponent(GAME_ID)}&score=${encodeURIComponent(score)}`, { headers: { 'Accept':'application/json' } });
-        let rank = 0; if (rankRes.ok) { const data = await rankRes.json().catch(()=>null); rank = Number(data?.rank||0); }
-        let dest = `../leaderboard.html?gameId=${encodeURIComponent(GAME_ID)}`;
-        const want = confirm(`Your score is ${score}. Submit to the leaderboard?`);
-        if (!want) { window.location.href = dest; return; }
-        let name = prompt('Enter a name (max 20 chars):', 'Runner');
-        if (name != null) {
-          name = String(name).trim().replace(/[^\w \-'.!]/g,'').slice(0,20);
-          if (name) {
-            let submitted=false;
-            try {
-              await fetch('/api/leaderboard/submit', {
-                method: 'POST', headers: { 'Content-Type':'application/json' },
-                body: JSON.stringify({ gameId: GAME_ID, name, score })
-              });
-              submitted=true;
-            } catch {}
-            if (submitted && rank) dest += `&highlightRank=${encodeURIComponent(rank)}`;
-            window.location.href = dest;
-          }
-        }
-      } catch (e) {
-        // ignore
-      }
-    }
-
-    // Public init (called post assets load)
-
+    const results=scoreEntry(document.getElementById('postScore'),GAME_ID,lbBtn);
   })();
   </script>
 </body>

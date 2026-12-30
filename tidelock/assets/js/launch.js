@@ -2,6 +2,7 @@
 // (x,z,-y) after Blender's glTF export. See survey_cells.py for the cameras.
 import * as T from 'three';
 import {GLTFLoader} from '../../../src/vendor/three/loaders/GLTFLoader.js';
+import {lighting} from '../../../src/studio-lights.js';
 import {playFrames} from '../../../src/rig-time.js';
 
 function studioLighting(){
@@ -9,33 +10,13 @@ function studioLighting(){
   // Approximate each area light by a disk on a distant environment sphere.
   // Pull back the pair below the horizon to compensate for the absence
   // of self-shadowing on the reflected light under the hull.
-  const w=256,h=128,data=new Float32Array(w*h*4);
   const lights=[
     [-.82,.72,1.27,81,0xffedde],[.88,.72,1,66,0xfff2da],
     [.96,-.51,.28,36,0xffedd9],[-.64,-.86,.78,68,0xfff7ee],
     [.13,-.11,1.56,42,0xbadfff],[.34,.95,-.49,5.43,0xffe6ca],
     [-.56,-.64,-.36,1.4,0xfbe1bb]
-  ].map(([x,y,z,power,tint])=>{
-    const normal=new T.Vector3(x,z,-y);
-    const radius=.33;
-    const edge=1/Math.sqrt(1+(radius/normal.length())**2);
-    const rgb=new T.Color(tint).multiplyScalar(power/(4.1*(Math.PI*radius)**2));
-    return {normal:normal.normalize(),edge,rgb};
-  });
-  const direction=new T.Vector3(),sample=new T.Color();
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const a=((x+.5)/w-.5)*2*Math.PI,b=((y+.5)/h-.5)*Math.PI;
-    direction.set(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b));
-    sample.setRGB(.11,.104,.12);
-    for(const {normal,edge,rgb} of lights){
-      if(normal.dot(direction)>=edge)sample.add(rgb);
-    }
-    data.set([sample.r,sample.g,sample.b,1],(y*w+x)*4);
-  }
-  const texture=new T.DataTexture(data,w,h,T.RGBAFormat,T.FloatType);
-  texture.mapping=T.EquirectangularReflectionMapping;
-  texture.needsUpdate=true;
-  return texture;
+  ];
+  return lighting({ambient:[.11,.104,.12],disks:lights});
 }
 
 export function shipyard(canvas,context,lost){

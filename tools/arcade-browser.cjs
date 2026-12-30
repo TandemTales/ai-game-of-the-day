@@ -996,37 +996,46 @@ const games = {
     assert.deepEqual(await p.evaluate(()=>[state.phase,state.totalScore]),['crashed',0]);
   },
   async 'neon-brick-breaker'(p,phone) {
-    await p.waitForSelector('#overlay.show');
     const press=s=>phone?p.tap(s):p.click(s);
+    await p.waitForSelector('#play');
     await p.keyboard.press('p');
-    assert.equal(await p.evaluate(()=>paused),false);
-    if (phone) await press('#overlay');
+    assert.equal(await p.evaluate(()=>arcade.paused),false);
+    await press('#play');
+    if(phone)await press('#serve');
     else await p.keyboard.press('Space');
-    await p.waitForFunction(()=>running && balls[0].y<500);
+    await p.waitForFunction(()=>arcade.state.clock>.12);
     await press('#pause');
-    const snapshot=()=>p.evaluate(()=>[gameTime,paddleX,balls[0].y,magnetTimer,SPECIAL_BAR.stateTime]);
+    const snapshot=()=>p.evaluate(()=>{
+      const s=arcade.state;
+      return [s.clock,s.paddle.x,s.balls[0].y,s.magnet,s.gateAge];
+    });
     const frozen=await snapshot();
     await p.mouse.move(40,340);
     await p.waitForTimeout(200);
     assert.deepEqual(await snapshot(),frozen);
-    await press('#overlay');
-    await p.waitForFunction(t=>gameTime>t,frozen[0]);
-    // End a life and simulate an empty level without posting to a live board.
-    await p.evaluate(()=>{balls.length=0;update(1/60);});
+    await press('#resume');
+    if(await p.isVisible('#serve'))await press('#serve');
+    await p.waitForFunction(t=>arcade.state.clock>t,frozen[0]);
+    await p.evaluate(()=>{const s=arcade.state;Neon.launch(s);s.lives=3;s.balls=[];});
+    await p.waitForSelector('#serve');
     assert.equal(await p.textContent('#lives'),'2');
-    await press('#overlay');
-    await p.evaluate(()=>{bricks.forEach(b=>b.alive=false);splitBars=[];update(1/60);});
-    assert.equal(await p.textContent('#level'),'2');
-    await press('#overlay');
-    await p.evaluate(()=>{lives=1;balls.length=0;update(1/60);});
+    await press('#serve');
+    await p.evaluate(()=>{arcade.state.bricks.forEach(b=>b.alive=false);});
+    await press('#resume');
+    assert.equal(await p.textContent('#level'),'02');
+    await press('#serve');
+    await p.evaluate(()=>{const s=arcade.state;s.lives=1;s.balls=[];});
+    await p.waitForSelector('#curtain');
     await p.keyboard.press('ArrowLeft');
-    await press('#overlay');
-    assert.deepEqual(await p.evaluate(()=>[level,lives,gameOverHandled,running]),[1,3,false,true]);
+    await press('#resume');
+    assert.deepEqual(await p.evaluate(()=>{
+      const s=arcade.state;return [s.level,s.lives,s.score,s.status];
+    }),[1,3,0,'ready']);
     await p.setViewportSize({width:812,height:375});
     await p.waitForTimeout(160);
-    assert.equal(await p.evaluate(()=>[canvas,headerEl].every(el=>{
-      const r=el.getBoundingClientRect();
-      return r.left>=0 && r.bottom<=innerHeight+1 && r.right<=innerWidth+1;
+    assert.equal(await p.evaluate(()=>['game','readout','ticker'].every(id=>{
+      const r=document.getElementById(id).getBoundingClientRect();
+      return r.left>=0&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1;
     })),true);
   },
   async 'bastion-builder'(p,phone) {

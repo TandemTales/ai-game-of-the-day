@@ -1,11 +1,11 @@
-// Shared orthographic light stage for Bastion Builder, Aurora and Nova Striker.
+// Shared orthographic light stage for arcade models and their rotating previews.
 // The canvas is copied into the board's pose cache after rendering.
 import * as T from 'three';
 import {GLTFLoader} from './vendor/three/loaders/GLTFLoader.js';
 import {playFrames} from './rig-time.js';
 import {lighting} from './studio-lights.js';
 
-export function studio(canvas,context,lost,{exposure,prefix,enamel,environment,base='assets/models/'}){
+export function studio(canvas,context,lost,{exposure,prefix,enamel,environment,beforeFrame,base='assets/models/'}){
   const renderer=new T.WebGLRenderer({canvas,context,antialias:true,alpha:true});
   const scene=new T.Scene(),view=new T.OrthographicCamera(-1,1,1,-1,.1,5100);
   scene.environment=lighting(environment||{ambient:[.116,.124,.184],disks:[
@@ -42,7 +42,7 @@ export function studio(canvas,context,lost,{exposure,prefix,enamel,environment,b
       rigs.set(name,{model,pose});
     },undefined,release);
   }
-  function render(name,frame,angle,elev,span,up,size){
+  function render(name,frame,angle,elev,span,up,size,height=size,variant=0){
     if(!live||context.isContextLost())return;
     const rig=rigs.get(name);
     if(!rig){request(name);return;}
@@ -51,15 +51,18 @@ export function studio(canvas,context,lost,{exposure,prefix,enamel,environment,b
       scene.add(rig.model);
       active=rig;
     }
-    if(canvas.width!==size||canvas.height!==size)renderer.setSize(size,size,false);
-    view.right=view.top=span/2;
-    view.left=view.bottom=-view.top;
+    if(canvas.width!==size||canvas.height!==height)renderer.setSize(size,height,false);
+    view.right=span/2;
+    view.left=-view.right;
+    view.top=view.right*height/size;
+    view.bottom=-view.top;
     focus.set(0,up,0);
     view.position.set(Math.sin(angle)*Math.cos(elev),Math.sin(elev),
       Math.cos(angle)*Math.cos(elev)).multiplyScalar(2400).add(focus);
     view.lookAt(focus);
     view.updateProjectionMatrix();
     rig.pose(frame);
+    beforeFrame?.(name,frame,variant);
     try{renderer.render(scene,view);return canvas;}
     catch{release();}
   }

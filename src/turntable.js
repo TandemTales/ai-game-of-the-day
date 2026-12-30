@@ -72,29 +72,40 @@ function turntable(options){
       if(frames.has(key))return frames.get(key);
       if(available--<1)return;
     }
-    const [frame,yaw,pitch,span,z,res]=view(name,kind,i,angle);
+    const [frame,yaw,pitch,span,z,res,height,variant]=view(name,kind,i,angle);
     const size=board?res:Math.min(780,Math.max(410,viewer.width));
-    const img=gpu.render(name,frame,yaw,pitch,span,z,size);
+    const img=gpu.render(name,frame,yaw,pitch,span,z,size,height,variant);
     if(!img)return;
     if(!board)return img;
     const cell=document.createElement('canvas');
-    cell.width=cell.height=size;
+    cell.width=size;
+    cell.height=height||size;
     cell.getContext('2d').drawImage(img,0,0);
     frames.set(key,cell);
     return cell;
   }
   function draw(c,name,kind,i,x,y,w,angle=0){
+    // For the long, narrow pieces in Neon, draw a centered strip
+    // inside the same virtual square used by the 3D viewer.
+    const cells=kind==='field'&&options.cells?.[name];
+    const h=cells?w*cells[1]/cells[0]:w;
+    const top=y+(w-h)/2;
     const img=picture(name,kind,i,angle);
     if(img){
-      c.drawImage(img,x,y,w,w);
+      c.drawImage(img,x,top,w,h);
       return 'live';
     }
     const sheet=asset(name,kind);
     if(sheet.naturalWidth){
       const n=kind==='field'?columns(name):6;
       const dim=sheet.naturalWidth/n;
-      c.drawImage(sheet,(i%n)*dim,Math.floor(i/n)*dim,dim,dim,x,y,w,w);
+      const high=cells?cells[1]:dim;
+      c.drawImage(sheet,(i%n)*dim,Math.floor(i/n)*high,dim,high,x,top,w,h);
       return 'cycles';
+    }
+    if(cells&&options.placeholder){
+      options.placeholder(c,name,i,x+w/2,y+w/2,w);
+      return 'proxy';
     }
     const card=asset(name,'portrait');
     if(card.naturalWidth)c.drawImage(card,x,y,w,w);

@@ -61,6 +61,8 @@ async function layout(browser,w,h){
   await p.waitForTimeout(210);
   await capture('empress');
   await click('#drill');
+  // Pick the burst mode on entry to exercise its marked beam on every run.
+  await p.evaluate(()=>{nova.state.random=()=>.5;});
   await p.waitForFunction(()=>nova.state?.clock>2.21);
   assert.equal(await p.evaluate(()=>nova.state.wave),15);
   await capture('queen');
@@ -178,10 +180,10 @@ async function materials(browser){
 }
 
 
-// Exercise the original keyboard speed cap and the pointer's shorter
-// travel time at two aspect ratios. Input is updated about every 110 ms.
+// Exercise keyboard and pointer at two aspect ratios. Re-evaluate
+// every 117 ms on keyboard and every 167 ms on pointer.
 function rng(seed){return ()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
-function pilot(s){
+function pilot(s,keys){
   const p=s.player;
   const drops=s.drops.filter(d=>d.y>122&&d.y<p.y+24).sort((a,b)=>b.y-a.y);
   let target=drops[0];
@@ -193,28 +195,40 @@ function pilot(s){
     target=s.enemies.filter(e=>e.y<p.y+15).sort((a,b)=>merit(b)-merit(a))[0];
   }
   let x=target?.x||p.x;
-  if(p.guard<.13){
-    let best;
-    const threats=s.shots.filter(b=>!b.good&&b.vy>0&&b.y>p.y-255&&b.y<p.y+24);
-    const aiming=s.enemies.filter(e=>e.pattern==='beam'&&e.fire>.5);
-    const danger=c=>{
-      const travel=Math.abs(c-p.x);
-      let cost=travel*.19+Math.abs(c-x),move=Math.sign(c-p.x);
-      for(const b of threats){
-        const d=(p.y-b.y)/b.vy;
-        if(d>.43||d<0)continue;
-        const then=p.x+move*Math.min(550*d,travel);
-        const delta=Math.abs(then-(b.x+d*b.vx));
-        if(delta<(17+b.r)*s.ux)cost+=560*(1.2-d);
-      }
-      for(const e of s.enemies)if(e.y>p.y-77&&e.y<p.y+20&&Math.abs(c-e.x)<(11+e.r)*s.ux)cost+=390;
-      for(const e of aiming)if(Math.abs(c-e.aim)<52*s.ux)cost+=600;
-      return cost;
-    };
-    for(const c of [x,p.x,...Array.from({length:42},(_,i)=>40+20*i)]){
-      if(!best||danger(c)<best.cost)best={x:c,cost:danger(c)};
+  if(target?.boss)x+=Math.sin((target.age+.14)*target.freq)*target.amp*2.4*.28;
+  if(p.guard<.33){
+    // Query each threat at the frames when it crosses the player's hull.
+    // Keyboard movement takes time, while the pointer can jump between lanes.
+    const risks=[];
+    function crossing(b,vx,vy,w,h){
+      if(vy<=0||b.y>p.y+h||b.y+vy*.35<p.y-h)return;
+      const start=Math.max(1,Math.ceil(60*(p.y-h-b.y)/vy),Math.ceil(60*p.guard));
+      const end=Math.min(21,Math.floor(60*(p.y+h-b.y)/vy));
+      for(let t=start;t<=end;t++)risks.push({t,x:b.x+vx*t/60,w});
     }
-    x=best.x;
+    for(const b of s.shots)if(!b.good)crossing(b,b.vx,b.vy,24,24);
+    for(const e of s.enemies)if(!e.boss){
+      crossing(e,Math.sin((e.age+e.phase)*e.freq)*e.amp*2.4,e.vy,35,32);
+    }
+    for(const b of s.beams)if(!b.good)risks.push({t:1,x:b.x,w:22+b.r*s.ux});
+    for(const e of s.enemies)if(e.pattern==='beam'&&e.fire>.5)
+      risks.push({t:Math.ceil(60*(e.fire-.5)),x:e.aim,w:23+23*s.ux});
+    if(!risks.length)return x;
+    let best=Infinity,choice=p.x;
+    const speed=keys?8*(1+s.wave*.04):900;
+    for(let i=-2;i<=105;i++){
+      const c=i===-2?p.x:i===-1?Math.max(27,Math.min(873,x)):27+8*i;
+      const travel=Math.abs(c-p.x),move=Math.sign(c-p.x);
+      let cost=travel*.16+Math.abs(c-x);
+      for(const risk of risks){
+        const then=p.x+move*Math.min(speed*risk.t,travel);
+        const gap=Math.abs(then-risk.x)-risk.w;
+        if(gap<0)cost+=(1-gap*.04)*5000/risk.t;
+        if(cost>=best)break;
+      }
+      if(cost<best){best=cost;choice=c;}
+    }
+    x=choice;
   }
   return x;
 }
@@ -226,10 +240,10 @@ function trial(seed,phone,keys){
   const seen=new Set();
   const edges=[];
   let lives=0,guards=0,hits=0;
-  for(let t=0;t<120*450&&!s.over;t++){
-    if(t%(keys?13:19)===0)x=pilot(s);
+  for(let t=0;t<600/N.DT&&!s.over;t++){
+    if(t%(keys?7:10)===0)x=pilot(s,keys);
     const dx=x-s.player.x;
-    N.tick(s,keys?{left:dx<-4,right:dx>4,slow:Math.abs(dx)<26}:{target:x});
+    N.tick(s,keys?{left:dx<-4,right:dx>4}:{target:x});
     for(const e of s.events){
       if(e.kind==='hit')hits++;
       if(e.kind==='break')guards++;
@@ -238,14 +252,14 @@ function trial(seed,phone,keys){
       if(e.kind==='muzzle')seen.add(e.ship);
     }
     s.events.length=0;
-    if(t%120===0){
+    if(t%Math.round(1/N.DT)===0){
       assert.ok(s.enemies.every(e=>Number.isFinite(e.x+e.y)));
       assert.ok(s.shots.every(b=>Number.isFinite(b.x+b.y)));
       assert.ok(s.shots.length<262);
     }
   }
   assert.ok(s.over,'Campaign did not finish');
-  assert.equal(s.wave,edges.length+(s.over==='lost'?1:0));
+  assert.equal(s.wave,edges.length+(s.over==='lost'&&!s.clear?1:0));
   return {keys,phone,seed,wave:s.wave,won:s.over==='won',time:s.time,score:s.score,hits,guards,lives,edges,
     threats:Array.from(seen)};
 }

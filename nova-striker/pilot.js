@@ -228,7 +228,7 @@ const nova=(function(N){
       const value=items[key][1]>1?String(level):'';
       if(level&&value!==b.lastChild.textContent)b.lastChild.textContent=value;
     }
-    const margin=34*s.ux;
+    const margin=27;
     if(!drag)slider.value=Math.round(1000*(s.player.x-margin)/(W-2*margin));
   }
   function loop(t){
@@ -272,7 +272,7 @@ const nova=(function(N){
   canvas.onlostpointercapture=e=>{if(pointer===e.pointerId)pointer=null;};
   slider.oninput=()=>{
     if(!running||paused)return;
-    const margin=34*s.ux;
+    const margin=27;
     input.target=margin+(W-2*margin)*Number(slider.value)/1000;
   };
   slider.onpointerdown=e=>{drag=true;slider.setPointerCapture(e.pointerId);};

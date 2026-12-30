@@ -98,6 +98,37 @@ test('a due-east swing stays locked when the player turns mid-sweep',()=>{
   expect(run('P.swingAim')).toBe(0);
   expect(run('P.dir')).toBeCloseTo(-Math.PI/2);
 });
+function impEncounter(){
+  const run=gauntlet();
+  run(`
+    terrainColliders=[];
+    const imp=enemies[0];
+    enemies=[imp];
+    Object.assign(imp,{kind:'imp',x:P.x+220,y:P.y,spd:130,fireCooldown:0});
+    CAM.x=P.x-VIEW_W/2; CAM.y=P.y-VIEW_H/2;
+  `);
+  return run;
+}
+test('red imps wind up, fire once and hit a stationary hero for one heart',()=>{
+  const run=impEncounter();
+  run('const hp=P.hp; tick(12)');
+  expect(run('[imp.fireCast.nx,imp.vx,BOSS_PROJECTILES.length]')).toEqual([-1,0,0]);
+  run('tick(20)');
+  expect(run('BOSS_PROJECTILES')).toMatchObject([{source:'imp',vy:0}]);
+  run('tick(60)');
+  expect(run('[hp-P.hp,BOSS_PROJECTILES.length]')).toEqual([1,0]);
+});
+test('a sidestep during the windup dodges the locked shot',()=>{
+  const run=impEncounter();
+  run('const hp=P.hp; tick(5); key.up=true; tick(24); key.up=false; tick(65)');
+  expect(run('[hp-P.hp,BOSS_PROJECTILES[0].vy]')).toEqual([0,0]);
+});
+test.each(["imp.variant='green'",'tick(8);imp.freezeT=2','tick(8);imp.sleepT=2'])('no imp fireball with %s',setup=>{
+  const run=impEncounter();
+  run(setup+';tick(75)');
+  expect(run('imp.fireCast')).toBeFalsy();
+  expect(run('BOSS_PROJECTILES')).toHaveLength(0);
+});
 test('last group lives through its wave, then a transformed goat cannot delay advancement',()=>{
   const run=gauntlet();
   run('enemies=[];SPAWN.count=WAVE_LIMIT-2;SPAWN.t=SPAWN.cd;tick()');

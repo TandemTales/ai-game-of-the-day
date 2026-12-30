@@ -171,6 +171,7 @@ function actorSize(g,e){
 }
 function facing(g,e){
   if(e===g.P)return e.atkT>0?e.swingAim:e.aimDir;
+  if(e.fireCast)return Math.atan2(e.fireCast.ny,e.fireCast.nx);
   if(e.slam||e.kind==='tentacle')return e.facing||0;
   if(e.vx||e.vy)return Math.atan2(e.vy,e.vx);
   return Math.atan2(g.P.y-e.y,g.P.x-e.x);

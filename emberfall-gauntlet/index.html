@@ -2381,6 +2381,7 @@
     const FIREBALL_FRAME_TIME = 0.09;
     const FIREBALL_DMG = 4;
     const FIREBALL_BLAST_RADIUS = 100;
+    const IMP_FIREBALL = { windup: 0.4, speed: 200, range: 360, offset: 16 };
     // Separate hitbox scaling so we can tighten player damage range
     // Reduce player hitbox for fairness: smaller damage window
     const HITBOX = { player: 0.24, enemy: 0.3 };
@@ -4246,6 +4247,7 @@
       polymorphBurst(e.x, e.y, dropKind);
       playSfx('treasure');
       e.kind = dropKind === 'xp' ? 'goatXp' : 'goatHeart';
+      e.fireCast = null;
       e.goatDrop = dropKind;
       e.hp = 1;
       e.hpMax = 1;
@@ -4653,6 +4655,36 @@
       }
     }
 
+    function updateImpFireball(e, dt, dx, dy, dist){
+      if (e.hp <= 0 || e.sleepT > 0 || e.freezeT > 0){
+        e.fireCast = null;
+        return;
+      }
+      if (!e.fireCast){
+        if (dist < 72 || dist > AI.chaseRadius) return;
+        if (e.x < CAM.x || e.x > CAM.x + VIEW_W || e.y < CAM.y || e.y > CAM.y + VIEW_H) return;
+        e.fireCooldown = (e.fireCooldown ?? rand(0.15, 0.6)) - dt;
+        if (e.fireCooldown > 0) return;
+
+        // Lock aim during the windup so the player can sidestep the shot.
+        e.fireCast = { nx: dx / dist, ny: dy / dist, t: 0 };
+        e.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      }
+      const cast = e.fireCast;
+      cast.t += dt;
+      if (cast.t < IMP_FIREBALL.windup) return;
+
+      const { nx, ny } = cast;
+      const { offset, speed, range } = IMP_FIREBALL;
+      BOSS_PROJECTILES.push({
+        kind:'magicMissile', source:'imp', spriteDir:'right', angle:Math.atan2(ny, nx),
+        x:e.x + nx * offset, y:e.y + ny * offset, vx:nx * speed, vy:ny * speed,
+        life:0, ttl:range / speed, frame:0, animT:0, scale:0.55, hitRadius:14, dmg:1, push:35
+      });
+      e.fireCast = null;
+      e.fireCooldown = rand(2.5, 3.5);
+    }
+
     // Update & Draw
     function step(dt){
       if (!running || paused) return;
@@ -4847,6 +4879,9 @@
         const isBabyBeholder = e.kind === 'babyBeholder';
         const sleeping = e.sleepT && e.sleepT > 0;
         const isFlying = isFlyingEnemy(e);
+        if (e.kind === 'imp' && e.variant !== 'green'){
+          updateImpFireball(e, dt, dx, dy, dist);
+        }
         if (e.kind === 'tentacle'){
           e.dir = P.x >= e.x ? 'right' : 'left';
         }
@@ -4902,7 +4937,7 @@
           }
         }
 
-        if (e.kind === 'tentacle') {
+        if (e.kind === 'tentacle' || e.fireCast) {
           e.vx = 0; e.vy = 0;
         } else if (sleeping) {
           e.vx = 0; e.vy = 0;
@@ -5716,7 +5751,7 @@
         if (removed) continue;
       }
 
-      // Update boss projectiles
+      // Update enemy projectiles
       for (let i=BOSS_PROJECTILES.length-1;i>=0;i--){
         const p = BOSS_PROJECTILES[i];
         p.life += dt;
@@ -6245,6 +6280,17 @@
               ctx.stroke();
             }
           }
+          if (e.fireCast){
+            const { nx, ny, t } = e.fireCast;
+            const x = e.x + nx * IMP_FIREBALL.offset, y = e.y + ny * IMP_FIREBALL.offset;
+            const r = 3 + 6 * t / IMP_FIREBALL.windup;
+            const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 2);
+            glow.addColorStop(0, '#fffdd2');
+            glow.addColorStop(0.35, '#ffb121');
+            glow.addColorStop(1, 'rgba(255,48,0,0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(x - r*2, y - r*2, r*4, r*4);
+          }
           if (sleeping){
             const baseRatio = e.sleepMax ? clamp(e.sleepT / e.sleepMax, 0, 1) : 1;
             const haloR = Math.max(12, Math.min(24, Math.max(e.w, e.h) * 0.45));
@@ -6489,6 +6535,7 @@
               ctx.save();
               ctx.translate(bp.x, bp.y);
               if (bp.angle) ctx.rotate(bp.angle);
+              if (bp.scale) ctx.scale(bp.scale, bp.scale);
               ctx.drawImage(sheet, frame * fw, 0, fw, fh, -fw/2, -fh/2, fw, fh);
               ctx.restore();
             } else {

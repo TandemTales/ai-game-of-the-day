@@ -1045,15 +1045,10 @@ const games = {
     await p.evaluate(()=>burnCell(3,3));
     const pt = await p.evaluate(()=>{
       const {x,y}=canvas.getBoundingClientRect();
-      return {x:x+3.5*tile,y:y+3.5*tile};
+      return {x:x+(vertical?ROWS-3.5:3.5)*tile,y:y+3.5*tile};
     });
-    if (phone) {
-      const cdp = await p.context().newCDPSession(p);
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt]});
-      await p.waitForFunction(()=>hasWallAt(3,3));
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-      await cdp.detach();
-    } else await p.mouse.click(pt.x,pt.y);
+    if(phone)await p.touchscreen.tap(pt.x,pt.y);
+    else await p.mouse.click(pt.x,pt.y);
     assert.deepEqual(await p.evaluate(()=>[state.bricks,hasWallAt(3,3),isCellBurned(3,3)]),[58,true,false]);
     await press('#undoBtn');
     assert.deepEqual(await p.evaluate(()=>[state.bricks,hasWallAt(3,3),isCellBurned(3,3)]),[60,false,true]);

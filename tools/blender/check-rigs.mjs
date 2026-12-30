@@ -32,7 +32,22 @@ async function check(game, file) {
   if (cycles.has(game)) {
     const loop = loopClip(clip);
     assert.equal(loop, loopClip(clip));
-    assert.ok(Math.abs(loop.duration - 2) < 1e-5, file);
+    const nova = game === 'nova-striker';
+    assert.ok(Math.abs(loop.duration - (nova ? 3 : 2)) < 1e-5, file);
+    if (nova) {
+      // Idle and discharge are independently playable parts of one clip.
+      for (const track of loop.tracks) {
+        const curve = track.createInterpolant();
+        const start = Array.from(curve.evaluate(0));
+        for (const t of [2, 3]) {
+          const pose = curve.evaluate(t);
+          const same = start.every((x, i) => Math.abs(x - pose[i]) < 1e-4);
+          const flipped = track.name.endsWith('.quaternion') &&
+            start.every((x, i) => Math.abs(x + pose[i]) < 1e-4);
+          assert.ok(same || flipped, file + ' seam at ' + t + 's on ' + track.name);
+        }
+      }
+    }
     assert.equal(Math.min(...loop.tracks.map(track => track.times[0])), 0, file);
     assert.equal(Math.min(...clip.tracks.map(track => track.times[0])), first, file);
     loops++;

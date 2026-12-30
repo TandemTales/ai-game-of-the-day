@@ -1124,30 +1124,32 @@ const games = {
     assert.equal(await p.textContent('#pauseBtn'),'Pause');
   },
   async 'nova-striker'(p,phone) {
+    assert.equal(await p.locator('#sortie').isVisible(),false);
     if (phone) {
-      assert.equal(await p.locator('#flight').isVisible(),false);
       await p.tap('#overlay');
     } else {
-      await p.waitForFunction(()=>window.novaView);
       await p.click('#audioIcon');
-      assert.equal(await p.evaluate(()=>running),false);
+      assert.equal(await p.evaluate(()=>nova.running),false);
       await p.keyboard.press('p');
-      assert.equal(await p.evaluate(()=>paused),false);
+      assert.equal(await p.evaluate(()=>nova.paused),false);
       await p.locator('#overlay').focus();
       await p.keyboard.press('Space');
     }
-    await p.waitForFunction(()=>running && !paused);
+    await p.waitForFunction(()=>nova.running && !nova.paused);
+    await p.waitForFunction(()=>document.documentElement.dataset.sculptures);
+    if (phone) await p.waitForFunction(()=>document.documentElement.dataset.sculptures==='cycles');
+    else await p.waitForFunction(()=>sculptures.ready('striker')&&sculptures.cached()>0);
     await p.click('#pause');
-    const pos = await p.evaluate(()=>enemies[0].y);
+    const pos = await p.evaluate(()=>nova.state.enemies[0].y);
     await p.waitForTimeout(220);
-    assert.equal(await p.evaluate(()=>enemies[0].y),pos);
-    await p.click('#overlay');
-    await p.waitForFunction(y=>enemies[0].y>y,pos);
+    assert.equal(await p.evaluate(()=>nova.state.enemies[0].y),pos);
+    await p.click('#resume');
+    await p.waitForFunction(y=>nova.state.enemies[0].y>y,pos);
     for (const wave of [4,8,12,14,15]) {
-      await p.evaluate(n=>{setupWave(n);enemies[0].y=155;},wave);
-      await p.waitForTimeout(180);
-      assert.equal(await p.evaluate(()=>wave),wave);
-      if (!phone) assert.equal(await p.evaluate(()=>!!window.novaView),true);
+      await p.evaluate(n=>{NOVA.setupWave(nova.state,n);},wave);
+      if (!phone) await p.waitForFunction(()=>nova.state.enemies.every(e=>sculptures.ready(e.name)));
+      await p.waitForFunction(()=>nova.state.enemies[0].y>20);
+      assert.equal(await p.evaluate(()=>nova.state.wave),wave);
     }
   },
 };
@@ -1165,7 +1167,7 @@ async function check(browser,id,phone) {
     return route.continue();
   });
   try {
-    await p.goto(base+'/'+id+'/index.html',{waitUntil:'domcontentloaded'});
+    await p.goto(base+'/'+id+'/index.html'+(id==='nova-striker'?'?models=live':''),{waitUntil:'domcontentloaded'});
     await p.waitForTimeout(600);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'Horizontal overflow');
     await games[id](p,phone);

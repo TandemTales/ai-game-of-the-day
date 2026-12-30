@@ -7,7 +7,7 @@ function turntable(options){
   const mode=new URLSearchParams(location.search).get('models');
   const images=new Map(),queue=new Set(),frames=new Map();
   const still=matchMedia('(prefers-reduced-motion: reduce)');
-  let gpu,available=0,staged=false;
+  let gpu,available=0,staged=[];
   function asset(name,key){
     const id=name+'/'+key;
     if(!images.has(id)){
@@ -22,7 +22,7 @@ function turntable(options){
     gpu=null;
     frames.clear();
     root.dataset.sculptures='cycles';
-    if(staged)for(const name of roster)asset(name,'field');
+    for(const name of staged)asset(name,'field');
   }
   function request(name){
     queue.add(name);
@@ -42,9 +42,23 @@ function turntable(options){
       root.dataset.sculptures='live';
     }catch{fallback();}
   }
-  function stage(){
-    staged=true;
-    for(const name of roster){
+  function releaseSheets(except){
+    // A 6x6 turntable of 512px cells takes 36 MiB decoded. Release the
+    // previous exhibit's two sheets when moving on or starting a run.
+    for(const key of images.keys()){
+      if((key.endsWith('/spin')||key.endsWith('/motion'))&&!key.startsWith(except+'/'))images.delete(key);
+    }
+  }
+  function stage(selection=roster){
+    releaseSheets();
+    // Only keep poses and sprite sheets from the current wave.
+    for(const name of staged){
+      if(selection.includes(name))continue;
+      images.delete(name+'/field');
+      for(const key of frames.keys())if(key.startsWith(name+'-'))frames.delete(key);
+    }
+    staged=selection;
+    for(const name of selection){
       asset(name,'field');
       request(name);
     }
@@ -93,6 +107,7 @@ function turntable(options){
   let shot='',motion=true,name,angle=0,stamp=0,held;
   const tau=2*Math.PI;
   function inspect(which){
+    releaseSheets(which);
     name=which;
     request(name);
     if(!gpu?.ready(name))asset(name,'motion');
@@ -133,7 +148,7 @@ function turntable(options){
   document.getElementById('left').onclick=()=>rotate(Math.PI/6);
   document.getElementById('right').onclick=()=>rotate(-Math.PI/6);
   function present(time){
-    const i=motion?Math.floor(Math.max(0,time-stamp)*(options.rate||.024))%24:Math.round(angle*36/tau)%36;
+    const i=motion?Math.floor(Math.max(0,time-stamp)*(options.rate||.024))%(options.motionFrames||24):Math.round(angle*36/tau)%36;
     const key=[name,motion?i:angle,motion,gpu?.ready(name)].join('/');
     if(shot===key)return;
     ink.clearRect(0,0,viewer.width,viewer.height);

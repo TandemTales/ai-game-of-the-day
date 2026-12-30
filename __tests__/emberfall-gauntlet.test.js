@@ -61,9 +61,30 @@ test('random arenas leave a clear hero entrance, safe waves and reachable chests
     violations
   `)).toBe(0);
 });
-test('standing still tracks the nearest hostile and a due-east swing stays locked',()=>{
+test.each(['fighter','rogue','wizard'])('%s holds the last drag direction while idle near an enemy',hero=>{
   const run=gauntlet();
   run(`
+    setClass('${hero}');start();
+    terrainColliders=[];
+    enemies=[enemies[0]];
+    Object.assign(enemies[0],{x:P.x+100,y:P.y,spd:0,freezeT:5});
+    tick();
+  `);
+  expect(run('[P.dir,P.aimDir]')).toEqual([Math.PI/2,Math.PI/2]);
+  run(`
+    Object.assign(drag,{id:1,dx:0,dy:-1});
+    tick();
+    drag.id=null;
+    P.autoT=AUTO.atkPeriod;
+    tick(60);
+  `);
+  expect(run('[P.dir,P.aimDir]')).toEqual([-Math.PI/2,-Math.PI/2]);
+  if(hero!=='wizard')expect(run('P.swingAim')).toBe(-Math.PI/2);
+});
+test('a due-east swing stays locked when the player turns mid-sweep',()=>{
+  const run=gauntlet();
+  run(`
+    key.right=true;tick();key.right=false;
     const victim=enemies[0];
     enemies=[victim];
     Object.assign(victim,{hp:45,x:P.x+45,y:P.y,spd:0,freezeT:5});

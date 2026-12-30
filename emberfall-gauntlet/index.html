@@ -101,7 +101,7 @@
     <dialog id="manual" class="panel">
       <div class="title">How to play</div>
       <p>Survive two waves and a guardian in each of five realms. Defeat every hostile to advance. Edge markers point to foes outside your view.</p>
-      <p><b>Move</b> with WASD or arrow keys, or drag anywhere. Your hero attacks automatically. Move toward an enemy to aim, or stand still to track the nearest foe.</p>
+      <p><b>Move</b> with WASD or arrow keys, or drag anywhere. Your hero attacks automatically and keeps facing the last direction you moved.</p>
       <p><b>Collect</b> gems to level up. Walk over a chest with a key to open it. The rogue can pick the lock. Hearts restore health.</p>
       <p><b>Pause</b> with P or Esc. Use C to inspect your upgrades and M to toggle sound.</p>
       <form method="dialog"><button class="btn">Got it</button></form>
@@ -3197,7 +3197,7 @@
       paused = false;
       resizeCanvas();
       updateJournal();
-      showTip(currentClass==='wizard'?'Circle enemies to hit them with your orb.':'Move to aim. Stand still to target the nearest foe.',3.6);
+      showTip(currentClass==='wizard'?'Circle enemies to hit them with your orb.':'Move to aim. Stop to hold your aim.',3.6);
       canvas.focus({preventScroll:true});
       if (startOverlay) {
         startOverlay.classList.remove('show');
@@ -3358,15 +3358,6 @@
 
     function waveEnemy(e){
       return e.hp>0 && e.kind!=='goatXp' && e.kind!=='goatHeart';
-    }
-    function nearestTarget(){
-      let best=null,d=Infinity;
-      for(const e of enemies){
-        if(!waveEnemy(e))continue;
-        const r=(e.x-P.x)**2+(e.y-P.y)**2;
-        if(r<d){best=e;d=r;}
-      }
-      return best;
     }
 
     const bossStrip=document.getElementById('bossStrip');
@@ -4698,8 +4689,6 @@
       } else {
         P.vx = 0;
         P.vy = 0;
-        const target=nearestTarget();
-        if(target && P.atkT<=0)P.aimDir=P.dir=Math.atan2(target.y-P.y,target.x-P.x);
       }
       // Auto-attack on a fixed period (non-wizard only)
       P.autoT += dt;

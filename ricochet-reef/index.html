@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#032947">
+  <title>Ricochet Reef · Bot Built Arcade</title>
+  <meta name="description" content="Bounce Fizz through 15 underwater puzzles. Pop bubbles, rescue the school and challenge King Ink in this free arcade game.">
+  <link rel="icon" href="../images/arcade/mark.svg">
+  <link rel="preload" href="assets/art/reef.webp" as="image" media="(aspect-ratio > 1)">
+  <link rel="preload" href="assets/art/reef-tall.webp" as="image" media="(max-aspect-ratio:1/1)">
+  <link rel="preload" href="assets/art/sprites.webp" as="image">
+  <link rel="stylesheet" href="../src/arcade-type.css">
+  <link rel="stylesheet" href="../src/score-entry.css">
+  <link rel="stylesheet" href="assets/game.css">
+  <script defer src="../src/score-entry.js"></script>
+  <script defer src="assets/js/reefs.js"></script>
+  <script defer src="assets/js/table.js"></script>
+  <script defer src="assets/js/sea.js"></script>
+  <script defer src="assets/js/game.js"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7M7 12h14"/></symbol>
+  <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6M12 14v6m-5 1h10"/></symbol>
+  <symbol id="loud" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
+  <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM17 10l5 5m-5 0 5-5"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 3v18l15-9z" fill="currentColor"/></symbol>
+  <symbol id="hold" viewBox="0 0 24 24"><path stroke-width="5" d="M7 5v14m10-14v14"/></symbol>
+  <symbol id="again" viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1 7M4 4v6h6"/></symbol>
+  <symbol id="route" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+</svg>
+<div id="ocean" aria-hidden="true"></div>
+<canvas id="water" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <a class="chip" id="arcade" href="../index.html"><svg><use href="#back"/></svg>Arcade</a>
+    <button class="chip" id="map" hidden><svg><use href="#route"/></svg>Reefs</button>
+    <img class="brand" alt="Ricochet Reef" src="assets/art/logo.webp" hidden>
+    <nav aria-label="Game controls">
+      <a class="chip" id="scores" href="../leaderboard.html?gameId=ricochet-reef" aria-label="Leaderboard"><svg><use href="#cup"/></svg><span>Scores</span></a>
+      <button class="chip" id="sound" aria-pressed="true" aria-label="Sound" title="Sound (M)"><svg><use href="#loud"/></svg></button>
+      <button class="chip" id="pause" aria-label="Pause" title="Pause (P)" hidden><svg><use href="#hold"/></svg></button>
+    </nav>
+  </header>
+  <section id="home" aria-label="Title">
+    <h1><img src="assets/art/logo.webp" alt="Ricochet Reef"></h1>
+    <p class="tagline">Bounce, puff &amp; free the fish!</p>
+    <div class="title-buttons">
+      <button class="primary" id="start"><svg><use href="#play"/></svg><span>Play</span></button>
+      <button class="secondary" id="open-map"><svg><use href="#route"/></svg>Reef map</button>
+    </div>
+    <button class="link" id="how">How to play</button>
+    <p id="record" hidden></p>
+    <noscript>Enable JavaScript to play Ricochet Reef.</noscript>
+  </section>
+  <section id="game" aria-label="Rescue table" hidden>
+    <div class="pool">
+      <canvas id="table" tabindex="0" aria-label="Aim towards a fish and release to launch. Left and right turn, space launches or puffs."></canvas>
+      <div id="callout" aria-live="polite" hidden></div>
+    </div>
+    <aside>
+      <div class="stage">
+        <span id="region" class="eyebrow"></span>
+        <h2 id="level"></h2>
+        <div id="dots" aria-hidden="true"></div>
+      </div>
+      <div class="metrics">
+        <div class="total"><span class="eyebrow">Score</span><b id="score">0</b></div>
+        <div class="shot"><span class="eyebrow">Shots</span><b id="shots">3</b></div>
+        <div class="rescued" aria-label="Fish freed"><i class="sprite fry"></i><b id="fish"></b></div>
+        <div id="star" aria-label="Starfish"><i class="sprite sun"></i></div>
+        <div class="boss" hidden><i class="sprite octo"></i><b id="hp"></b></div>
+      </div>
+      <div class="controls">
+        <p id="tip" role="status"></p>
+        <div class="actions">
+          <button id="ccw" aria-label="Turn counterclockwise" class="secondary"><svg><use href="#left"/></svg></button>
+          <button id="action" class="primary">Launch</button>
+          <button id="cw" aria-label="Turn clockwise" class="secondary"><svg><use href="#right"/></svg></button>
+        </div>
+        <div class="quick">
+          <button id="restart" class="link" title="Retry (R)"><svg><use href="#again"/></svg>Retry</button>
+          <button id="pace" class="link" aria-pressed="false">Slow aim</button>
+          <button id="help" class="link">Help</button>
+        </div>
+      </div>
+    </aside>
+  </section>
+</main>
+<dialog id="panel" aria-labelledby="heading">
+  <img id="victory" alt="Fizz celebrates with the rescued school as King Ink loses his crown." hidden>
+  <button class="chip" id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+  <div id="content">
+    <div id="badge" aria-hidden="true"></div>
+    <div class="eyebrow" id="kicker"></div>
+    <h2 id="heading"></h2>
+    <div id="guide" hidden>
+      <p><i class="sprite fry"></i><span><strong>Free every fish.</strong> Aim anywhere on the water and release. Hold to preview the bounce.</span></p>
+      <p><i class="sprite puff"></i><span><strong>Tap again to puff</strong> once per shot. It pops nearby bubbles and urchins. Unused puffs fire at the end, unless you get stung.</span></p>
+      <p><i class="sprite sun"></i><span><strong>Build a combo.</strong> Each bank or pickup raises the next hit up to ×6. Grab the starfish for extra points. Each spare shot earns 300.</span></p>
+      <p><i class="sprite octo"></i><span><strong>Chase the high score.</strong> Clear each reef to unlock the next. Your best scores across all 15 reefs add up on the leaderboard.</span></p>
+      <p class="keys">← → turn · Shift for precision · Space to launch or puff · P pause · R retry · M sound</p>
+    </div>
+    <div id="chart" hidden></div>
+    <div id="summary" hidden>
+      <p id="outcome"></p>
+      <div class="tally"><span id="earned"></span><span id="combined"></span></div>
+      <div id="entry" hidden></div>
+      <a id="board" class="link" href="../leaderboard.html?gameId=ricochet-reef"><svg><use href="#cup"/></svg>View leaderboard</a>
+    </div>
+    <div id="options" hidden>
+      <button class="secondary" id="slow" aria-pressed="false">Slow motion</button>
+      <button class="secondary" id="motion" aria-pressed="false">Reduced effects</button>
+    </div>
+    <div class="row" id="choices"></div>
+    <button id="exit" class="link">Title screen</button>
+  </div>
+</dialog>
+</body>
+</html>
